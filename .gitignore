@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.turbo/
+.next/
+cdk.out/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+__pycache__/
+.venv/
+.pytest_cache/

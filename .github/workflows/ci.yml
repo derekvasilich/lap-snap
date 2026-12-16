@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, typecheck, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Unit tests (100% coverage required on money + race-context maths)
+        run: npm test
+
+  database:
+    name: Migrations + database integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Migration files are consistent
+        run: npm run check -w @lapsnap/db
+      - name: Schema changes have a committed migration
+        run: |
+          npm run generate -w @lapsnap/db
+          if [ -n "$(git status --porcelain packages/db/drizzle)" ]; then
+            echo "::error::The Drizzle schema changed without a migration. Run 'npm run db:generate' and commit the result."
+            git status --porcelain packages/db/drizzle
+            exit 1
+          fi
+      - name: Integration tests (Postgres + pgvector via Testcontainers)
+        run: npm run test:integration

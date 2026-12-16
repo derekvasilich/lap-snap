@@ -1,0 +1,6 @@
+node_modules
+coverage
+dist
+packages/db/drizzle/meta
+package-lock.json
+*.md
