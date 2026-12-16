@@ -1,7 +1,10 @@
 import type { SQSEvent } from 'aws-lambda';
 import { describe, expect, it, vi } from 'vitest';
 import type { PersistSummary } from '../persist';
-import { s3RawPayloadStore } from '../raw-store';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileRawPayloadStore, s3RawPayloadStore } from '../raw-store';
 import { createImportHandler, depsFromEnv, handler as importHandler } from './import-results';
 import { createMigrateHandler, migrationConfigFromEnv } from './migrate';
 import { parseImportRequest } from './request';
@@ -100,6 +103,7 @@ describe('import handler', () => {
     });
     expect(deps.storeRawPayload).toBeTypeOf('function');
     expect(deps.db).toBeDefined();
+    expect(deps.fetchImpl).toBeTypeOf('function');
   });
 
   it('wires production dependencies lazily on first invocation', async () => {
@@ -172,5 +176,18 @@ describe('migrate handler while the database wakes', () => {
     );
     await expect(handler()).resolves.toEqual({ migrated: true });
     expect(migrate).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('fileRawPayloadStore', () => {
+  it('writes the payload under the root directory', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'raw-'));
+    await fileRawPayloadStore(root)('raw/zone4/abc.html', {
+      platform: 'zone4',
+      sourceUrl: 'https://zone4.ca/x',
+      contentType: 'text/html',
+      body: '<html>hi</html>',
+    });
+    expect(readFileSync(join(root, 'raw/zone4/abc.html'), 'utf8')).toBe('<html>hi</html>');
   });
 });

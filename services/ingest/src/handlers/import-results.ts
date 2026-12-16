@@ -9,6 +9,7 @@ import type { SQSBatchResponse, SQSEvent } from 'aws-lambda';
 import { importResults, type ImportDeps, type ImportRequest } from '../import';
 import type { PersistSummary } from '../persist';
 import { s3RawPayloadStore } from '../raw-store';
+import { createSafeFetch } from '../safe-fetch';
 import { retryWhileResuming } from '../resume';
 import { parseImportRequest } from './request';
 
@@ -48,7 +49,11 @@ let deps: ImportDeps | undefined;
 export function depsFromEnv(env: Record<string, string | undefined> = process.env): ImportDeps {
   const bucket = env.RAW_PAYLOAD_BUCKET;
   if (!bucket) throw new Error('RAW_PAYLOAD_BUCKET is not set');
-  return { db: createDbFromEnv(env), storeRawPayload: s3RawPayloadStore(new S3Client({}), bucket) };
+  return {
+    db: createDbFromEnv(env),
+    storeRawPayload: s3RawPayloadStore(new S3Client({}), bucket),
+    fetchImpl: createSafeFetch(),
+  };
 }
 
 export const handler = createImportHandler((request) =>

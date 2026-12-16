@@ -14,16 +14,18 @@
     "seed": "tsx scripts/seed-demo.ts"
   },
   "devDependencies": {
-    "@lapsnap/ingest": "*",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1191.0",
     "@lapsnap/core": "*",
     "@lapsnap/db": "*",
+    "@lapsnap/ingest": "*",
     "drizzle-orm": "^0.45.4",
+    "jose": "^6.3.1",
     "next": "^16.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

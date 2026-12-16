@@ -38,6 +38,8 @@ npm run dev              # web app on http://localhost:3000
 
 Try the Rider Race Story: http://localhost:3000/events/2025-hardwood-cross-o-cup-p-b-trek/category-a-men-17/33
 
+Photographer sign-in: locally, "Photographer sign in" uses an email-only development login (no password). In AWS it goes through Cognito managed login; set `SESSION_SECRET`, `APP_URL` and the `COGNITO_*` values from the stack outputs (see `.env.example`).
+
 ## Changing the database schema
 
 1. Edit the Drizzle schema in `packages/db/src/schema/`.

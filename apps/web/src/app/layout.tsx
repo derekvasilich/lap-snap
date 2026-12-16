@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { SearchBox } from '@/components/search-box';
+import { getCurrentUser } from '@/lib/auth/session';
 import './globals.css';
 
 // Every page reads live results and photos from the database.
@@ -13,7 +14,8 @@ export const metadata: Metadata = {
     'Find your cycling race photos by plate number or name, lap by lap, with your position and gaps at the moment each photo was taken.',
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const user = await getCurrentUser();
   return (
     <html lang="en-CA">
       <body className="flex min-h-screen flex-col">
@@ -30,6 +32,25 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <div className="ml-auto w-full max-w-xs">
               <SearchBox placeholder="Plate # or name" compact />
             </div>
+            {user ? (
+              <div className="flex items-center gap-3 text-sm font-medium">
+                <Link href="/dashboard" className="text-zinc-700 hover:text-ink">
+                  Dashboard
+                </Link>
+                <form action="/logout" method="post">
+                  <button type="submit" className="text-zinc-500 hover:text-ink">
+                    Sign out
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="whitespace-nowrap text-sm font-medium text-zinc-700 hover:text-ink"
+              >
+                Photographer sign in
+              </Link>
+            )}
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>

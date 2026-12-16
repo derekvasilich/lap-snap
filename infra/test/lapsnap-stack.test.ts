@@ -159,6 +159,23 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
     template.resourceCountIs('Custom::Trigger', 1);
   });
 
+  it('signs users in with Cognito managed login (code flow, no client secret)', () => {
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      UsernameAttributes: ['email'],
+      AutoVerifiedAttributes: ['email'],
+      MfaConfiguration: 'OPTIONAL',
+    });
+    template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      GenerateSecret: false,
+      AllowedOAuthFlows: ['code'],
+      AllowedOAuthScopes: ['openid', 'email', 'profile'],
+      CallbackURLs: ['https://lapsnap.example/auth/callback'],
+      LogoutURLs: ['https://lapsnap.example'],
+      PreventUserExistenceErrors: 'ENABLED',
+    });
+    template.resourceCountIs('AWS::Cognito::UserPoolDomain', 1);
+  });
+
   it('grants Lambdas Data API access', () => {
     template.hasResourceProperties('AWS::IAM::Policy', {
       PolicyDocument: {
@@ -168,4 +185,15 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
       },
     });
   });
+});
+
+it('requires web origins', () => {
+  expect(
+    () =>
+      new LapSnapStack(new App(), 'NoOrigins', {
+        stage: 'prod',
+        webOrigins: [],
+        env: { account: '123456789012', region: 'ca-central-1' },
+      }),
+  ).toThrow(/webOrigins is required/);
 });

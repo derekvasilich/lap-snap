@@ -95,3 +95,12 @@ const DISCIPLINES: Record<string, string> = {
 export function disciplineLabel(d: string | null | undefined): string {
   return (d && DISCIPLINES[d]) || 'Cycling';
 }
+
+export const GALLERY_STATE_LABELS: Record<string, string> = {
+  draft: 'Draft',
+  uploading: 'Uploading',
+  processing: 'Processing',
+  review: 'Ready for review',
+  published: 'Published',
+  archived: 'Archived',
+};

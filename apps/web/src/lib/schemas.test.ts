@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest';
+import {
+  centsToDollars,
+  customEventSchema,
+  fieldErrors,
+  formToObject,
+  gallerySchema,
+  importSchema,
+  parseDollars,
+  profileSchema,
+  rejected,
+} from './schemas';
+
+describe('parseDollars', () => {
+  it.each([
+    ['12', 1200],
+    ['12.5', 1250],
+    ['$12.50', 1250],
+    [' 0.99 ', 99],
+    ['', null],
+    [null, null],
+  ])('%s → %s', (input, cents) => {
+    expect(parseDollars(input)).toBe(cents);
+  });
+
+  it.each(['12.505', 'abc', '-5', '12,50', '99999'])('rejects %s', (input) => {
+    expect(() => parseDollars(input)).toThrow(/price/);
+  });
+
+  it('formats cents for inputs', () => {
+    expect(centsToDollars(1250)).toBe('12.50');
+    expect(centsToDollars(null)).toBe('');
+  });
+});
+
+describe('profileSchema', () => {
+  const valid = {
+    displayName: ' Sam Shutter ',
+    slug: 'Sam-Shutter',
+    bio: '',
+    disciplines: ['cx', 'xc_mtb'],
+    instagramUrl: 'https://instagram.com/samshutter',
+    websiteUrl: '',
+    defaultSinglePrice: '12',
+  };
+
+  it('normalises a valid profile', () => {
+    expect(profileSchema.parse(valid)).toEqual({
+      displayName: 'Sam Shutter',
+      slug: 'sam-shutter',
+      bio: null,
+      homeRegion: null,
+      disciplines: ['cx', 'xc_mtb'],
+      instagramUrl: 'https://instagram.com/samshutter',
+      websiteUrl: null,
+      defaultSinglePrice: 1200,
+    });
+  });
+
+  it.each([
+    [{ slug: 'ab' }, 'slug'],
+    [{ slug: 'bad--slug' }, 'slug'],
+    [{ slug: 'dashboard' }, 'slug'],
+    [{ displayName: 'S' }, 'displayName'],
+    [{ websiteUrl: 'http://insecure.example' }, 'websiteUrl'],
+    [{ websiteUrl: 'javascript:alert(1)' }, 'websiteUrl'],
+    [{ disciplines: ['unicycle'] }, 'disciplines'],
+    [{ defaultSinglePrice: '0.50' }, 'defaultSinglePrice'],
+    [{ defaultSinglePrice: 'free' }, 'defaultSinglePrice'],
+  ])('rejects %j', (override, field) => {
+    const result = profileSchema.safeParse({ ...valid, ...override });
+    expect(result.success).toBe(false);
+    expect(Object.keys(fieldErrors(result.error!).fieldErrors!)).toContain(field);
+  });
+});
+
+describe('gallerySchema', () => {
+  it('requires a price and reads checkboxes', () => {
+    expect(
+      gallerySchema.parse({
+        singlePrice: '15',
+        hubVisibility: 'on',
+        accreditationConfirmed: 'true',
+      }),
+    ).toEqual({
+      title: null,
+      singlePrice: 1500,
+      wholeRaceBundlePrice: null,
+      hubVisibility: true,
+      crossPhotographerBundles: false,
+      accreditationConfirmed: true,
+    });
+    expect(gallerySchema.safeParse({ singlePrice: '' }).success).toBe(false);
+  });
+});
+
+describe('customEventSchema and importSchema', () => {
+  it('validates manual events', () => {
+    expect(
+      customEventSchema.parse({
+        name: 'Tuesday Night Crit',
+        startsOn: '2027-06-01',
+        discipline: 'crit',
+      }),
+    ).toMatchObject({ name: 'Tuesday Night Crit', locationName: null });
+    expect(
+      customEventSchema.safeParse({ name: 'X', startsOn: 'June', discipline: 'x' }).success,
+    ).toBe(false);
+  });
+
+  it('validates imports', () => {
+    expect(importSchema.parse({ url: 'https://zone4.ca/race/x', eventDate: '' })).toEqual({
+      url: 'https://zone4.ca/race/x',
+      eventDate: undefined,
+    });
+    expect(importSchema.safeParse({ url: 'zone4', eventDate: '' }).success).toBe(false);
+    expect(importSchema.safeParse({ url: 'https://a.example', eventDate: 'May 5' }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe('formToObject', () => {
+  it('collects fields, arrays and skips React internals', () => {
+    const form = new FormData();
+    form.append('displayName', 'Sam');
+    form.append('disciplines', 'cx');
+    form.append('disciplines', 'road');
+    form.append('$ACTION_ID_123', '');
+    expect(formToObject(form, ['disciplines', 'other'])).toEqual({
+      displayName: 'Sam',
+      disciplines: ['cx', 'road'],
+      other: [],
+    });
+  });
+
+  it('reports issues without a path under "form"', () => {
+    const result = importSchema.safeParse(null);
+    expect(fieldErrors(result.error!).fieldErrors).toHaveProperty('form');
+  });
+});
+
+describe('rejected', () => {
+  it('returns field errors with the submitted values', () => {
+    const form = new FormData();
+    form.append('displayName', 'Sam');
+    form.append('slug', 'dashboard');
+    form.append('disciplines', 'cx');
+    const result = profileSchema.safeParse(formToObject(form, ['disciplines']));
+    expect(rejected(form, result.error!, ['disciplines'])).toEqual({
+      fieldErrors: { slug: 'That address is reserved' },
+      values: { displayName: 'Sam', slug: 'dashboard', disciplines: ['cx'] },
+    });
+    expect(rejected(form, { slug: 'That address is taken' }).fieldErrors).toEqual({
+      slug: 'That address is taken',
+    });
+  });
+});

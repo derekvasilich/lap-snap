@@ -1,0 +1,209 @@
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { events, galleries, userRoles, users, type AnyDatabase } from '@lapsnap/db';
+import { startTestDatabase, type TestDatabase } from '@lapsnap/db/testing';
+import { DEMO, seedDemo } from '../test/seed';
+import {
+  createCustomEvent,
+  createGallery,
+  getMyGallery,
+  getProfile,
+  getPublicProfile,
+  listMyGalleries,
+  saveProfile,
+  updateGallery,
+  upsertUser,
+} from './photographer';
+import { gallerySchema, profileSchema } from './schemas';
+
+let testDb: TestDatabase;
+let db: AnyDatabase;
+
+beforeAll(async () => {
+  testDb = await startTestDatabase();
+  db = testDb.db as unknown as AnyDatabase;
+  await seedDemo(db);
+});
+
+afterAll(async () => {
+  await testDb?.stop();
+});
+
+const profile = (slug: string, name = 'Sam Shutter') =>
+  profileSchema.parse({ displayName: name, slug, disciplines: ['cx'], defaultSinglePrice: '12' });
+const gallery = (price = '15', extra: Record<string, string> = {}) =>
+  gallerySchema.parse({ singlePrice: price, hubVisibility: 'on', ...extra });
+
+describe('users', () => {
+  it('creates a user on first sign-in and refreshes the email later', async () => {
+    const id = await upsertUser(db, { sub: 'cognito-1', email: 'sam@example.com', name: 'Sam' });
+    const again = await upsertUser(db, {
+      sub: 'cognito-1',
+      email: 'sam2@example.com',
+      name: 'Sam',
+    });
+    expect(again).toBe(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    expect(user).toMatchObject({ email: 'sam2@example.com', displayName: 'Sam' });
+  });
+});
+
+describe('profiles', () => {
+  it('saves a profile, grants the photographer role, and enforces unique addresses', async () => {
+    const sam = await upsertUser(db, { sub: 'cognito-sam', email: 'sam3@example.com', name: null });
+    const alex = await upsertUser(db, {
+      sub: 'cognito-alex',
+      email: 'alex@example.com',
+      name: null,
+    });
+    expect(await getProfile(db, sam)).toBeNull();
+
+    await expect(saveProfile(db, sam, profile('sam-shutter'))).resolves.toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(await getProfile(db, sam)).toMatchObject({
+      slug: 'sam-shutter',
+      defaultSinglePriceCents: 1200,
+    });
+    const roles = await db.select().from(userRoles).where(eq(userRoles.userId, sam));
+    expect(roles.map((r) => r.role)).toEqual(['photographer']);
+
+    // Editing your own profile keeps your address.
+    await expect(saveProfile(db, sam, profile('sam-shutter', 'Sam S.'))).resolves.toMatchObject({
+      ok: true,
+    });
+    await expect(saveProfile(db, alex, profile('sam-shutter'))).resolves.toEqual({
+      ok: false,
+      field: 'slug',
+      message: 'That address is taken',
+    });
+  });
+});
+
+describe('galleries', () => {
+  let owner: string;
+  let stranger: string;
+  let galleryId: string;
+
+  beforeAll(async () => {
+    owner = await upsertUser(db, { sub: 'g-owner', email: 'owner@example.com', name: null });
+    stranger = await upsertUser(db, {
+      sub: 'g-stranger',
+      email: 'stranger@example.com',
+      name: null,
+    });
+    await saveProfile(db, owner, profile('gallery-owner'));
+  });
+
+  it('creates one gallery per event and returns the existing one on repeat', async () => {
+    const first = await createGallery(db, owner, DEMO.zone4EventSlug, gallery());
+    expect(first.ok).toBe(true);
+    galleryId = (first as { value: string }).value;
+    const again = await createGallery(db, owner, DEMO.zone4EventSlug, gallery('20'));
+    expect(again).toEqual({ ok: true, value: galleryId });
+    await expect(createGallery(db, owner, 'no-such-event', gallery())).resolves.toMatchObject({
+      ok: false,
+      message: 'Event not found',
+    });
+  });
+
+  it('lists only my galleries, with event details', async () => {
+    const mine = await listMyGalleries(db, owner);
+    expect(mine).toEqual([
+      expect.objectContaining({
+        id: galleryId,
+        state: 'draft',
+        eventSlug: DEMO.zone4EventSlug,
+        photoCount: 0,
+      }),
+    ]);
+    expect(await listMyGalleries(db, stranger)).toEqual([]);
+  });
+
+  it("never shows or edits someone else's gallery", async () => {
+    expect((await getMyGallery(db, owner, galleryId))!.gallery.singlePriceCents).toBe(1500);
+    expect(await getMyGallery(db, stranger, galleryId)).toBeNull();
+    expect(await getMyGallery(db, owner, 'not-a-uuid')).toBeNull();
+    await expect(updateGallery(db, stranger, galleryId, gallery('1'))).resolves.toMatchObject({
+      ok: false,
+    });
+    await expect(updateGallery(db, owner, galleryId, gallery('18'))).resolves.toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect((await getMyGallery(db, owner, galleryId))!.gallery.singlePriceCents).toBe(1800);
+  });
+
+  it('requires the accreditation confirmation where the event asks for it', async () => {
+    const slug = await createCustomEvent(db, owner, {
+      name: 'O-Cup Test Round',
+      startsOn: '2027-05-15',
+      locationName: 'Duntroon',
+      region: 'ON',
+      discipline: 'xc_mtb',
+    });
+    await db.update(events).set({ mediaAccreditationRequired: true }).where(eq(events.slug, slug));
+    await expect(createGallery(db, owner, slug, gallery())).resolves.toMatchObject({
+      ok: false,
+      field: 'accreditationConfirmed',
+    });
+    const created = await createGallery(
+      db,
+      owner,
+      slug,
+      gallery('15', { accreditationConfirmed: 'on' }),
+    );
+    expect(created.ok).toBe(true);
+    const id = (created as { value: string }).value;
+    await expect(updateGallery(db, owner, id, gallery('15'))).resolves.toMatchObject({
+      ok: false,
+      field: 'accreditationConfirmed',
+    });
+  });
+});
+
+describe('custom events and public profiles', () => {
+  it('creates events with unique, dated slugs', async () => {
+    const user = await upsertUser(db, {
+      sub: 'events-user',
+      email: 'events@example.com',
+      name: null,
+    });
+    const input = {
+      name: 'Tuesday Night Crit',
+      startsOn: '2027-06-01',
+      locationName: null,
+      region: null,
+      discipline: 'crit' as const,
+    };
+    expect(await createCustomEvent(db, user, input)).toBe('tuesday-night-crit-2027');
+    expect(await createCustomEvent(db, user, input)).toBe('tuesday-night-crit-2027-2');
+    expect(await createCustomEvent(db, user, { ...input, name: '2027 Spring Classic' })).toBe(
+      '2027-spring-classic',
+    );
+    const [event] = await db
+      .select()
+      .from(events)
+      .where(eq(events.slug, 'tuesday-night-crit-2027'));
+    expect(event).toMatchObject({ sourcePlatform: 'custom', createdBy: user });
+  });
+
+  it('shows only published galleries on the public profile', async () => {
+    const result = await getPublicProfile(db, DEMO.photographerSlug);
+    expect(result!.profile.displayName).toBe('Demo Photographer');
+    expect(result!.galleries).toEqual([
+      expect.objectContaining({ eventSlug: DEMO.zone4EventSlug, photoCount: 92 }),
+    ]);
+    await db
+      .update(galleries)
+      .set({ state: 'draft' })
+      .where(eq(galleries.photographerId, result!.profile.userId));
+    expect((await getPublicProfile(db, DEMO.photographerSlug))!.galleries).toEqual([]);
+    await db
+      .update(galleries)
+      .set({ state: 'published' })
+      .where(eq(galleries.photographerId, result!.profile.userId));
+    expect(await getPublicProfile(db, 'nobody-here')).toBeNull();
+  });
+});

@@ -16,6 +16,7 @@ import {
   type StackProps,
   aws_cloudfront as cloudfront,
   aws_cloudfront_origins as origins,
+  aws_cognito as cognito,
   aws_ec2 as ec2,
   aws_lambda as lambda,
   aws_lambda_event_sources as eventSources,
@@ -84,6 +85,11 @@ export class LapSnapStack extends Stack {
     super(scope, id, props);
     const { stage } = props;
     const settings = STAGE_SETTINGS[stage];
+    if (props.webOrigins.length === 0) {
+      throw new Error(
+        `webOrigins is required for ${stage} (e.g. -c webOrigins=https://lapsnap.ca)`,
+      );
+    }
     const removalPolicy = settings.protectData ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY;
     Tags.of(this).add('project', 'lapsnap');
     Tags.of(this).add('stage', stage);
@@ -278,6 +284,49 @@ export class LapSnapStack extends Stack {
       executeBefore: [importFn],
     });
 
+    // ── Sign-in: Cognito managed login (OIDC code flow + PKCE from the web server) ────────
+    const userPool = new cognito.UserPool(this, 'Users', {
+      selfSignUpEnabled: true,
+      signInAliases: { email: true },
+      autoVerify: { email: true },
+      standardAttributes: {
+        email: { required: true, mutable: true },
+        fullname: { required: false, mutable: true },
+      },
+      passwordPolicy: {
+        minLength: 10,
+        requireLowercase: true,
+        requireUppercase: true,
+        requireDigits: true,
+        requireSymbols: true,
+      },
+      accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
+      mfa: cognito.Mfa.OPTIONAL,
+      mfaSecondFactor: { otp: true, sms: false },
+      featurePlan: cognito.FeaturePlan.ESSENTIALS,
+      deletionProtection: settings.protectData,
+      removalPolicy,
+    });
+    const loginDomain = userPool.addDomain('LoginDomain', {
+      cognitoDomain: { domainPrefix: `lapsnap-${stage}-${this.account}` },
+    });
+    const webClient = userPool.addClient('WebClient', {
+      // Public client: the web server exchanges codes with PKCE, so no secret to manage.
+      generateSecret: false,
+      authFlows: {},
+      oAuth: {
+        flows: { authorizationCodeGrant: true },
+        scopes: [cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL, cognito.OAuthScope.PROFILE],
+        callbackUrls: props.webOrigins.map((origin) => `${origin}/auth/callback`),
+        logoutUrls: props.webOrigins,
+      },
+      supportedIdentityProviders: [cognito.UserPoolClientIdentityProvider.COGNITO],
+      preventUserExistenceErrors: true,
+      idTokenValidity: Duration.hours(1),
+      accessTokenValidity: Duration.hours(1),
+      refreshTokenValidity: Duration.days(30),
+    });
+
     // ── Outputs ───────────────────────────────────────────────────────────────────────────
     const output = (id: string, value: string) => new CfnOutput(this, id, { value });
     output('DatabaseClusterArn', this.cluster.clusterArn);
@@ -288,14 +337,17 @@ export class LapSnapStack extends Stack {
     output('DerivativesCdnDomain', cdn.distributionDomainName);
     output('ImportQueueUrl', this.importQueue.queueUrl);
     output('ImportFunctionName', importFn.functionName);
+    output('CognitoIssuer', userPool.userPoolProviderUrl);
+    output('CognitoClientId', webClient.userPoolClientId);
+    output('CognitoDomain', loginDomain.baseUrl());
 
-    this.acknowledgeNagFindings(stage, { accessLogs, cdn });
+    this.acknowledgeNagFindings(stage, { accessLogs, cdn, userPool });
   }
 
   /** Accepted cdk-nag findings, each with the reason it's acceptable. */
   private acknowledgeNagFindings(
     stage: Stage,
-    r: { accessLogs: s3.Bucket; cdn: cloudfront.Distribution },
+    r: { accessLogs: s3.Bucket; cdn: cloudfront.Distribution; userPool: cognito.UserPool },
   ) {
     const ack = (scope: Construct, ...rules: Acknowledgment[]) =>
       Validations.of(scope).acknowledge(...rules);
@@ -331,6 +383,22 @@ export class LapSnapStack extends Stack {
       ...(stage === 'dev'
         ? [{ id: 'AwsSolutions-RDS10', reason: 'Dev database is disposable.' }]
         : []),
+    );
+    ack(
+      r.userPool,
+      {
+        id: 'AwsSolutions-COG2',
+        reason:
+          'MFA is optional (TOTP): racers and photographers sign in rarely; forcing it hurts signup.',
+      },
+      {
+        id: 'AwsSolutions-COG3',
+        reason: 'Threat protection needs the Plus plan (per-user cost). Revisit if abuse appears.',
+      },
+      {
+        id: 'AwsSolutions-COG8',
+        reason: 'Essentials plan: Plus costs extra per active user. Revisit if abuse appears.',
+      },
     );
     ack(r.accessLogs, { id: 'AwsSolutions-S1', reason: 'This is the access-log bucket.' });
     ack(

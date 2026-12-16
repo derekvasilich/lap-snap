@@ -8,7 +8,12 @@ export default defineConfig({
     exclude: ['src/**/*.int.test.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/lib/format.ts'],
+      include: [
+        'src/lib/format.ts',
+        'src/lib/auth/oidc.ts',
+        'src/lib/auth/session-token.ts',
+        'src/lib/schemas.ts',
+      ],
       thresholds: { branches: 100, functions: 100, lines: 100, statements: 100 },
     },
   },

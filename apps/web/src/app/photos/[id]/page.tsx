@@ -77,7 +77,13 @@ export default async function PhotoPage({ params }: Props) {
         </div>
 
         <p className="text-sm text-zinc-600">
-          📷 Photo by <span className="font-semibold text-ink">{photo.photographerName}</span>
+          📷 Photo by{' '}
+          <Link
+            href={routes.photographer(photo.photographerSlug)}
+            className="font-semibold text-ink hover:text-brand"
+          >
+            {photo.photographerName}
+          </Link>
         </p>
       </aside>
     </div>
