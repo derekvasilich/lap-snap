@@ -3,10 +3,29 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
 import { getDb } from '@/lib/db';
-import { formatEventDate, GALLERY_STATE_LABELS } from '@/lib/format';
+import {
+  formatCaptureTime,
+  formatGap,
+  formatEventDate,
+  GALLERY_STATE_LABELS,
+  ordinal,
+} from '@/lib/format';
+import { listGalleryPhotos, photoStatusCounts, type GalleryPhotoTag } from '@/lib/gallery-photos';
+import { mediaUrl } from '@/lib/media';
 import { getMyGallery } from '@/lib/photographer';
 import { routes } from '@/lib/routes';
 import { GalleryForm } from '../gallery-forms';
+import { PhotoGrid, type PhotoCardData } from './photo-grid';
+import { PublishForm } from './publish-form';
+import { Uploader } from './uploader';
+
+function tagDetail(tag: GalleryPhotoTag): string | null {
+  if (tag.lapNumber === null) return null;
+  const parts = [`Lap ${tag.lapNumber}`];
+  if (tag.positionAtCapture) parts.push(ordinal(tag.positionAtCapture));
+  if (tag.gapToLeaderMs) parts.push(formatGap(tag.gapToLeaderMs));
+  return parts.join(' · ');
+}
 
 export const metadata: Metadata = { title: 'Gallery' };
 
@@ -15,7 +34,28 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
   const user = await requireUser(`/dashboard/galleries/${id}`);
   const data = await getMyGallery(getDb(), user.id, id);
   if (!data) notFound();
-  const { gallery, event, photoCount } = data;
+  const { gallery, event } = data;
+  const db = getDb();
+  const [photos, counts] = await Promise.all([
+    listGalleryPhotos(db, user.id, id),
+    photoStatusCounts(db, user.id, id),
+  ]);
+  const cards: PhotoCardData[] = photos.map((p) => ({
+    id: p.id,
+    status: p.status,
+    thumbUrl: p.status === 'ready' || p.status === 'hidden' ? mediaUrl(p.thumbKey) : null,
+    filename: p.originalFilename,
+    capturedAt: formatCaptureTime(p.capturedAtCorrected),
+    tags: p.tags.map((t) => ({
+      id: t.id,
+      label: `#${t.bib} ${t.fullName}`,
+      detail: tagDetail(t),
+      source: t.source,
+    })),
+  }));
+  const total = Object.values(counts).reduce((a, b) => a + b, 0) - (counts.deleted ?? 0);
+  const pending = (counts.uploaded ?? 0) + (counts.processing ?? 0);
+  const untagged = photos.filter((p) => p.tags.length === 0).length;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
@@ -33,13 +73,23 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
           </p>
         </div>
 
-        <div className="rounded-xl border-2 border-dashed border-zinc-300 bg-white p-10 text-center">
-          <p className="text-lg font-semibold">Upload photos</p>
-          <p className="mt-1 text-sm text-zinc-600">
-            Coming next: drag in your full-resolution JPEGs straight from the card. LapSnap reads
-            plate numbers and capture times and places each photo on the right lap.
-          </p>
-        </div>
+        <Uploader galleryId={gallery.id} />
+
+        {cards.length > 0 ? (
+          <section aria-label="Photos" className="space-y-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-xl font-bold">Photos</h2>
+              <p className="text-sm text-zinc-500">
+                {untagged > 0
+                  ? `${untagged} untagged: type the plate number to tag a rider`
+                  : 'Every photo is tagged'}
+              </p>
+            </div>
+            <PhotoGrid photos={cards} />
+          </section>
+        ) : (
+          <p className="text-sm text-zinc-500">No photos yet.</p>
+        )}
       </div>
 
       <aside className="space-y-4">
@@ -52,9 +102,13 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
           </div>
           <div>
             <dt className="text-xs uppercase tracking-wide text-zinc-500">Photos</dt>
-            <dd className="tabular font-semibold">{photoCount}</dd>
+            <dd className="tabular font-semibold">{total}</dd>
           </div>
+          {pending > 0 && (
+            <p className="col-span-2 text-sm text-zinc-600">{pending} still processing</p>
+          )}
         </dl>
+        <PublishForm galleryId={gallery.id} published={gallery.state === 'published'} />
         <h2 className="font-bold">Settings</h2>
         <GalleryForm
           galleryId={gallery.id}

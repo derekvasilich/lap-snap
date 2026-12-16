@@ -13,6 +13,8 @@ export default defineConfig({
         'src/lib/auth/oidc.ts',
         'src/lib/auth/session-token.ts',
         'src/lib/schemas.ts',
+        'src/lib/upload-client.ts',
+        'src/lib/upload-store.ts',
       ],
       thresholds: { branches: 100, functions: 100, lines: 100, statements: 100 },
     },

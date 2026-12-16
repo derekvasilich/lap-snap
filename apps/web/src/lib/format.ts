@@ -104,3 +104,15 @@ export const GALLERY_STATE_LABELS: Record<string, string> = {
   published: 'Published',
   archived: 'Archived',
 };
+
+/** Time of day a photo was taken, in the event's time zone, e.g. "10:12:33". */
+export function formatCaptureTime(at: Date | null, timeZone = 'America/Toronto'): string {
+  if (!at) return 'No capture time';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).format(at);
+}

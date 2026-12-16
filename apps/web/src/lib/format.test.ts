@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatCaptureTime,
   disciplineLabel,
   formatDuration,
   formatEventDate,
@@ -83,5 +84,14 @@ describe('dates, prices, disciplines', () => {
     expect(disciplineLabel('cx')).toBe('Cyclocross');
     expect(disciplineLabel(null)).toBe('Cycling');
     expect(disciplineLabel('unicycle')).toBe('Cycling');
+  });
+});
+
+describe('formatCaptureTime', () => {
+  it('shows the time of day in the event time zone', () => {
+    const at = new Date(Date.UTC(2025, 9, 5, 14, 12, 33, 450));
+    expect(formatCaptureTime(at)).toBe('10:12:33');
+    expect(formatCaptureTime(at, 'America/Vancouver')).toBe('07:12:33');
+    expect(formatCaptureTime(null)).toBe('No capture time');
   });
 });

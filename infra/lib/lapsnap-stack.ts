@@ -18,6 +18,7 @@ import {
   aws_cloudfront_origins as origins,
   aws_cognito as cognito,
   aws_ec2 as ec2,
+  aws_iam as iam,
   aws_lambda as lambda,
   aws_lambda_event_sources as eventSources,
   aws_lambda_nodejs as nodejs,
@@ -64,6 +65,11 @@ export const DATABASE_NAME = 'lapsnap';
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const ingestHandler = (name: string) =>
   fileURLToPath(new URL(`../../services/ingest/src/handlers/${name}.ts`, import.meta.url));
+const mediaHandler = (name: string) =>
+  fileURLToPath(new URL(`../../services/media/src/handlers/${name}.ts`, import.meta.url));
+
+/** Must match the sharp version in package-lock.json. */
+export const SHARP_VERSION = '0.35.6';
 
 /** ESM bundles that still load CommonJS dependencies (pg, drizzle) need a `require`. */
 const ESM_BUNDLING: nodejs.BundlingOptions = {
@@ -80,6 +86,7 @@ const ESM_BUNDLING: nodejs.BundlingOptions = {
 export class LapSnapStack extends Stack {
   readonly cluster: rds.DatabaseCluster;
   readonly importQueue: sqs.Queue;
+  readonly photoQueue: sqs.Queue;
 
   constructor(scope: Construct, id: string, props: LapSnapStackProps) {
     super(scope, id, props);
@@ -284,6 +291,80 @@ export class LapSnapStack extends Stack {
       executeBefore: [importFn],
     });
 
+    // ── Photo processing: EXIF, watermarked previews, thumbnails ───────────────────────────
+    const processTimeout = Duration.minutes(1);
+    const photoDlq = new sqs.Queue(this, 'PhotoDlq', {
+      retentionPeriod: Duration.days(14),
+      enforceSSL: true,
+      encryption: sqs.QueueEncryption.SQS_MANAGED,
+    });
+    this.photoQueue = new sqs.Queue(this, 'PhotoQueue', {
+      visibilityTimeout: Duration.seconds(processTimeout.toSeconds() * 6),
+      deadLetterQueue: { queue: photoDlq, maxReceiveCount: 3 },
+      enforceSSL: true,
+      encryption: sqs.QueueEncryption.SQS_MANAGED,
+    });
+    const processFn = new nodejs.NodejsFunction(this, 'ProcessPhoto', {
+      description: 'Read photo EXIF, write watermarked previews and thumbnails',
+      entry: mediaHandler('process-photo'),
+      projectRoot: repoRoot,
+      depsLockFilePath: `${repoRoot}package-lock.json`,
+      runtime: lambda.Runtime.NODEJS_24_X,
+      architecture: lambda.Architecture.ARM_64,
+      // Decoding a 45 MP JPEG needs ~600 MB; more memory also means more CPU.
+      memorySize: 2048,
+      timeout: processTimeout,
+      environment: {
+        ...dbEnv,
+        ORIGINALS_BUCKET: originals.bucketName,
+        DERIVATIVES_BUCKET: derivatives.bucketName,
+        DEFAULT_TIME_ZONE: 'America/Toronto',
+        NODE_OPTIONS: '--enable-source-maps',
+      },
+      bundling: {
+        ...ESM_BUNDLING,
+        // sharp is native: install the Linux arm64 build next to the bundle.
+        externalModules: [...ESM_BUNDLING.externalModules!, 'sharp'],
+        commandHooks: {
+          beforeBundling: () => [],
+          beforeInstall: () => [],
+          afterBundling: (_inputDir, outputDir) => [
+            `cd "${outputDir}" && npm install --no-save --no-package-lock --no-audit --no-fund --os=linux --cpu=arm64 --libc=glibc sharp@${SHARP_VERSION}`,
+          ],
+        },
+      },
+      logGroup: new logs.LogGroup(this, 'ProcessPhotoLogs', {
+        retention: logs.RetentionDays.THREE_MONTHS,
+        removalPolicy: RemovalPolicy.DESTROY,
+      }),
+    });
+    processFn.addEventSource(
+      new eventSources.SqsEventSource(this.photoQueue, {
+        batchSize: 5,
+        reportBatchItemFailures: true,
+        // A card dump is thousands of photos: cap parallelism to protect the database.
+        maxConcurrency: 10,
+      }),
+    );
+    this.cluster.grantDataApiAccess(processFn);
+    originals.grantRead(processFn);
+    derivatives.grantPut(processFn);
+
+    // ── Web app (Amplify Hosting SSR compute role) ────────────────────────────────────────
+    const webRole = new iam.Role(this, 'WebComputeRole', {
+      description: 'LapSnap web server: Data API, presigned uploads, photo processing queue',
+      assumedBy: new iam.ServicePrincipal('amplify.amazonaws.com'),
+    });
+    this.cluster.grantDataApiAccess(webRole);
+    // Presigned part uploads are signed with this role: PutObject + multipart, HeadObject, delete.
+    originals.grantPut(webRole);
+    originals.grantRead(webRole);
+    originals.grantDelete(webRole);
+    derivatives.grantDelete(webRole);
+    rawPayloads.grantPut(webRole);
+    this.photoQueue.grantSendMessages(webRole);
+    this.importQueue.grantSendMessages(webRole);
+
     // ── Sign-in: Cognito managed login (OIDC code flow + PKCE from the web server) ────────
     const userPool = new cognito.UserPool(this, 'Users', {
       selfSignUpEnabled: true,
@@ -337,6 +418,9 @@ export class LapSnapStack extends Stack {
     output('DerivativesCdnDomain', cdn.distributionDomainName);
     output('ImportQueueUrl', this.importQueue.queueUrl);
     output('ImportFunctionName', importFn.functionName);
+    output('PhotoQueueUrl', this.photoQueue.queueUrl);
+    output('ProcessPhotoFunctionName', processFn.functionName);
+    output('WebComputeRoleArn', webRole.roleArn);
     output('CognitoIssuer', userPool.userPoolProviderUrl);
     output('CognitoClientId', webClient.userPoolClientId);
     output('CognitoDomain', loginDomain.baseUrl());

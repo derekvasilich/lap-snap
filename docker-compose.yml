@@ -15,5 +15,18 @@ services:
       timeout: 3s
       retries: 20
 
+  # S3-compatible storage for local photo uploads (same code path as AWS S3).
+  # Buckets, CORS and the public-read policy are set by scripts/local-s3-setup.ts.
+  s3:
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_ACCESS_KEY: lapsnap
+      RUSTFS_SECRET_KEY: lapsnap-dev-secret
+    ports:
+      - '9000:9000'
+    volumes:
+      - s3data:/data
+
 volumes:
   pgdata:
+  s3data:

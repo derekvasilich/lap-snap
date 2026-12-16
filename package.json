@@ -18,7 +18,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:integration": "npm run test:integration --workspaces --if-present",
-    "db:up": "docker compose up -d --wait postgres",
+    "db:up": "docker compose up -d --wait postgres s3 && tsx scripts/local-s3-setup.ts",
     "db:down": "docker compose down",
     "db:migrate": "npm run migrate -w @lapsnap/db",
     "db:generate": "npm run generate -w @lapsnap/db",
@@ -33,6 +33,8 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2",
-    "@vitest/coverage-v8": "^5.1.2"
+    "@vitest/coverage-v8": "^5.1.2",
+    "tsx": "^4.23.16",
+    "@aws-sdk/client-s3": "^3.1191.0"
   }
 }

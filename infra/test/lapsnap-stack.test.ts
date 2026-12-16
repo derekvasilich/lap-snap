@@ -152,6 +152,39 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
     });
   });
 
+  it('processes photos from SQS with sharp for arm64, reading originals and writing derivatives', () => {
+    template.hasResourceProperties('AWS::SQS::Queue', {
+      VisibilityTimeout: 360,
+      RedrivePolicy: Match.objectLike({ maxReceiveCount: 3 }),
+    });
+    template.hasResourceProperties('AWS::Lambda::EventSourceMapping', {
+      FunctionResponseTypes: ['ReportBatchItemFailures'],
+      ScalingConfig: { MaximumConcurrency: 10 },
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Architectures: ['arm64'],
+      MemorySize: 2048,
+      Timeout: 60,
+      Environment: {
+        Variables: Match.objectLike({
+          ORIGINALS_BUCKET: Match.anyValue(),
+          DERIVATIVES_BUCKET: Match.anyValue(),
+          DEFAULT_TIME_ZONE: 'America/Toronto',
+        }),
+      },
+    });
+  });
+
+  it('gives the web server a compute role for uploads and the photo queue', () => {
+    template.hasResourceProperties('AWS::IAM::Role', {
+      AssumeRolePolicyDocument: Match.objectLike({
+        Statement: [Match.objectLike({ Principal: { Service: 'amplify.amazonaws.com' } })],
+      }),
+    });
+    template.hasOutput('WebComputeRoleArn', Match.anyValue());
+    template.hasOutput('PhotoQueueUrl', Match.anyValue());
+  });
+
   it('runs migrations on deploy', () => {
     template.hasResourceProperties('AWS::Lambda::Function', {
       Environment: { Variables: Match.objectLike({ MIGRATIONS_FOLDER: '/var/task/drizzle' }) },

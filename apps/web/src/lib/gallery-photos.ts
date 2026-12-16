@@ -1,0 +1,375 @@
+/**
+ * The photographer's own view of a gallery: every photo (any status), tags with race context,
+ * manual plate tagging, deletion and publishing. Every function checks gallery ownership.
+ */
+import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { riderStateAt, type DerivedPassing } from '@lapsnap/core';
+import {
+  galleries,
+  orderItemPhotos,
+  orderItems,
+  passings,
+  photos,
+  photoTags,
+  raceParticipants,
+  races,
+  type AnyDatabase,
+} from '@lapsnap/db';
+
+export type ActionResult<T = void> = { ok: true; value: T } | { ok: false; message: string };
+
+const fail = (message: string): { ok: false; message: string } => ({ ok: false, message });
+const isUuid = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
+
+// ── Listing ────────────────────────────────────────────────────────────────────────────────
+
+export interface GalleryPhotoTag {
+  id: string;
+  bib: string;
+  fullName: string;
+  raceName: string;
+  source: string;
+  state: string;
+  lapNumber: number | null;
+  positionAtCapture: number | null;
+  gapToLeaderMs: number | null;
+}
+
+export interface GalleryPhoto {
+  id: string;
+  status: string;
+  thumbKey: string | null;
+  originalFilename: string | null;
+  capturedAtCorrected: Date | null;
+  cameraModel: string | null;
+  tags: GalleryPhotoTag[];
+}
+
+export const GALLERY_PAGE_SIZE = 200;
+
+/** Newest uploads last-captured first; photos without a capture time at the end. */
+export async function listGalleryPhotos(
+  db: AnyDatabase,
+  userId: string,
+  galleryId: string,
+  limit = GALLERY_PAGE_SIZE,
+): Promise<GalleryPhoto[]> {
+  if (!isUuid(galleryId)) return [];
+  const rows = await db
+    .select({
+      id: photos.id,
+      status: photos.status,
+      thumbKey: photos.thumbKey,
+      originalFilename: photos.originalFilename,
+      capturedAtCorrected: photos.capturedAtCorrected,
+      cameraModel: photos.cameraModel,
+    })
+    .from(photos)
+    .innerJoin(galleries, eq(galleries.id, photos.galleryId))
+    .where(
+      and(
+        eq(photos.galleryId, galleryId),
+        eq(galleries.photographerId, userId),
+        sql`${photos.status} <> 'deleted'`,
+      ),
+    )
+    .orderBy(
+      sql`${photos.capturedAtCorrected} asc nulls last`,
+      asc(photos.createdAt),
+      asc(photos.id),
+    )
+    .limit(limit);
+  if (rows.length === 0) return [];
+
+  const tags = await db
+    .select({
+      photoId: photoTags.photoId,
+      id: photoTags.id,
+      bib: raceParticipants.bib,
+      fullName: raceParticipants.fullName,
+      raceName: races.name,
+      source: photoTags.source,
+      state: photoTags.state,
+      lapNumber: photoTags.lapNumber,
+      positionAtCapture: photoTags.positionAtCapture,
+      gapToLeaderMs: photoTags.gapToLeaderMs,
+    })
+    .from(photoTags)
+    .innerJoin(raceParticipants, eq(raceParticipants.id, photoTags.participantId))
+    .innerJoin(races, eq(races.id, raceParticipants.raceId))
+    .where(
+      and(
+        inArray(
+          photoTags.photoId,
+          rows.map((r) => r.id),
+        ),
+        sql`${photoTags.state} <> 'rejected'`,
+      ),
+    )
+    .orderBy(asc(photoTags.createdAt));
+
+  const byPhoto = new Map<string, GalleryPhotoTag[]>();
+  for (const { photoId, ...tag } of tags) {
+    byPhoto.set(photoId, [...(byPhoto.get(photoId) ?? []), tag]);
+  }
+  return rows.map((row) => ({ ...row, tags: byPhoto.get(row.id) ?? [] }));
+}
+
+// ── Manual plate tagging ───────────────────────────────────────────────────────────────────
+
+async function ownedPhoto(db: AnyDatabase, userId: string, photoId: string) {
+  if (!isUuid(photoId)) return null;
+  const [row] = await db
+    .select({
+      id: photos.id,
+      galleryId: photos.galleryId,
+      eventId: galleries.eventId,
+      capturedAt: photos.capturedAtCorrected,
+      originalKey: photos.originalKey,
+      previewKey: photos.previewKey,
+      thumbKey: photos.thumbKey,
+    })
+    .from(photos)
+    .innerJoin(galleries, eq(galleries.id, photos.galleryId))
+    .where(
+      and(
+        eq(photos.id, photoId),
+        eq(galleries.photographerId, userId),
+        sql`${photos.status} <> 'deleted'`,
+      ),
+    );
+  return row ?? null;
+}
+
+interface Candidate {
+  participantId: string;
+  raceId: string;
+  startAt: Date | null;
+  lapsCompleted: number | null;
+}
+
+/**
+ * Several races at one event can reuse a plate number (e.g. separate waves). Pick the race that
+ * had most recently started when the photo was taken; without a capture time, the first race.
+ */
+export function chooseRace<T extends Pick<Candidate, 'startAt'>>(
+  candidates: readonly T[],
+  capturedAt: Date | null,
+): T {
+  if (capturedAt && candidates.length > 1) {
+    const started = candidates
+      .filter((c) => c.startAt && c.startAt <= capturedAt)
+      .sort((a, b) => b.startAt!.getTime() - a.startAt!.getTime());
+    if (started[0]) return started[0];
+  }
+  return candidates[0]!;
+}
+
+export interface TagContext {
+  lapNumber: number | null;
+  positionAtCapture: number | null;
+  gapToLeaderMs: number | null;
+  groupNumber: number | null;
+}
+
+const NO_CONTEXT: TagContext = {
+  lapNumber: null,
+  positionAtCapture: null,
+  gapToLeaderMs: null,
+  groupNumber: null,
+};
+
+/**
+ * Where the rider was in the race when the photo was taken: the lap in progress plus position,
+ * gap and group at the last timing line. Unknown before the start, after the finish, or when
+ * the photo or the timing data has no absolute time.
+ */
+export function tagContextAt(
+  riderPassings: readonly DerivedPassing[],
+  capturedAt: Date | null,
+  startAt: Date | null,
+  finalLap: number | null,
+): TagContext {
+  if (!capturedAt || riderPassings.length === 0) return NO_CONTEXT;
+  const atMs = capturedAt.getTime();
+  if (startAt && atMs < startAt.getTime()) return NO_CONTEXT;
+  const state = riderStateAt(riderPassings, atMs, finalLap ?? undefined);
+  if (state.finished) return NO_CONTEXT;
+  return {
+    lapNumber: state.lapNumber,
+    positionAtCapture: state.position,
+    gapToLeaderMs: state.gapToLeaderMs,
+    groupNumber: state.groupNumber,
+  };
+}
+
+async function riderPassings(db: AnyDatabase, participantId: string): Promise<DerivedPassing[]> {
+  const rows = await db
+    .select()
+    .from(passings)
+    .where(and(eq(passings.participantId, participantId), isNotNull(passings.passingAt)))
+    .orderBy(asc(passings.lapNumber));
+  return rows.map((p) => ({
+    participantId,
+    lapNumber: p.lapNumber,
+    passingAtMs: p.passingAt!.getTime(),
+    elapsedMs: p.elapsedMs,
+    lapTimeMs: p.lapTimeMs,
+    position: p.positionAtPassing ?? 0,
+    gapToLeaderMs: p.gapToLeaderMs ?? 0,
+    gapToAheadMs: p.gapToAheadMs,
+    groupNumber: p.groupNumber ?? 0,
+  }));
+}
+
+/** Tag a rider in a photo by plate number, placing the photo on the lap they were riding. */
+export async function tagPhotoByBib(
+  db: AnyDatabase,
+  userId: string,
+  photoId: string,
+  rawBib: string,
+): Promise<ActionResult<{ fullName: string; lapNumber: number | null }>> {
+  const bib = rawBib.trim();
+  if (!/^[A-Za-z0-9-]{1,10}$/.test(bib)) return fail('Enter a plate number');
+  const photo = await ownedPhoto(db, userId, photoId);
+  if (!photo) return fail('Photo not found');
+
+  const candidates = await db
+    .select({
+      participantId: raceParticipants.id,
+      fullName: raceParticipants.fullName,
+      raceId: races.id,
+      startAt:
+        sql<Date | null>`coalesce(${races.actualStartAt}, ${races.scheduledStartAt})`.mapWith(
+          (v: string | Date | null) => (v === null ? null : new Date(v)),
+        ),
+      lapsCompleted: raceParticipants.lapsCompleted,
+    })
+    .from(raceParticipants)
+    .innerJoin(races, eq(races.id, raceParticipants.raceId))
+    .where(
+      and(eq(races.eventId, photo.eventId), sql`lower(${raceParticipants.bib}) = lower(${bib})`),
+    )
+    .orderBy(asc(races.sortOrder), asc(races.name));
+  if (candidates.length === 0) return fail(`No rider with plate ${bib} in this event's results`);
+
+  const rider = chooseRace(candidates, photo.capturedAt);
+  const context = tagContextAt(
+    await riderPassings(db, rider.participantId),
+    photo.capturedAt,
+    rider.startAt,
+    rider.lapsCompleted,
+  );
+  const values = {
+    source: 'manual' as const,
+    state: 'confirmed' as const,
+    confidence: 1,
+    raceId: rider.raceId,
+    ...context,
+    createdBy: userId,
+  };
+  await db
+    .insert(photoTags)
+    .values({ photoId: photo.id, participantId: rider.participantId, ...values })
+    .onConflictDoUpdate({
+      target: [photoTags.photoId, photoTags.participantId],
+      set: { ...values, updatedAt: new Date() },
+    });
+  return { ok: true, value: { fullName: rider.fullName, lapNumber: context.lapNumber } };
+}
+
+export async function removeTag(db: AnyDatabase, userId: string, tagId: string): Promise<boolean> {
+  if (!isUuid(tagId)) return false;
+  const owned = db
+    .select({ id: photoTags.id })
+    .from(photoTags)
+    .innerJoin(photos, eq(photos.id, photoTags.photoId))
+    .innerJoin(galleries, eq(galleries.id, photos.galleryId))
+    .where(and(eq(photoTags.id, tagId), eq(galleries.photographerId, userId)));
+  const deleted = await db
+    .delete(photoTags)
+    .where(inArray(photoTags.id, owned))
+    .returning({ id: photoTags.id });
+  return deleted.length > 0;
+}
+
+// ── Deleting ───────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Remove a photo and its tags. Returns the storage keys to delete (original: private bucket;
+ * derivatives: public bucket), or null if not found.
+ * A photo someone has bought is hidden instead: the record and original stay so the buyer can
+ * still download it, and only the public previews are removed.
+ */
+export async function deletePhoto(
+  db: AnyDatabase,
+  userId: string,
+  photoId: string,
+): Promise<{ original: string | null; derivatives: string[] } | null> {
+  const photo = await ownedPhoto(db, userId, photoId);
+  if (!photo) return null;
+  const derivatives = [photo.previewKey, photo.thumbKey].filter((k): k is string => !!k);
+  const sold = await db.$count(
+    orderItems,
+    sql`${orderItems.photoId} = ${photo.id} or exists (select 1 from ${orderItemPhotos} oip where oip.order_item_id = ${orderItems.id} and oip.photo_id = ${photo.id})`,
+  );
+  if (sold > 0) {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(photos)
+        .set({ status: 'deleted', previewKey: null, thumbKey: null })
+        .where(eq(photos.id, photo.id));
+      await tx.delete(photoTags).where(eq(photoTags.photoId, photo.id));
+    });
+    return { original: null, derivatives };
+  }
+  await db.delete(photos).where(eq(photos.id, photo.id));
+  return { original: photo.originalKey, derivatives };
+}
+
+// ── Publishing ─────────────────────────────────────────────────────────────────────────────
+
+export async function setGalleryPublished(
+  db: AnyDatabase,
+  userId: string,
+  galleryId: string,
+  publish: boolean,
+): Promise<ActionResult> {
+  if (!isUuid(galleryId)) return fail('Gallery not found');
+  const [gallery] = await db
+    .select({ id: galleries.id, publishedAt: galleries.publishedAt })
+    .from(galleries)
+    .where(and(eq(galleries.id, galleryId), eq(galleries.photographerId, userId)));
+  if (!gallery) return fail('Gallery not found');
+
+  if (publish) {
+    const [ready] = await db
+      .select({ id: photos.id })
+      .from(photos)
+      .where(and(eq(photos.galleryId, galleryId), eq(photos.status, 'ready')))
+      .limit(1);
+    if (!ready) return fail('Upload at least one photo before publishing');
+  }
+  await db
+    .update(galleries)
+    .set(
+      publish
+        ? { state: 'published', publishedAt: gallery.publishedAt ?? new Date() }
+        : { state: 'draft' },
+    )
+    .where(eq(galleries.id, galleryId));
+  return { ok: true, value: undefined };
+}
+
+/** Status counts for the gallery sidebar. */
+export async function photoStatusCounts(db: AnyDatabase, userId: string, galleryId: string) {
+  if (!isUuid(galleryId)) return {};
+  const rows = await db
+    .select({ status: photos.status, count: sql<number>`count(*)`.mapWith(Number) })
+    .from(photos)
+    .innerJoin(galleries, eq(galleries.id, photos.galleryId))
+    .where(and(eq(photos.galleryId, galleryId), eq(galleries.photographerId, userId)))
+    .groupBy(photos.status)
+    .orderBy(desc(sql`count(*)`));
+  return Object.fromEntries(rows.map((r) => [r.status, r.count])) as Record<string, number>;
+}
