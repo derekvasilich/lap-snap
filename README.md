@@ -11,9 +11,9 @@ The full product and build plan is in [LapSnapBuild.md](LapSnapBuild.md).
 | `packages/core` | Shared business logic: fees, tax, checkout maths, race context (positions, gaps, groups, race moments) |
 | `packages/db` | Drizzle schema + migrations (single source of truth for the database), client, migration runner |
 | `apps/web` | Next.js app _(coming next)_ |
-| `services/ingest` | TypeScript Lambdas: results importers (Zone4, racetiming.ca, CrossMgr), race context, previews _(coming)_ |
+| `services/ingest` | TypeScript Lambdas: import results (Zone4, racetiming.ca, CrossMgr) into the database with race context; migrations |
 | `services/tagging` | Python: photo tagging + timing solver _(coming)_ |
-| `infra` | AWS CDK _(coming)_ |
+| `infra` | AWS CDK: Aurora Serverless v2 + Data API, S3, CloudFront, SQS, Lambdas (checked by cdk-nag) |
 
 ## Getting started
 
@@ -46,3 +46,22 @@ CI fails if the schema changes without a committed migration.
 ```sh
 npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:integration
 ```
+
+## Deploying (AWS CDK)
+
+One AWS account, two stages. Region defaults to `ca-central-1`.
+
+```sh
+cd infra
+npx cdk bootstrap                                          # once per account/region
+npx cdk deploy -c stage=dev
+npx cdk deploy -c stage=prod -c webOrigins=https://your.domain
+```
+
+Migrations run automatically during each deploy. To import results, send a message to the import queue (or invoke the `ImportResults` function directly):
+
+```json
+{ "url": "https://zone4.ca/race/2025-10-05/31a1c7c6/results" }
+{ "url": "https://racetiming.ca/rr4eventpage.php?EventId=2640", "overrides": { "eventDate": "2025-09-14" } }
+```
+

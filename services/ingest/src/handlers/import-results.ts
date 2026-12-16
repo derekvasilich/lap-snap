@@ -9,6 +9,7 @@ import type { SQSBatchResponse, SQSEvent } from 'aws-lambda';
 import { importResults, type ImportDeps, type ImportRequest } from '../import';
 import type { PersistSummary } from '../persist';
 import { s3RawPayloadStore } from '../raw-store';
+import { retryWhileResuming } from '../resume';
 import { parseImportRequest } from './request';
 
 type Run = (request: ImportRequest) => Promise<PersistSummary[]>;
@@ -51,5 +52,5 @@ export function depsFromEnv(env: Record<string, string | undefined> = process.en
 }
 
 export const handler = createImportHandler((request) =>
-  importResults((deps ??= depsFromEnv()), request),
+  retryWhileResuming(() => importResults((deps ??= depsFromEnv()), request)),
 );

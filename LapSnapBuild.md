@@ -82,7 +82,7 @@ Special moments are auto-labelled from results + timing: **Holeshot / Lap 1**, *
   - OCR: PaddleOCR (Apache-2.0) recognition model, digits-only charset.
   - Re-ID: OSNet via `torchreid` (MIT) and/or DINOv2 (Apache-2.0).
 - **Infrastructure as Code (`infra/`):** AWS CDK (TypeScript): S3 buckets (`raw-originals` private, `derivatives` for thumbs/previews, `source-payloads` for raw results data) with CORS + lifecycle rules; CloudFront (signed URLs for originals); SQS queues with DLQs; EventBridge cron; Lambdas; AWS Batch GPU compute environment + job queue.
-- **Database:** **Amazon RDS for PostgreSQL** (start with `db.t4g.small`; move to Aurora later if needed), in a VPC. Lambdas reach it through **RDS Proxy** or careful connection reuse. Use an S3 gateway endpoint (free) and an SQS interface endpoint instead of a NAT Gateway. Extensions:
+- **Database:** **Aurora Serverless v2 PostgreSQL 17 with the RDS Data API.** Everything (Lambdas, Amplify-hosted pages, the migration Lambda) talks to it over HTTPS through the Data API, so nothing else runs in the VPC: no NAT Gateway, no RDS Proxy, no VPC endpoints, no connection pooling. The VPC only exists because Aurora needs one (isolated subnets, no internet path). Dev scales to zero and pauses after 10 idle minutes (the first query after a pause takes ~15 s and is retried automatically); prod keeps 0.5 ACU warm. *Why not RDS in a VPC:* Amplify Hosting SSR can't reach a private VPC database, and Lambdas inside a VPC can't reach timing sites without a NAT Gateway. *To verify at first deploy:* Drizzle's Data API driver against the real schema (tests run on node-postgres), and Data API availability in `ca-central-1`. Extensions:
   - `pg_trgm` (built into Postgres) for typo-tolerant fuzzy search: it compares text by 3-letter chunks, so "Kingstn Cyclocros" still finds "Kingston Cyclocross". Used for autocomplete on event names/locations and rider names.
   - `pgvector` with HNSW for kit/bike re-ID embeddings.
 - **Payments:** Stripe Connect Express using **Separate Charges and Transfers**, with PayPal offered as a checkout payment method. See **Payments & Fees** below.
@@ -152,7 +152,7 @@ Infrastructure is minor. **Card fees are the dominant cost.**
 | $50 | $6.00 → $3.72 | $4.99 → $2.74 |
 
 ## Fixed monthly costs (early stage)
-~$100–200/month for production (plus ~$30–60 for a staging environment): Amplify Hosting, RDS PostgreSQL (`db.t4g.small` + storage + backups), SQS VPC interface endpoint, CloudWatch, SES email, Secrets Manager, Route 53 domain. Cognito is free up to its monthly-active-user free tier.
+~$100–200/month for production (plus ~$30–60 for a staging environment): Amplify Hosting, Aurora Serverless v2 (0.5 ACU minimum in prod ≈ $45/month + storage; dev pauses to ~$0 compute), CloudWatch, SES email, Secrets Manager, Route 53 domain. Cognito is free up to its monthly-active-user free tier.
 - **Do not deploy an AWS NAT Gateway** (~$32+/month idle plus data charges). Use public subnets for Batch tasks or VPC endpoints for S3/SQS.
 - **Break-even ≈ 100–130 orders/month** at ~$1.50 net per order including staging (≈ 4–6 events at 25 orders), before founder salary.
 
@@ -375,7 +375,7 @@ Every package ships with tests from the first commit. Money logic and race-conte
 
 **2. Merge to `main` → deploy to staging (`deploy-staging.yml`):**
 1. Build artifacts once: Lambda bundles, and the tagging image pushed to ECR tagged with the git SHA.
-2. **Run database migrations** with a one-off migration Lambda inside the VPC (RDS is private), invoked by the pipeline.
+2. **Run database migrations** with the migration Lambda (Data API, bundled with the migration files), run automatically by a CDK Trigger during `cdk deploy`, before the import Lambda is updated.
 3. `cdk deploy` all stacks to the staging account.
 4. Deploy the web app to the staging Amplify branch.
 5. **Smoke tests:** a Playwright smoke suite against the staging URL.
@@ -392,7 +392,7 @@ Every package ships with tests from the first commit. Money logic and race-conte
 ## Migration safety rules
 - **Expand / contract only:** every migration must be backward-compatible with the currently deployed code (add columns as nullable, backfill, switch code, then drop old columns in a later release). The web app, TypeScript Lambdas, and the Python worker deploy at slightly different times.
 - No destructive migration (drop/rename) without a two-release sequence.
-- Automated RDS snapshots before every production migration.
+- Automated Aurora snapshots before every production migration.
 
 ## Environments
 | Environment | Purpose | Notes |
@@ -418,6 +418,8 @@ Every package ships with tests from the first commit. Money logic and race-conte
 - **What each importer actually gets (built and tested Dec 2026):**
   - **Zone4:** results pages embed the whole race as JSON, with **exact lap crossing timestamps and recorded wave start times**. Best case: photos line up with laps directly.
   - **racetiming.ca is powered by RaceResult** (my.raceresult.com), so the importer also works for any timer using RaceResult. Public data has **lap durations to the second but no clock times or wave start times**. Each wave's start time must come from the schedule / photographer at gallery setup, then gets refined by the timing solver (an unknown wave start is just another time offset to fit, like a camera clock).
+  - **CrossMgr** pages embed the full race as JSON: each rider's lap crossings to the millisecond, the race start (local time, no time zone, so the event's zone is assumed, default America/Toronto), and statuses including CX "pulled" riders. Results sites often publish a **SeriesMgr** standings page; pasting it imports every race page it links to.
+  - **Imports are re-runnable.** The exact source document is archived in S3 (content-addressed), so improved parsers can re-process old events. A re-import of identical data is skipped. A start time entered by hand (or solved from photos) is kept when later re-imports don't know it, and passings become clock-tied the moment a start is known.
 - **Series plates:** riders keep **the same plate number all season** (separate plates for XCC and XCO). This is great for tagging and lets LapSnap link a rider's photos across every O-Cup by plate number.
 - **Registration is on CCN** (ccnbikes.com), a possible source of start lists before results exist.
 - ⚠️ **Media accreditation:** Ontario Cycling requires accreditation for anyone creating content with professional equipment or **selling content** at O-Cups (request it about 8 days before registration closes). At O-Cups and other events with this rule, accreditation is the photographer's responsibility, not a LapSnap gate: events can carry a `media_accreditation_required` flag with a link, and the gallery form asks the photographer to confirm they're accredited. **Build a relationship with Ontario Cycling's media/events team early:** they control access, and an official partnership (e.g. "Photos" links from OC results) would be a huge boost.
@@ -447,7 +449,7 @@ Front number plates on the handlebars are large, flat, and face the camera, whic
 |---|---|
 | AWS Batch GPU spot for tagging | **Python Lambda container image with ONNX on CPU**, fanned out per batch of photos (small ONNX models keep the image ~1–2 GB). Zero idle cost; move to GPU Batch when volume demands it |
 | Separate staging + prod AWS accounts | **One AWS account, two CDK stages (`dev`, `prod`)**; split accounts later |
-| RDS Proxy | Skip it; low concurrency + connection reuse in Lambdas. Add it if connections become a problem |
+| RDS in a VPC + RDS Proxy + VPC endpoints | **Aurora Serverless v2 + Data API** (HTTPS, no VPC wiring; dev pauses when idle) |
 | Playwright E2E across all journeys | Playwright for the **one money path** (bib search → Race Story → checkout → download); unit/integration tests everywhere else |
 | Five results adapters | **Three** (Zone4, racetiming.ca, then CrossMgr) + CSV upload |
 | Target infra cost | **~$50–100/month** |
@@ -494,7 +496,7 @@ Interview 8–10 race photographers using [PhotographerInterviewScript.md](Photo
 ## Phase 1 — Foundations
 0. **Repo + CI first:** npm workspaces skeleton, lint/typecheck/test tooling in every package, `ci.yml` with branch protection, local `docker compose` stack, GitHub OIDC roles. All later code lands with tests.
 1. **Database schema:** Drizzle schema + migrations in `packages/db` per the outline above (extensions, trigram + HNSW indexes via custom SQL migrations, all tables). Export a `db/schema.sql` snapshot after each migration for reference.
-2. **`infra/lib/lapsnap-stack.ts`:** S3 buckets, CloudFront (signed URLs), SQS + DLQs, EventBridge cron, RDS PostgreSQL + RDS Proxy, Cognito user pool, Amplify Hosting app, TypeScript (`NodejsFunction`) and Python Lambdas, AWS Batch GPU compute environment + job queue + job definition.
+2. **`infra/lib/lapsnap-stack.ts`:** S3 buckets, CloudFront (signed URLs), SQS + DLQs, EventBridge cron, Aurora Serverless v2 + Data API, Cognito user pool, Amplify Hosting app, TypeScript (`NodejsFunction`) and Python Lambdas, AWS Batch GPU compute environment + job queue + job definition.
 3. Workers: `EventAdapter` interface + Zone4 adapter + heuristic table parser + timing export parsers (`packages/core`); `results-scraper`, `race-context`, `preview` (TypeScript); `timing-solver` and ONNX `photo-tagging-worker` (Python).
 
 ## Phase 2 — Core loop (MVP launch)

@@ -4,6 +4,7 @@
  */
 import { fileURLToPath } from 'node:url';
 import { runDataApiMigrations, type DataApiConfig } from '@lapsnap/db';
+import { retryWhileResuming, type ResumeRetryOptions } from '../resume';
 
 export function migrationConfigFromEnv(
   env: Record<string, string | undefined> = process.env,
@@ -17,10 +18,12 @@ export function migrationConfigFromEnv(
 export function createMigrateHandler(
   migrate: typeof runDataApiMigrations = runDataApiMigrations,
   env: Record<string, string | undefined> = process.env,
+  retry: ResumeRetryOptions = {},
 ) {
   return async (): Promise<{ migrated: true }> => {
     const folder = env.MIGRATIONS_FOLDER ?? fileURLToPath(new URL('./drizzle', import.meta.url));
-    await migrate(migrationConfigFromEnv(env), folder);
+    const config = migrationConfigFromEnv(env);
+    await retryWhileResuming(() => migrate(config, folder), retry);
     return { migrated: true };
   };
 }

@@ -156,3 +156,21 @@ describe('s3RawPayloadStore', () => {
     });
   });
 });
+
+describe('migrate handler while the database wakes', () => {
+  it('retries DatabaseResumingException', async () => {
+    const migrate = vi
+      .fn()
+      .mockRejectedValueOnce(
+        Object.assign(new Error('resuming'), { name: 'DatabaseResumingException' }),
+      )
+      .mockResolvedValueOnce(undefined);
+    const handler = createMigrateHandler(
+      migrate,
+      { DB_CLUSTER_ARN: 'arn:cluster', DB_SECRET_ARN: 'arn:secret' },
+      { delayMs: 0 },
+    );
+    await expect(handler()).resolves.toEqual({ migrated: true });
+    expect(migrate).toHaveBeenCalledTimes(2);
+  });
+});

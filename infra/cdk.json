@@ -1,0 +1,8 @@
+{
+  "app": "npx tsx bin/lapsnap.ts",
+  "watch": { "include": ["bin/**", "lib/**", "../services/**/src/**"] },
+  "context": {
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/aws-s3:serverAccessLogsUseBucketPolicy": true
+  }
+}

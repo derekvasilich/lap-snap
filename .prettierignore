@@ -5,3 +5,4 @@ packages/db/drizzle/meta
 package-lock.json
 *.md
 packages/*/fixtures
+**/cdk.out

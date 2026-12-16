@@ -1,0 +1,23 @@
+{
+  "name": "@lapsnap/infra",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "LapSnap AWS infrastructure (CDK): Aurora Serverless v2, S3, CloudFront, SQS, Lambdas.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "synth": "cdk synth",
+    "diff": "cdk diff",
+    "deploy": "cdk deploy"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2.1151.0",
+    "cdk-nag": "^3.1.0",
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1"
+  }
+}
