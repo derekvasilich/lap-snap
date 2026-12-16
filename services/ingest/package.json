@@ -1,0 +1,25 @@
+{
+  "name": "@lapsnap/ingest",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Results ingestion: fetch from timing platforms, archive raw payloads, persist with race context. Runs as Lambdas.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1191.0",
+    "@lapsnap/core": "*",
+    "@lapsnap/db": "*",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.150"
+  }
+}
