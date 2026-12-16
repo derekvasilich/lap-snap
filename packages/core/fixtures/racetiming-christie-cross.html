@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="description" content="Ontario Race Timing">
+    <meta name="keywords" content="ontario,results,cycling,road,race,timing,chip,photo-finish,accurate,fast">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+    <title>Christie Cross</title>
+
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-ECXGTN0HRH"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-ECXGTN0HRH');
+    </script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+    <script src="//ajax.googleapis.com/ajax/libs/jquery/1.10.2/jquery.min.js"></script>
+    <script>window.jQuery || document.write('<script src="js/vendor/jquery-1.10.2.min.js"><\/script>')</script>
+    <script src="js/plugins.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        function openLang(e, lang) {
+            var links = document.getElementsByClassName("links");
+            var content = document.getElementsByClassName("content");
+            for (i = 0; i < content.length; i++) {
+                content[i].style.display = "none";
+            }
+            for (i = 0; i < links.length; i++) {
+                links[i].className = links[i].className.replace(" active", "");
+            }
+            document.getElementById(lang).style.display = "block";
+            document.getElementById(lang).style.opacity = "1";
+            e.className += " active";
+        }
+    </script>
+    <style type="text/css">
+        /* Responsive Reset & Base Styles */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f9f9f9;
+        }
+        
+        /* Container wrapper replacing fixed 1150px widths */
+        .container {
+            width: 100%;
+            max-width: 850px;
+            margin: 0 auto;
+            padding: 0 15px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        /* Fluid Images */
+        img {
+            max-width: 100%;
+            height: auto;
+            display: inline-block;
+        }
+
+        /* Flexbox Header replacing the old 850px wide HTML table */
+        .header-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 850px;
+            margin: 0 auto;
+            padding: 10px 0;
+            background-color: #ffffff;
+        }
+
+        /* Tab Bar Styles */
+        div.tab {
+            overflow: hidden;
+            border: 1px solid #ccc;
+            background-color: #eee;
+        }
+
+        div.tab button {
+            background-color: #fff;
+            float: left;
+            border: none;
+            outline: none;
+            cursor: default;
+            font-size: 1em;
+            width: 50%;
+            padding: 10px 0;
+        }
+
+        div.tab button:hover {
+            background-color: #ccc;
+            color: #fff;
+        }
+
+        div.tab button.active {
+            background-color: blue;
+            color: #fff;
+        }
+
+        .content {
+            display: block;
+            margin: auto;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 600px) {
+            .header-nav {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>    
+</head>
+<body>
+
+    <section class="container">
+        <a href="index.php"><img src="img/animatedBanner.gif" alt="Ontario Race Timing Banner"></a>
+    </section>
+
+    <section class="container" style="background-color: #ffffff;">
+        <header class="header-nav">
+            <div>
+                <a href="https://twitter.com/racetimingca" class="twitter-follow-button" data-show-count="false" data-size="large">Follow @racetimingca</a>
+            </div>
+            <div>
+                <a href="mailto:doug@racetiming.ca">Contact</a>
+            </div>
+        </header>
+    </section>
+
+    <section class="container">
+        <a href="index.php"><img src="results/E2640/E2640Header.png" alt="Event Header Graphic"/></a>
+        <h2>Christie Cross</h2>
+    </section>
+
+          <div id="results" class="content">
+            <div id="divRRPublish_result" class="RRPublish"></div>
+            <script type="text/javascript" src="https://my.raceresult.com/RRPublish/load.js.php?lang=en"></script>
+            <script type="text/javascript">
+            <!--
+              var rrp=new RRPublish(document.getElementById("divRRPublish_result"), 431200, "results");
+              rrp.ShowTimerLogo=false;
+              rrp.ShowInfoText=true;
+            -->
+            </script>
+            <style>
+                #divRRPublish_result * {
+                    font-family: Arial, Helvetica, sans-serif;
+                    font-size: 13px !important;
+                }
+                .RRPublish div {
+					max-width: 1150px;
+					margin: auto;
+                }
+                #divRRPublish_result .Tiles {
+					margin: auto;
+                }
+                #divRRPublish_result .RRPInfoText {
+					margin: auto;
+                }
+                #divRRPublish_result .TileHead {
+                    background-color: #a81815;
+                }
+                #divRRPublish_result .TileHeadText,
+                #divRRPublish_result .TilesList td {
+                    font-size: 18px !important;
+                }
+            </style>
+          </div>
+
+</body>
+</html>
