@@ -1,0 +1,106 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { SearchBox } from '@/components/search-box';
+import { getEvent } from '@/lib/data';
+import { getDb } from '@/lib/db';
+import { disciplineLabel, formatEventDate } from '@/lib/format';
+import { routes } from '@/lib/routes';
+
+type Props = { params: Promise<{ event: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const data = await getEvent(getDb(), decodeURIComponent((await params).event));
+  return { title: data?.event.name ?? 'Event' };
+}
+
+export default async function EventPage({ params }: Props) {
+  const slug = decodeURIComponent((await params).event);
+  const data = await getEvent(getDb(), slug);
+  if (!data) notFound();
+  const { event, races, photographers } = data;
+
+  return (
+    <div className="space-y-8">
+      <header>
+        <div className="text-sm font-semibold uppercase tracking-wide text-brand">
+          {disciplineLabel(event.discipline)}
+        </div>
+        <h1 className="mt-1 text-3xl font-black">{event.name}</h1>
+        <p className="mt-1 text-zinc-600">
+          {formatEventDate(event.startsOn)}
+          {event.locationName && ` · ${event.locationName}`}
+          {event.sourceUrl && (
+            <>
+              {' · '}
+              <a href={event.sourceUrl} className="underline hover:text-ink" rel="noopener">
+                Official results
+              </a>
+            </>
+          )}
+        </p>
+        {photographers.length > 0 && (
+          <p className="mt-2 text-sm text-zinc-600">
+            Photos by{' '}
+            {photographers.map((p, i) => (
+              <span key={p.slug}>
+                {i > 0 && ', '}
+                <span className="font-medium text-ink">{p.displayName}</span>
+              </span>
+            ))}
+          </p>
+        )}
+        <div className="mt-6 max-w-lg">
+          <SearchBox placeholder="Find yourself: plate # or name" event={event.slug} compact />
+        </div>
+      </header>
+
+      <section>
+        <h2 className="mb-3 text-xl font-bold">Races</h2>
+        <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-zinc-100 text-xs uppercase tracking-wide text-zinc-500">
+              <tr>
+                <th className="px-4 py-2">Race</th>
+                <th className="hidden px-4 py-2 sm:table-cell">Wave</th>
+                <th className="px-4 py-2 text-right">Riders</th>
+                <th className="hidden px-4 py-2 text-right sm:table-cell">Laps</th>
+                <th className="px-4 py-2 text-right">Photos</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {races.map((race) => (
+                <tr key={race.slug} className="hover:bg-zinc-50">
+                  <td className="px-4 py-2 font-medium">
+                    <Link href={routes.race(event.slug, race.slug)} className="hover:text-brand">
+                      {race.name}
+                    </Link>
+                    {race.status === 'provisional' && (
+                      <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">
+                        Provisional
+                      </span>
+                    )}
+                  </td>
+                  <td className="hidden px-4 py-2 text-zinc-500 sm:table-cell">
+                    {race.wave ?? '—'}
+                  </td>
+                  <td className="tabular px-4 py-2 text-right">{race.riderCount}</td>
+                  <td className="tabular hidden px-4 py-2 text-right sm:table-cell">
+                    {race.expectedLaps ?? '—'}
+                  </td>
+                  <td className="tabular px-4 py-2 text-right font-medium">
+                    {race.photoCount > 0 ? (
+                      race.photoCount
+                    ) : (
+                      <span className="text-zinc-400">—</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}

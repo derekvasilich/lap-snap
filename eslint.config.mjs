@@ -9,6 +9,8 @@ export default tseslint.config(
       '**/coverage/**',
       'packages/db/drizzle/**',
       '**/cdk.out/**',
+      '**/.next/**',
+      '**/next-env.d.ts',
     ],
   },
   js.configs.recommended,

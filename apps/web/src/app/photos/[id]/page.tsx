@@ -1,0 +1,85 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { getPhoto } from '@/lib/data';
+import { getDb } from '@/lib/db';
+import { formatEventDate, formatGap, formatPrice, ordinal } from '@/lib/format';
+import { mediaUrl } from '@/lib/media';
+import { routes } from '@/lib/routes';
+
+type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const photo = await getPhoto(getDb(), (await params).id);
+  if (!photo) return { title: 'Photo' };
+  const who = photo.riders.map((r) => r.fullName).join(', ');
+  return { title: `${who ? `${who} — ` : ''}${photo.eventName}` };
+}
+
+export default async function PhotoPage({ params }: Props) {
+  const photo = await getPhoto(getDb(), (await params).id);
+  if (!photo) notFound();
+  const src = mediaUrl(photo.previewKey);
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
+      <div className="overflow-hidden rounded-xl bg-zinc-200">
+        {src ? (
+          <img src={src} alt="" className="w-full" />
+        ) : (
+          <div className="flex aspect-[3/2] items-center justify-center text-zinc-500">
+            Preview processing
+          </div>
+        )}
+      </div>
+
+      <aside className="space-y-6">
+        <div>
+          <Link
+            href={routes.event(photo.eventSlug)}
+            className="text-sm text-zinc-500 hover:text-brand"
+          >
+            {photo.eventName} · {formatEventDate(photo.startsOn)}
+          </Link>
+          {photo.riders.length === 0 && <p className="mt-2 text-zinc-600">No riders tagged yet.</p>}
+          <ul className="mt-2 space-y-3">
+            {photo.riders.map((r) => (
+              <li key={`${r.raceSlug}-${r.bib}`}>
+                <Link
+                  href={routes.rider(photo.eventSlug, r.raceSlug, r.bib)}
+                  className="text-lg font-bold hover:text-brand"
+                >
+                  {r.fullName} <span className="tabular text-zinc-400">#{r.bib}</span>
+                </Link>
+                <div className="tabular text-sm text-zinc-600">
+                  {r.raceName}
+                  {r.lapNumber != null &&
+                    ` · Lap ${r.lapNumber}${r.expectedLaps ? ` of ${r.expectedLaps}` : ''}`}
+                  {r.positionAtCapture != null && ` · ${ordinal(r.positionAtCapture)}`}
+                  {r.gapToLeaderMs != null &&
+                    (r.gapToLeaderMs === 0 ? ' · Leading' : ` · ${formatGap(r.gapToLeaderMs)}`)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="rounded-xl border border-zinc-200 bg-white p-4">
+          <div className="text-3xl font-black">{formatPrice(photo.priceCents, photo.currency)}</div>
+          <p className="mt-1 text-sm text-zinc-500">Full-resolution download, no watermark.</p>
+          <button
+            type="button"
+            disabled
+            className="mt-4 w-full rounded-lg bg-brand py-3 font-semibold text-white opacity-60"
+          >
+            Checkout coming soon
+          </button>
+        </div>
+
+        <p className="text-sm text-zinc-600">
+          📷 Photo by <span className="font-semibold text-ink">{photo.photographerName}</span>
+        </p>
+      </aside>
+    </div>
+  );
+}

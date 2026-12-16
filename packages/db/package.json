@@ -6,6 +6,7 @@
   "description": "LapSnap database schema (Drizzle), migrations, and client. Single source of truth for the schema.",
   "exports": {
     ".": "./src/index.ts",
+    "./migrate": "./src/migrate.ts",
     "./testing": "./src/testing.ts"
   },
   "scripts": {

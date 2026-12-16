@@ -3,7 +3,8 @@
  * every deploy, before the import Lambda is updated. The bundle ships the migration files.
  */
 import { fileURLToPath } from 'node:url';
-import { runDataApiMigrations, type DataApiConfig } from '@lapsnap/db';
+import type { DataApiConfig } from '@lapsnap/db';
+import { runDataApiMigrations } from '@lapsnap/db/migrate';
 import { retryWhileResuming, type ResumeRetryOptions } from '../resume';
 
 export function migrationConfigFromEnv(

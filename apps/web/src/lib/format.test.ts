@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import {
+  disciplineLabel,
+  formatDuration,
+  formatEventDate,
+  formatGap,
+  formatPrice,
+  ordinal,
+  resultLabel,
+} from './format';
+
+describe('formatDuration', () => {
+  it.each([
+    [3_203_495, '53:23.4'],
+    [3_723_000, '1:02:03.0'],
+    [59_999, '0:59.9'],
+    [-1_500, '-0:01.5'],
+    [null, '—'],
+    [undefined, '—'],
+  ])('%s → %s', (ms, text) => {
+    expect(formatDuration(ms)).toBe(text);
+  });
+});
+
+describe('formatGap', () => {
+  it.each([
+    [0, 'Leader'],
+    [12_345, '+12.3'],
+    [64_000, '+1:04.0'],
+    [null, '—'],
+  ])('%s → %s', (ms, text) => {
+    expect(formatGap(ms)).toBe(text);
+  });
+});
+
+describe('ordinal', () => {
+  it.each([
+    [1, '1st'],
+    [2, '2nd'],
+    [3, '3rd'],
+    [4, '4th'],
+    [11, '11th'],
+    [12, '12th'],
+    [13, '13th'],
+    [21, '21st'],
+    [22, '22nd'],
+    [112, '112th'],
+    [null, '—'],
+  ])('%s → %s', (n, text) => {
+    expect(ordinal(n)).toBe(text);
+  });
+});
+
+describe('resultLabel', () => {
+  it('shows place for finishers and status for everyone else', () => {
+    expect(resultLabel({ status: 'finished', finalPlace: 3, lapsCompleted: 6 })).toBe('3rd');
+    expect(resultLabel({ status: 'dnf', finalPlace: null, lapsCompleted: 2 })).toBe('DNF');
+    expect(resultLabel({ status: 'dns', finalPlace: null, lapsCompleted: 0 })).toBe('DNS');
+    expect(resultLabel({ status: 'unknown', finalPlace: null, lapsCompleted: 0 })).toBe('—');
+    expect(resultLabel({ status: 'finished', finalPlace: null, lapsCompleted: 0 })).toBe('—');
+    expect(resultLabel({ status: 'mystery', finalPlace: null, lapsCompleted: 0 })).toBe('MYSTERY');
+  });
+
+  it('shows laps down for pulled riders', () => {
+    expect(resultLabel({ status: 'pulled', finalPlace: 14, lapsCompleted: 4, leaderLaps: 6 })).toBe(
+      '14th · Pulled (−2 laps)',
+    );
+    expect(
+      resultLabel({ status: 'pulled', finalPlace: null, lapsCompleted: 5, leaderLaps: 6 }),
+    ).toBe('Pulled (−1 lap)');
+    expect(resultLabel({ status: 'pulled', finalPlace: null, lapsCompleted: null })).toBe('Pulled');
+  });
+});
+
+describe('dates, prices, disciplines', () => {
+  it('formats calendar dates without shifting the day', () => {
+    expect(formatEventDate('2025-10-05')).toBe('Sun, Oct 5, 2025');
+  });
+  it('formats prices', () => {
+    expect(formatPrice(1099)).toBe('$10.99');
+  });
+  it('labels disciplines', () => {
+    expect(disciplineLabel('cx')).toBe('Cyclocross');
+    expect(disciplineLabel(null)).toBe('Cycling');
+    expect(disciplineLabel('unicycle')).toBe('Cycling');
+  });
+});

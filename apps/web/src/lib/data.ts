@@ -1,0 +1,408 @@
+/**
+ * Read-side queries for the public pages: events, results, Rider Race Stories, search, photos.
+ *
+ * Visibility rule (one place, used everywhere): a photo is public when its gallery is published
+ * and visible in the shared hub, the photo is ready, and the tag is auto-published or confirmed.
+ * Riders with a verified opt-out never appear in photos.
+ */
+import { and, asc, desc, eq, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
+import {
+  events,
+  galleries,
+  passings,
+  photographerProfiles,
+  photos,
+  photoTags,
+  raceMoments,
+  raceParticipants,
+  races,
+  riderOptouts,
+  type AnyDatabase,
+} from '@lapsnap/db';
+
+/** SQL condition: this photo tag is publicly visible. Requires photo_tags, photos, galleries joined. */
+const visibleTag = and(
+  eq(galleries.state, 'published'),
+  eq(galleries.hubVisibility, true),
+  eq(photos.status, 'ready'),
+  inArray(photoTags.state, ['auto', 'confirmed']),
+  sql`not exists (select 1 from ${riderOptouts} o where o.participant_id = ${photoTags.participantId} and o.verified_at is not null)`,
+)!;
+
+/**
+ * Count of distinct visible photos of riders matching `where` (correlated subquery).
+ * Outer columns must be written fully qualified ("races"."id"): Drizzle renders `${races.id}`
+ * unqualified in single-table selects, which Postgres would bind to the inner tables.
+ */
+function visiblePhotoCount(where: SQL) {
+  return sql<number>`(
+    select count(distinct pt.photo_id) from ${photoTags} pt
+    join ${photos} p on p.id = pt.photo_id and p.status = 'ready'
+    join ${galleries} g on g.id = p.gallery_id and g.state = 'published' and g.hub_visibility
+    join ${raceParticipants} rp on rp.id = pt.participant_id
+    where pt.state in ('auto', 'confirmed') and ${where}
+      and not exists (select 1 from ${riderOptouts} o where o.participant_id = pt.participant_id and o.verified_at is not null)
+  )`.mapWith(Number);
+}
+
+// ── Events ─────────────────────────────────────────────────────────────────────────────────
+
+export interface EventSummary {
+  slug: string;
+  name: string;
+  startsOn: string;
+  locationName: string | null;
+  discipline: string;
+  photoCount: number;
+}
+
+export async function listEvents(
+  db: AnyDatabase,
+  { query, limit = 24 }: { query?: string; limit?: number } = {},
+): Promise<EventSummary[]> {
+  const q = query?.trim();
+  const base = db
+    .select({
+      slug: events.slug,
+      name: events.name,
+      startsOn: events.startsOn,
+      locationName: events.locationName,
+      discipline: events.discipline,
+      photoCount: sql<number>`(
+        select count(*) from ${photos} p
+        join ${galleries} g on g.id = p.gallery_id
+        where g.event_id = "events"."id" and g.state = 'published' and g.hub_visibility and p.status = 'ready'
+      )`.mapWith(Number),
+    })
+    .from(events);
+  if (!q) return base.orderBy(desc(events.startsOn), asc(events.name)).limit(limit);
+  const like = `%${escapeLike(q)}%`;
+  return base
+    .where(
+      or(
+        sql`word_similarity(${q}, ${events.name}) > 0.3`,
+        sql`${events.name} ilike ${like}`,
+        sql`${events.locationName} ilike ${like}`,
+        sql`${events.series} ilike ${like}`,
+      ),
+    )
+    .orderBy(desc(sql`word_similarity(${q}, ${events.name})`), desc(events.startsOn))
+    .limit(limit);
+}
+
+export interface RaceSummary {
+  slug: string;
+  name: string;
+  wave: string | null;
+  expectedLaps: number | null;
+  status: string;
+  riderCount: number;
+  photoCount: number;
+}
+
+export async function getEvent(db: AnyDatabase, slug: string) {
+  const [event] = await db.select().from(events).where(eq(events.slug, slug));
+  if (!event) return null;
+  const raceList: RaceSummary[] = await db
+    .select({
+      slug: races.slug,
+      name: races.name,
+      wave: races.wave,
+      expectedLaps: races.expectedLaps,
+      status: races.status,
+      riderCount:
+        sql<number>`(select count(*) from ${raceParticipants} rp where rp.race_id = "races"."id" and rp.status <> 'dns')`.mapWith(
+          Number,
+        ),
+      photoCount: visiblePhotoCount(sql`rp.race_id = "races"."id"`),
+    })
+    .from(races)
+    .where(eq(races.eventId, event.id))
+    .orderBy(asc(races.sortOrder), asc(races.name));
+  const photographers = await db
+    .select({ slug: photographerProfiles.slug, displayName: photographerProfiles.displayName })
+    .from(galleries)
+    .innerJoin(photographerProfiles, eq(photographerProfiles.userId, galleries.photographerId))
+    .where(
+      and(
+        eq(galleries.eventId, event.id),
+        eq(galleries.state, 'published'),
+        eq(galleries.hubVisibility, true),
+      ),
+    )
+    .orderBy(asc(photographerProfiles.displayName));
+  return { event, races: raceList, photographers };
+}
+
+// ── Race results ───────────────────────────────────────────────────────────────────────────
+
+const STATUS_ORDER = sql`case ${raceParticipants.status}
+  when 'finished' then 0 when 'pulled' then 1 when 'lapped' then 1 when 'unknown' then 2
+  when 'dnf' then 3 when 'dsq' then 4 when 'dns' then 5 else 6 end`;
+
+export async function getRaceResults(db: AnyDatabase, eventSlug: string, raceSlug: string) {
+  const race = await findRace(db, eventSlug, raceSlug);
+  if (!race) return null;
+  const riders = await db
+    .select({
+      bib: raceParticipants.bib,
+      fullName: raceParticipants.fullName,
+      team: raceParticipants.team,
+      status: raceParticipants.status,
+      finalPlace: raceParticipants.finalPlace,
+      totalTimeMs: raceParticipants.totalTimeMs,
+      lapsCompleted: raceParticipants.lapsCompleted,
+      gapToWinnerMs: raceParticipants.gapToWinnerMs,
+      photoCount: visiblePhotoCount(sql`rp.id = "race_participants"."id"`),
+    })
+    .from(raceParticipants)
+    .where(eq(raceParticipants.raceId, race.race.id))
+    .orderBy(
+      sql`${raceParticipants.finalPlace} asc nulls last`,
+      STATUS_ORDER,
+      desc(raceParticipants.lapsCompleted),
+      asc(raceParticipants.bib),
+    );
+  const leaderLaps = riders.find((r) => r.finalPlace === 1)?.lapsCompleted ?? null;
+  return { ...race, riders, leaderLaps };
+}
+
+async function findRace(db: AnyDatabase, eventSlug: string, raceSlug: string) {
+  const [row] = await db
+    .select({ race: races, event: events })
+    .from(races)
+    .innerJoin(events, eq(events.id, races.eventId))
+    .where(and(eq(events.slug, eventSlug), eq(races.slug, raceSlug)));
+  return row ?? null;
+}
+
+// ── Rider Race Story ───────────────────────────────────────────────────────────────────────
+
+export interface StoryPhoto {
+  id: string;
+  lapNumber: number | null;
+  positionAtCapture: number | null;
+  gapToLeaderMs: number | null;
+  previewKey: string | null;
+  thumbKey: string | null;
+  capturedAt: Date | null;
+  photographerSlug: string;
+  photographerName: string;
+  priceCents: number;
+  currency: string;
+}
+
+export interface StoryLap {
+  lapNumber: number;
+  passingAt: Date | null;
+  elapsedMs: number | null;
+  lapTimeMs: number | null;
+  position: number | null;
+  gapToLeaderMs: number | null;
+  gapToAheadMs: number | null;
+  groupNumber: number | null;
+  photos: StoryPhoto[];
+}
+
+export async function getRiderStory(
+  db: AnyDatabase,
+  eventSlug: string,
+  raceSlug: string,
+  bib: string,
+) {
+  const race = await findRace(db, eventSlug, raceSlug);
+  if (!race) return null;
+  const [rider] = await db
+    .select()
+    .from(raceParticipants)
+    .where(and(eq(raceParticipants.raceId, race.race.id), eq(raceParticipants.bib, bib)));
+  if (!rider) return null;
+
+  const lapRows = await db
+    .select({
+      lapNumber: passings.lapNumber,
+      passingAt: passings.passingAt,
+      elapsedMs: passings.elapsedMs,
+      lapTimeMs: passings.lapTimeMs,
+      position: passings.positionAtPassing,
+      gapToLeaderMs: passings.gapToLeaderMs,
+      gapToAheadMs: passings.gapToAheadMs,
+      groupNumber: passings.groupNumber,
+    })
+    .from(passings)
+    .where(eq(passings.participantId, rider.id))
+    .orderBy(asc(passings.lapNumber));
+
+  const photoRows: StoryPhoto[] = await db
+    .select({
+      id: photos.id,
+      lapNumber: photoTags.lapNumber,
+      positionAtCapture: photoTags.positionAtCapture,
+      gapToLeaderMs: photoTags.gapToLeaderMs,
+      previewKey: photos.previewKey,
+      thumbKey: photos.thumbKey,
+      capturedAt: photos.capturedAtCorrected,
+      photographerSlug: photographerProfiles.slug,
+      photographerName: photographerProfiles.displayName,
+      priceCents: galleries.singlePriceCents,
+      currency: galleries.currency,
+    })
+    .from(photoTags)
+    .innerJoin(photos, eq(photos.id, photoTags.photoId))
+    .innerJoin(galleries, eq(galleries.id, photos.galleryId))
+    .innerJoin(photographerProfiles, eq(photographerProfiles.userId, galleries.photographerId))
+    .where(and(eq(photoTags.participantId, rider.id), visibleTag))
+    .orderBy(asc(photoTags.lapNumber), asc(photos.capturedAtCorrected), asc(photos.id));
+
+  const laps: StoryLap[] = lapRows.map((lap) => ({
+    ...lap,
+    photos: photoRows.filter((p) => p.lapNumber === lap.lapNumber),
+  }));
+  const lapNumbers = new Set(lapRows.map((l) => l.lapNumber));
+  const otherPhotos = photoRows.filter((p) => p.lapNumber === null || !lapNumbers.has(p.lapNumber));
+
+  const moments = await db
+    .select({ type: raceMoments.type, lapNumber: raceMoments.lapNumber })
+    .from(raceMoments)
+    .where(and(eq(raceMoments.raceId, race.race.id), eq(raceMoments.participantId, rider.id)))
+    .orderBy(asc(raceMoments.lapNumber));
+
+  const [field] = await db
+    .select({
+      starters: sql<number>`count(*) filter (where ${raceParticipants.status} <> 'dns')`.mapWith(
+        Number,
+      ),
+      leaderLaps: sql<
+        number | null
+      >`max(${raceParticipants.lapsCompleted}) filter (where ${raceParticipants.finalPlace} = 1)`,
+    })
+    .from(raceParticipants)
+    .where(eq(raceParticipants.raceId, race.race.id));
+
+  return {
+    ...race,
+    rider,
+    laps,
+    otherPhotos,
+    photoCount: photoRows.length,
+    moments,
+    starters: field?.starters ?? 0,
+    leaderLaps: field?.leaderLaps == null ? null : Number(field.leaderLaps),
+  };
+}
+
+// ── Search ─────────────────────────────────────────────────────────────────────────────────
+
+export interface RiderHit {
+  bib: string;
+  fullName: string;
+  team: string | null;
+  status: string;
+  finalPlace: number | null;
+  lapsCompleted: number | null;
+  eventSlug: string;
+  eventName: string;
+  startsOn: string;
+  raceSlug: string;
+  raceName: string;
+  photoCount: number;
+}
+
+/** Find riders by plate number (exact) or name (typo-tolerant). */
+export async function searchRiders(
+  db: AnyDatabase,
+  query: string,
+  { limit = 50, eventSlug }: { limit?: number; eventSlug?: string } = {},
+): Promise<RiderHit[]> {
+  const q = query.trim();
+  if (!q) return [];
+  const isBib = /^[A-Za-z]?\d{1,5}[A-Za-z]?$/.test(q);
+  const match = isBib
+    ? eq(raceParticipants.bib, q)
+    : or(
+        sql`word_similarity(${q}, ${raceParticipants.fullName}) > 0.45`,
+        sql`${raceParticipants.fullName} ilike ${`%${escapeLike(q)}%`}`,
+      )!;
+  return db
+    .select({
+      bib: raceParticipants.bib,
+      fullName: raceParticipants.fullName,
+      team: raceParticipants.team,
+      status: raceParticipants.status,
+      finalPlace: raceParticipants.finalPlace,
+      lapsCompleted: raceParticipants.lapsCompleted,
+      eventSlug: events.slug,
+      eventName: events.name,
+      startsOn: events.startsOn,
+      raceSlug: races.slug,
+      raceName: races.name,
+      photoCount: visiblePhotoCount(sql`rp.id = "race_participants"."id"`),
+    })
+    .from(raceParticipants)
+    .innerJoin(races, eq(races.id, raceParticipants.raceId))
+    .innerJoin(events, eq(events.id, races.eventId))
+    .where(and(match, eventSlug ? eq(events.slug, eventSlug) : undefined))
+    .orderBy(
+      desc(events.startsOn),
+      isBib ? asc(races.sortOrder) : desc(sql`word_similarity(${q}, ${raceParticipants.fullName})`),
+      asc(raceParticipants.fullName),
+    )
+    .limit(limit);
+}
+
+// ── Photo ──────────────────────────────────────────────────────────────────────────────────
+
+export async function getPhoto(db: AnyDatabase, id: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const [photo] = await db
+    .select({
+      id: photos.id,
+      previewKey: photos.previewKey,
+      width: photos.width,
+      height: photos.height,
+      capturedAt: photos.capturedAtCorrected,
+      priceCents: galleries.singlePriceCents,
+      currency: galleries.currency,
+      photographerSlug: photographerProfiles.slug,
+      photographerName: photographerProfiles.displayName,
+      eventSlug: events.slug,
+      eventName: events.name,
+      startsOn: events.startsOn,
+    })
+    .from(photos)
+    .innerJoin(galleries, eq(galleries.id, photos.galleryId))
+    .innerJoin(photographerProfiles, eq(photographerProfiles.userId, galleries.photographerId))
+    .innerJoin(events, eq(events.id, galleries.eventId))
+    .where(
+      and(
+        eq(photos.id, id),
+        eq(photos.status, 'ready'),
+        eq(galleries.state, 'published'),
+        isNotNull(galleries.publishedAt),
+      ),
+    );
+  if (!photo) return null;
+  const riders = await db
+    .select({
+      bib: raceParticipants.bib,
+      fullName: raceParticipants.fullName,
+      raceSlug: races.slug,
+      raceName: races.name,
+      lapNumber: photoTags.lapNumber,
+      positionAtCapture: photoTags.positionAtCapture,
+      gapToLeaderMs: photoTags.gapToLeaderMs,
+      expectedLaps: races.expectedLaps,
+    })
+    .from(photoTags)
+    .innerJoin(photos, eq(photos.id, photoTags.photoId))
+    .innerJoin(galleries, eq(galleries.id, photos.galleryId))
+    .innerJoin(raceParticipants, eq(raceParticipants.id, photoTags.participantId))
+    .innerJoin(races, eq(races.id, raceParticipants.raceId))
+    .where(and(eq(photoTags.photoId, id), visibleTag))
+    .orderBy(asc(raceParticipants.bib));
+  return { ...photo, riders };
+}
+
+function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (c) => `\\${c}`);
+}

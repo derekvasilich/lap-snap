@@ -8,6 +8,7 @@
   "workspaces": [
     "packages/*",
     "services/*",
+    "apps/*",
     "infra"
   ],
   "scripts": {
@@ -20,7 +21,9 @@
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
     "db:migrate": "npm run migrate -w @lapsnap/db",
-    "db:generate": "npm run generate -w @lapsnap/db"
+    "db:generate": "npm run generate -w @lapsnap/db",
+    "dev": "npm run dev -w @lapsnap/web",
+    "db:seed": "npm run seed -w @lapsnap/web"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

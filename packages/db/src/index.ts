@@ -8,4 +8,3 @@ export {
   type DataApiConfig,
   type Schema,
 } from './client';
-export { defaultMigrationsFolder, runDataApiMigrations, runMigrations } from './migrate';

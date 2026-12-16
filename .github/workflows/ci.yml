@@ -28,6 +28,8 @@ jobs:
       - run: npm run typecheck
       - name: Unit tests (100% coverage required on money + race-context maths)
         run: npm test
+      - name: Build the web app
+        run: npm run build -w @lapsnap/web
 
   database:
     name: Migrations + database integration tests

@@ -10,7 +10,7 @@ The full product and build plan is in [LapSnapBuild.md](LapSnapBuild.md).
 |---|---|
 | `packages/core` | Shared business logic: fees, tax, checkout maths, race context (positions, gaps, groups, race moments) |
 | `packages/db` | Drizzle schema + migrations (single source of truth for the database), client, migration runner |
-| `apps/web` | Next.js app _(coming next)_ |
+| `apps/web` | Next.js app: events, race results with photo counts, Rider Race Story, photo pages, search |
 | `services/ingest` | TypeScript Lambdas: import results (Zone4, racetiming.ca, CrossMgr) into the database with race context; migrations |
 | `services/tagging` | Python: photo tagging + timing solver _(coming)_ |
 | `infra` | AWS CDK: Aurora Serverless v2 + Data API, S3, CloudFront, SQS, Lambdas (checked by cdk-nag) |
@@ -30,8 +30,13 @@ Local database:
 ```sh
 cp .env.example .env
 npm run db:up            # Postgres 17 + pgvector on localhost:5432
-DATABASE_URL=postgres://lapsnap:lapsnap@localhost:5432/lapsnap npm run db:migrate
+export DATABASE_URL=postgres://lapsnap:lapsnap@localhost:5432/lapsnap
+npm run db:migrate
+npm run db:seed          # demo results (Zone4, racetiming.ca, CrossMgr) + placeholder photos
+npm run dev              # web app on http://localhost:3000
 ```
+
+Try the Rider Race Story: http://localhost:3000/events/2025-hardwood-cross-o-cup-p-b-trek/category-a-men-17/33
 
 ## Changing the database schema
 

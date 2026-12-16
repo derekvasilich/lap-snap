@@ -1,0 +1,178 @@
+import { and, eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  galleries,
+  photoTags,
+  raceParticipants,
+  races,
+  riderOptouts,
+  type AnyDatabase,
+} from '@lapsnap/db';
+import { startTestDatabase, type TestDatabase } from '@lapsnap/db/testing';
+import { DEMO, seedDemo } from '../test/seed';
+import {
+  getEvent,
+  getPhoto,
+  getRaceResults,
+  getRiderStory,
+  listEvents,
+  searchRiders,
+} from './data';
+
+let testDb: TestDatabase;
+let db: AnyDatabase;
+let seeded: Awaited<ReturnType<typeof seedDemo>>;
+let catASlug: string;
+
+beforeAll(async () => {
+  testDb = await startTestDatabase();
+  db = testDb.db as unknown as AnyDatabase;
+  seeded = await seedDemo(db);
+  const event = await getEvent(db, DEMO.zone4EventSlug);
+  catASlug = event!.races.find((r) => r.name === DEMO.zone4RaceName)!.slug;
+});
+
+afterAll(async () => {
+  await testDb?.stop();
+});
+
+describe('events', () => {
+  it('lists events newest first with published photo counts', async () => {
+    const list = await listEvents(db);
+    expect(list.map((e) => e.slug)).toEqual([
+      'thrill-on-the-hill-2026',
+      DEMO.zone4EventSlug,
+      expect.stringMatching(/christie/),
+    ]);
+    expect(list[1]!.photoCount).toBe(seeded.photoCount);
+    expect(list[0]!.photoCount).toBe(0);
+  });
+
+  it('finds events by fuzzy name or location', async () => {
+    expect((await listEvents(db, { query: 'hardwod' }))[0]!.slug).toBe(DEMO.zone4EventSlug);
+    expect((await listEvents(db, { query: 'Akron' }))[0]!.slug).toBe('thrill-on-the-hill-2026');
+    expect(await listEvents(db, { query: '100%_' })).toEqual([]);
+  });
+
+  it('returns an event with its races and photographers', async () => {
+    const event = await getEvent(db, DEMO.zone4EventSlug);
+    expect(event!.races).toHaveLength(15);
+    const catA = event!.races.find((r) => r.name === DEMO.zone4RaceName)!;
+    expect(catA.photoCount).toBeGreaterThan(0);
+    expect(catA.riderCount).toBeGreaterThan(0);
+    expect(event!.photographers).toEqual([
+      { slug: DEMO.photographerSlug, displayName: 'Demo Photographer' },
+    ]);
+    expect(await getEvent(db, 'nope')).toBeNull();
+  });
+});
+
+describe('race results', () => {
+  it('orders finishers by place with photo counts, non-finishers after', async () => {
+    const results = await getRaceResults(db, DEMO.zone4EventSlug, catASlug);
+    const riders = results!.riders;
+    expect(riders[0]).toMatchObject({ bib: '33', finalPlace: 1, lapsCompleted: 6 });
+    expect(riders[0]!.photoCount).toBe(6);
+    expect(results!.leaderLaps).toBe(6);
+    const firstNonFinisher = riders.findIndex((r) => r.finalPlace === null);
+    if (firstNonFinisher >= 0) {
+      expect(riders.slice(firstNonFinisher).every((r) => r.finalPlace === null)).toBe(true);
+    }
+    expect(await getRaceResults(db, DEMO.zone4EventSlug, 'nope')).toBeNull();
+  });
+});
+
+describe('rider race story', () => {
+  it('gives every lap with position, gap and the photos from that lap', async () => {
+    const story = await getRiderStory(db, DEMO.zone4EventSlug, catASlug, '33');
+    expect(story!.rider.fullName).toBeTruthy();
+    expect(story!.laps).toHaveLength(6);
+    expect(story!.laps[5]).toMatchObject({ lapNumber: 6, position: 1, elapsedMs: 3_203_495 });
+    expect(story!.laps.every((l) => l.photos.length === 1)).toBe(true);
+    expect(story!.laps[0]!.photos[0]).toMatchObject({
+      lapNumber: 1,
+      photographerSlug: DEMO.photographerSlug,
+      priceCents: 1200,
+    });
+    expect(story!.photoCount).toBe(6);
+    expect(story!.otherPhotos).toEqual([]);
+    expect(story!.moments.map((m) => m.type)).toContain('finish');
+    expect(story!.starters).toBeGreaterThan(1);
+    expect(story!.leaderLaps).toBe(6);
+    expect(await getRiderStory(db, DEMO.zone4EventSlug, catASlug, '99999')).toBeNull();
+    expect(await getRiderStory(db, 'nope', catASlug, '33')).toBeNull();
+  });
+});
+
+describe('search', () => {
+  it('finds riders by plate number', async () => {
+    const hits = await searchRiders(db, '33');
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.every((h) => h.bib === '33')).toBe(true);
+    const hardwood = hits.find(
+      (h) => h.eventSlug === DEMO.zone4EventSlug && h.raceSlug === catASlug,
+    );
+    expect(hardwood!.photoCount).toBe(6);
+  });
+
+  it('finds riders by name despite typos, optionally within one event', async () => {
+    const story = await getRiderStory(db, DEMO.zone4EventSlug, catASlug, '33');
+    const name = story!.rider.fullName;
+    const typo = name.slice(0, -1);
+    const hits = await searchRiders(db, typo, { eventSlug: DEMO.zone4EventSlug });
+    expect(hits[0]!.fullName).toBe(name);
+    expect(await searchRiders(db, '  ')).toEqual([]);
+  });
+});
+
+describe('visibility', () => {
+  it('shows a published photo with its riders and race context', async () => {
+    const story = await getRiderStory(db, DEMO.zone4EventSlug, catASlug, '33');
+    const photo = await getPhoto(db, story!.laps[2]!.photos[0]!.id);
+    expect(photo).toMatchObject({ eventSlug: DEMO.zone4EventSlug, priceCents: 1200 });
+    expect(photo!.riders).toEqual([
+      expect.objectContaining({ bib: '33', lapNumber: 3, raceSlug: catASlug }),
+    ]);
+    expect(await getPhoto(db, 'not-a-uuid')).toBeNull();
+    expect(await getPhoto(db, '00000000-0000-0000-0000-000000000000')).toBeNull();
+  });
+
+  it('hides riders with a verified opt-out everywhere', async () => {
+    const [race] = await db.select().from(races).where(eq(races.slug, catASlug));
+    const [rider] = await db
+      .select()
+      .from(raceParticipants)
+      .where(and(eq(raceParticipants.raceId, race!.id), eq(raceParticipants.bib, '33')));
+    const before = await getRiderStory(db, DEMO.zone4EventSlug, catASlug, '33');
+    const photoId = before!.laps[0]!.photos[0]!.id;
+
+    await db.insert(riderOptouts).values({
+      participantId: rider!.id,
+      fullName: rider!.fullName,
+      email: 'rider@example.com',
+      verifiedAt: new Date(),
+    });
+    const after = await getRiderStory(db, DEMO.zone4EventSlug, catASlug, '33');
+    expect(after!.photoCount).toBe(0);
+    expect((await getRaceResults(db, DEMO.zone4EventSlug, catASlug))!.riders[0]!.photoCount).toBe(
+      0,
+    );
+    expect((await getPhoto(db, photoId))!.riders).toEqual([]);
+    await db.delete(riderOptouts).where(eq(riderOptouts.participantId, rider!.id));
+  });
+
+  it('hides photos from unpublished galleries and rejected tags', async () => {
+    await db.update(photoTags).set({ state: 'rejected' }).where(eq(photoTags.positionAtCapture, 1));
+    const results = await getRaceResults(db, DEMO.zone4EventSlug, catASlug);
+    expect(results!.riders[0]!.photoCount).toBeLessThan(6);
+    await db.update(photoTags).set({ state: 'auto' }).where(eq(photoTags.state, 'rejected'));
+
+    await db.update(galleries).set({ state: 'draft' }).where(eq(galleries.id, seeded.galleryId));
+    expect((await listEvents(db))[1]!.photoCount).toBe(0);
+    expect((await getRiderStory(db, DEMO.zone4EventSlug, catASlug, '33'))!.photoCount).toBe(0);
+    await db
+      .update(galleries)
+      .set({ state: 'published' })
+      .where(eq(galleries.id, seeded.galleryId));
+  });
+});
