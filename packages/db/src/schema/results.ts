@@ -20,6 +20,7 @@ import {
   participantStatus,
   raceFormat,
   raceMomentType,
+  raceStartSource,
   raceStatus,
   sourcePlatform,
   timingPointType,
@@ -72,7 +73,10 @@ export const races = pgTable(
     discipline: discipline('discipline'),
     format: raceFormat('format').notNull().default('laps'),
     scheduledStartAt: timestamp('scheduled_start_at', { withTimezone: true }),
-    actualStartAt: timestamp('actual_start_at', { withTimezone: true }),
+    actualStartAt: timestamp('actual_start_at', { withTimezone: true, precision: 3 }),
+    startSource: raceStartSource('start_source').notNull().default('unknown'),
+    /** Start wave, when categories share a start. */
+    wave: text('wave'),
     expectedLaps: integer('expected_laps'),
     status: raceStatus('status').notNull().default('upcoming'),
     externalRaceId: text('external_race_id'),
@@ -142,7 +146,8 @@ export const passings = pgTable(
       .notNull()
       .references(() => timingPoints.id, { onDelete: 'cascade' }),
     lapNumber: integer('lap_number').notNull(),
-    passingAt: timestamp('passing_at', { withTimezone: true, precision: 3 }).notNull(),
+    /** Null when the platform only publishes lap durations and the start time isn't known yet. */
+    passingAt: timestamp('passing_at', { withTimezone: true, precision: 3 }),
     elapsedMs: integer('elapsed_ms'),
     lapTimeMs: integer('lap_time_ms'),
     positionAtPassing: integer('position_at_passing'),
@@ -168,8 +173,9 @@ export const raceMoments = pgTable(
     participantId: uuid('participant_id').references(() => raceParticipants.id, {
       onDelete: 'cascade',
     }),
-    startsAt: timestamp('starts_at', { withTimezone: true, precision: 3 }).notNull(),
-    endsAt: timestamp('ends_at', { withTimezone: true, precision: 3 }).notNull(),
+    /** Null until the race is tied to the clock (see passings.passing_at). */
+    startsAt: timestamp('starts_at', { withTimezone: true, precision: 3 }),
+    endsAt: timestamp('ends_at', { withTimezone: true, precision: 3 }),
   },
   (t) => [index('race_moments_race_idx').on(t.raceId)],
 );

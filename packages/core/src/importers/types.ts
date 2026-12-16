@@ -9,7 +9,8 @@ export type Discipline =
 
 export type ResultsPlatform = 'zone4' | 'raceresult' | 'crossmgr' | 'csv';
 
-export type ParticipantStatus = 'finished' | 'dnf' | 'dns' | 'dsq' | 'unknown';
+/** 'pulled': taken out under the 80% rule (CX); still ranked by laps completed. */
+export type ParticipantStatus = 'finished' | 'pulled' | 'dnf' | 'dns' | 'dsq' | 'unknown';
 
 /** How we know when a race (wave) started. */
 export type StartSource = 'recorded' | 'scheduled' | 'unknown';
@@ -108,7 +109,7 @@ export function assignPlaces(participants: NormalizedParticipant[]): void {
     return last?.elapsedMs ?? last?.passingAtMs ?? Number.POSITIVE_INFINITY;
   };
   const finishers = participants
-    .filter((p) => p.status === 'finished' && p.laps.length > 0)
+    .filter((p) => (p.status === 'finished' || p.status === 'pulled') && p.laps.length > 0)
     .sort((a, b) => b.laps.length - a.laps.length || lastTime(a) - lastTime(b));
   finishers.forEach((p, i) => {
     p.finalPlace = i + 1;

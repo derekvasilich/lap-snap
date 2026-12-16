@@ -7,6 +7,7 @@
  * and start groups record the actual start time, so Zone4 gives us exact clock times.
  */
 import { z } from 'zod';
+import { fetchText, type FetchedResults, type FetchLike } from './http';
 import {
   assignPlaces,
   ImporterError,
@@ -230,19 +231,6 @@ export function parseZone4(html: string, sourceUrl: string | null = null): Norma
   };
 }
 
-export interface FetchLike {
-  (
-    url: string,
-    init?: { headers?: Record<string, string> },
-  ): Promise<{
-    ok: boolean;
-    status: number;
-    text(): Promise<string>;
-  }>;
-}
-
-export const IMPORTER_USER_AGENT = 'LapSnap results importer/0.1';
-
 export function isZone4ResultsUrl(url: string): boolean {
   return /^https:\/\/(www\.)?zone4\.ca\/race\/[\w-]+\/[\w-]+\/results\b/.test(url);
 }
@@ -251,9 +239,11 @@ export function isZone4ResultsUrl(url: string): boolean {
 export async function fetchZone4Results(
   url: string,
   fetchImpl: FetchLike = fetch,
-): Promise<NormalizedResults> {
+): Promise<FetchedResults> {
   if (!isZone4ResultsUrl(url)) throw new ImporterError(`Not a Zone4 results URL: ${url}`);
-  const res = await fetchImpl(url, { headers: { 'user-agent': IMPORTER_USER_AGENT } });
-  if (!res.ok) throw new ImporterError(`Zone4 returned HTTP ${res.status} for ${url}`);
-  return parseZone4(await res.text(), url);
+  const body = await fetchText(url, fetchImpl, 'Zone4');
+  return {
+    results: parseZone4(body, url),
+    raw: { platform: 'zone4', sourceUrl: url, contentType: 'text/html', body },
+  };
 }

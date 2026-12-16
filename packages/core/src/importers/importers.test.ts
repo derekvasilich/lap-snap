@@ -8,6 +8,7 @@ import {
   fetchRaceResultResults,
   fetchRaceTimingResults,
   parseRaceResult,
+  parseRaceResultBundle,
   parseRaceResultConfig,
   parseRaceResultListJson,
   splitDisplayName,
@@ -20,13 +21,8 @@ import {
   type NormalizedParticipant,
   type NormalizedRace,
 } from './types';
-import {
-  extractZone4Data,
-  fetchZone4Results,
-  isZone4ResultsUrl,
-  parseZone4,
-  type FetchLike,
-} from './zone4';
+import { extractZone4Data, fetchZone4Results, isZone4ResultsUrl, parseZone4 } from './zone4';
+import type { FetchLike } from './http';
 
 const fixture = (name: string) =>
   readFileSync(new URL(`../../fixtures/${name}`, import.meta.url), 'utf8');
@@ -258,7 +254,13 @@ describe('Zone4 importer (2025 Hardwood Cross O-Cup)', () => {
     expect(isZone4ResultsUrl('https://example.com/race/x/y/results')).toBe(false);
 
     const ok = await fetchZone4Results(url, stubFetch({ [url]: { body: zone4Html } }));
-    expect(ok.races).toHaveLength(15);
+    expect(ok.results.races).toHaveLength(15);
+    expect(ok.raw).toEqual({
+      platform: 'zone4',
+      sourceUrl: url,
+      contentType: 'text/html',
+      body: zone4Html,
+    });
     await expect(
       fetchZone4Results(url, stubFetch({ [url]: { status: 503, body: '' } })),
     ).rejects.toThrow(/HTTP 503/);
@@ -410,10 +412,16 @@ describe('RaceResult importer (Christie Cross via racetiming.ca)', () => {
       'https://my-us-1.raceresult.com/431200/results/list': { body: rrListJson },
     });
     const fetched = await fetchRaceTimingResults(page, fetchImpl);
-    expect(fetched.sourceUrl).toBe(page);
-    expect(fetched.races.find((r) => r.name === 'Master Men 55+')!.participants[0]!.bib).toBe(
-      '364',
-    );
+    expect(fetched.results.sourceUrl).toBe(page);
+    expect(fetched.raw).toMatchObject({
+      platform: 'raceresult',
+      sourceUrl: page,
+      contentType: 'application/json',
+    });
+    expect(parseRaceResultBundle(fetched.raw.body, page)).toEqual(fetched.results);
+    expect(
+      fetched.results.races.find((r) => r.name === 'Master Men 55+')!.participants[0]!.bib,
+    ).toBe('364');
     const listCall = vi.mocked(fetchImpl).mock.calls.find(([u]) => u.includes('/results/list'))![0];
     expect(new URL(listCall).searchParams.get('listname')).toBe(
       'Result Lists|Overall Results - With Laps',
@@ -429,8 +437,9 @@ describe('RaceResult importer (Christie Cross via racetiming.ca)', () => {
         'https://my.raceresult.com/431200/results/list': { body: rrListJson },
       }),
     );
-    expect(fetched.sourceUrl).toBeNull();
-    expect(fetched.races.length).toBeGreaterThan(0);
+    expect(fetched.results.sourceUrl).toBeNull();
+    expect(fetched.raw.sourceUrl).toBe('https://my.raceresult.com/431200/results/config?lang=en');
+    expect(fetched.results.races.length).toBeGreaterThan(0);
   });
 
   it('reports fetch failures clearly', async () => {

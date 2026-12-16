@@ -7,6 +7,7 @@
  * Usage:
  *   npx tsx packages/core/scripts/anonymize-fixtures.ts zone4 <in.html> <out.html>
  *   npx tsx packages/core/scripts/anonymize-fixtures.ts raceresult-list <in.json> <out.json>
+ *   npx tsx packages/core/scripts/anonymize-fixtures.ts crossmgr <in.html> <out.html>
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -107,12 +108,49 @@ function anonymizeRaceResultList(json: string): string {
   return JSON.stringify(data);
 }
 
+function anonymizeCrossMgr(html: string): string {
+  const begin = html.indexOf('var payload');
+  const start = html.indexOf('{', begin);
+  const end = html.indexOf('/* !!! payload end !!! */', begin);
+  const body = html.slice(start, end).trim().replace(/;$/, '');
+  const data = JSON.parse(body);
+  data.email = 'timer@example.com';
+  for (const [bib, rider] of Object.entries(data.data as Record<string, Record<string, unknown>>)) {
+    const { first, last } = fakePerson(bib);
+    rider.FirstName = first;
+    rider.LastName = last.toUpperCase();
+    if (typeof rider.Team === 'string') rider.Team = fakeClub(rider.Team);
+    for (const key of [
+      'City',
+      'State',
+      'StateProv',
+      'Prov',
+      'Age',
+      'License',
+      'UCIID',
+      'UCICode',
+      'NatCode',
+      'Nat.',
+      'Email',
+      'Name',
+    ]) {
+      delete rider[key];
+    }
+  }
+  return html.slice(0, start) + JSON.stringify(data) + ';\n' + html.slice(end);
+}
+
 const [kind, input, output] = process.argv.slice(2);
 if (!kind || !input || !output) {
-  console.error('Usage: anonymize-fixtures.ts <zone4|raceresult-list> <in> <out>');
+  console.error('Usage: anonymize-fixtures.ts <zone4|raceresult-list|crossmgr> <in> <out>');
   process.exit(1);
 }
 const raw = readFileSync(input, 'utf8');
-const result = kind === 'zone4' ? anonymizeZone4(raw) : anonymizeRaceResultList(raw);
+const result =
+  kind === 'zone4'
+    ? anonymizeZone4(raw)
+    : kind === 'crossmgr'
+      ? anonymizeCrossMgr(raw)
+      : anonymizeRaceResultList(raw);
 writeFileSync(output, result);
 console.log(`Wrote ${output}`);

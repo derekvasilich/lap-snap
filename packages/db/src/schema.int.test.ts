@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { cosineDistance, desc, eq, sql } from 'drizzle-orm';
-import { createDb, type Database } from './client';
+import type { Database } from './client';
+import { startTestDatabase, type TestDatabase } from './testing';
 import { runMigrations } from './migrate';
 import {
   detectedRiders,
@@ -29,18 +29,16 @@ async function pgError(
   throw new Error('Expected the query to fail');
 }
 
-let container: StartedPostgreSqlContainer;
+let testDb: TestDatabase;
 let db: Database;
 
 beforeAll(async () => {
-  container = await new PostgreSqlContainer('pgvector/pgvector:pg17').start();
-  await runMigrations(container.getConnectionUri());
-  db = createDb(container.getConnectionUri());
+  testDb = await startTestDatabase();
+  db = testDb.db;
 });
 
 afterAll(async () => {
-  await db?.$client.end();
-  await container?.stop();
+  await testDb?.stop();
 });
 
 const event = (name: string, externalEventId: string, locationName = 'Ontario') => ({
@@ -55,7 +53,7 @@ const event = (name: string, externalEventId: string, locationName = 'Ontario') 
 
 describe('migrations', () => {
   it('are idempotent', async () => {
-    await expect(runMigrations(container.getConnectionUri())).resolves.toBeUndefined();
+    await expect(runMigrations(testDb.url)).resolves.toBeUndefined();
   });
 });
 

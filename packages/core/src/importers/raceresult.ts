@@ -22,7 +22,7 @@ import {
   type NormalizedResults,
   type ParticipantStatus,
 } from './types';
-import { IMPORTER_USER_AGENT, type FetchLike } from './zone4';
+import { fetchText, type FetchedResults, type FetchLike } from './http';
 
 const listEntrySchema = z.object({
   Name: z.string(),
@@ -238,9 +238,7 @@ export function chooseResultsList(config: RaceResultConfig): string {
 }
 
 async function getJson(fetchImpl: FetchLike, url: string): Promise<unknown> {
-  const res = await fetchImpl(url, { headers: { 'user-agent': IMPORTER_USER_AGENT } });
-  if (!res.ok) throw new ImporterError(`RaceResult returned HTTP ${res.status} for ${url}`);
-  const text = await res.text();
+  const text = await fetchText(url, fetchImpl, 'RaceResult');
   try {
     return JSON.parse(text);
   } catch {
@@ -248,16 +246,37 @@ async function getJson(fetchImpl: FetchLike, url: string): Promise<unknown> {
   }
 }
 
+/** Stored raw payload for RaceResult: both source documents together. */
+interface RaceResultBundle {
+  eventId: string;
+  config: unknown;
+  list: unknown;
+}
+
+/** Re-parse a stored RaceResult raw payload. */
+export function parseRaceResultBundle(
+  body: string,
+  sourceUrl: string | null = null,
+): NormalizedResults {
+  const bundle = JSON.parse(body) as RaceResultBundle;
+  return parseRaceResult(
+    parseRaceResultConfig(bundle.config),
+    parseRaceResultListJson(bundle.list),
+    bundle.eventId,
+    sourceUrl,
+  );
+}
+
 /** Fetch and parse a RaceResult event's results (with laps when published). */
 export async function fetchRaceResultResults(
   eventId: string,
   fetchImpl: FetchLike = fetch,
   sourceUrl: string | null = null,
-): Promise<NormalizedResults> {
+): Promise<FetchedResults> {
   if (!/^\d+$/.test(eventId)) throw new ImporterError(`Invalid RaceResult event id: ${eventId}`);
-  const config = parseRaceResultConfig(
-    await getJson(fetchImpl, `https://my.raceresult.com/${eventId}/results/config?lang=en`),
-  );
+  const configUrl = `https://my.raceresult.com/${eventId}/results/config?lang=en`;
+  const rawConfig = await getJson(fetchImpl, configUrl);
+  const config = parseRaceResultConfig(rawConfig);
   const server = config.server ? `https://${config.server}` : 'https://my.raceresult.com';
   const params = new URLSearchParams({
     key: config.key,
@@ -267,22 +286,28 @@ export async function fetchRaceResultResults(
     r: 'all',
     l: '0',
   });
-  const list = parseRaceResultListJson(
-    await getJson(fetchImpl, `${server}/${eventId}/results/list?${params}`),
-  );
-  return parseRaceResult(config, list, eventId, sourceUrl);
+  const rawList = await getJson(fetchImpl, `${server}/${eventId}/results/list?${params}`);
+  const results = parseRaceResult(config, parseRaceResultListJson(rawList), eventId, sourceUrl);
+  const bundle: RaceResultBundle = { eventId, config: rawConfig, list: rawList };
+  return {
+    results,
+    raw: {
+      platform: 'raceresult',
+      sourceUrl: sourceUrl ?? configUrl,
+      contentType: 'application/json',
+      body: JSON.stringify(bundle),
+    },
+  };
 }
 
 /** Fetch results for a racetiming.ca event page URL. */
 export async function fetchRaceTimingResults(
   pageUrl: string,
   fetchImpl: FetchLike = fetch,
-): Promise<NormalizedResults> {
+): Promise<FetchedResults> {
   if (!/^https:\/\/(www\.)?racetiming\.ca\//.test(pageUrl)) {
     throw new ImporterError(`Not a racetiming.ca URL: ${pageUrl}`);
   }
-  const res = await fetchImpl(pageUrl, { headers: { 'user-agent': IMPORTER_USER_AGENT } });
-  if (!res.ok) throw new ImporterError(`racetiming.ca returned HTTP ${res.status} for ${pageUrl}`);
-  const eventId = extractRaceResultEventId(await res.text());
+  const eventId = extractRaceResultEventId(await fetchText(pageUrl, fetchImpl, 'racetiming.ca'));
   return fetchRaceResultResults(eventId, fetchImpl, pageUrl);
 }

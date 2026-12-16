@@ -1,3 +1,11 @@
 export * from './schema';
-export { createDb, type Database } from './client';
-export { runMigrations } from './migrate';
+export {
+  createDataApiDb,
+  createDb,
+  createDbFromEnv,
+  type AnyDatabase,
+  type Database,
+  type DataApiConfig,
+  type Schema,
+} from './client';
+export { defaultMigrationsFolder, runDataApiMigrations, runMigrations } from './migrate';

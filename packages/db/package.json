@@ -5,16 +5,18 @@
   "type": "module",
   "description": "LapSnap database schema (Drizzle), migrations, and client. Single source of truth for the schema.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "generate": "drizzle-kit generate",
     "check": "drizzle-kit check",
-    "migrate": "tsx src/migrate.ts",
+    "migrate": "tsx src/migrate-cli.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-rds-data": "^3.1191.0",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1"
   },

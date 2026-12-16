@@ -1,22 +1,30 @@
 import { fileURLToPath } from 'node:url';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { createDb } from './client';
+import { migrate as migrateDataApi } from 'drizzle-orm/aws-data-api/pg/migrator';
+import { migrate as migrateNodePg } from 'drizzle-orm/node-postgres/migrator';
+import { createDataApiDb, createDb, type DataApiConfig } from './client';
 
-export const MIGRATIONS_FOLDER = fileURLToPath(new URL('../drizzle', import.meta.url));
+/** The migrations folder next to this package's source (local dev and tests). */
+export function defaultMigrationsFolder(): string {
+  return fileURLToPath(new URL('../drizzle', import.meta.url));
+}
 
-/** Apply all pending migrations. Used by tests, local dev, and the deploy-time migration Lambda. */
-export async function runMigrations(connectionString: string): Promise<void> {
+/** Apply pending migrations over a Postgres connection (local dev, tests). */
+export async function runMigrations(
+  connectionString: string,
+  migrationsFolder = defaultMigrationsFolder(),
+): Promise<void> {
   const db = createDb(connectionString, { maxConnections: 1 });
   try {
-    await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+    await migrateNodePg(db, { migrationsFolder });
   } finally {
     await db.$client.end();
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error('DATABASE_URL is not set');
-  await runMigrations(url);
-  console.log('Migrations applied');
+/** Apply pending migrations over the Aurora Data API (deploy-time migration Lambda). */
+export async function runDataApiMigrations(
+  config: DataApiConfig,
+  migrationsFolder = defaultMigrationsFolder(),
+): Promise<void> {
+  await migrateDataApi(createDataApiDb(config), { migrationsFolder });
 }

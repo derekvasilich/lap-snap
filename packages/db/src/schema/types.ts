@@ -30,6 +30,7 @@ export const discipline = pgEnum('discipline', [
 
 export const sourcePlatform = pgEnum('source_platform', [
   'zone4',
+  'raceresult',
   'racetiming',
   'crossmgr',
   'webscorer',
@@ -40,6 +41,15 @@ export const sourcePlatform = pgEnum('source_platform', [
 ]);
 
 export const raceFormat = pgEnum('race_format', ['laps', 'stages', 'runs', 'point_to_point']);
+
+/** How a race's start time is known: from timing, schedule, entered by hand, or solved from photos. */
+export const raceStartSource = pgEnum('race_start_source', [
+  'recorded',
+  'scheduled',
+  'manual',
+  'solved',
+  'unknown',
+]);
 
 export const raceStatus = pgEnum('race_status', ['upcoming', 'live', 'provisional', 'final']);
 

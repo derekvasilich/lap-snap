@@ -1,13 +1,14 @@
 export * from './types';
+export * from './http';
+export * from './sources';
 export { parseDurationMs } from './duration';
+export { localTimeToEpochMs, zoneOffsetMs } from './timezone';
 export {
   extractZone4Data,
   fetchZone4Results,
   isZone4ResultsUrl,
   locateZone4Json,
   parseZone4,
-  IMPORTER_USER_AGENT,
-  type FetchLike,
   type Zone4Data,
 } from './zone4';
 export {
@@ -16,9 +17,19 @@ export {
   fetchRaceResultResults,
   fetchRaceTimingResults,
   parseRaceResult,
+  parseRaceResultBundle,
   parseRaceResultConfig,
   parseRaceResultListJson,
   splitDisplayName,
   type RaceResultConfig,
   type RaceResultList,
 } from './raceresult';
+export {
+  extractCrossMgrPayload,
+  extractSeriesRaceUrls,
+  fetchCrossMgrResults,
+  isCrossMgrRacePage,
+  parseCrossMgr,
+  type CrossMgrOptions,
+  type CrossMgrPayload,
+} from './crossmgr';
