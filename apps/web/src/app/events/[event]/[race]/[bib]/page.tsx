@@ -2,9 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PhotoTile } from '@/components/photo-tile';
-import { getRiderStory, type StoryLap } from '@/lib/data';
+import { getRiderStory, type StoryLap, type StoryPhoto } from '@/lib/data';
 import { getDb } from '@/lib/db';
-import { formatDuration, formatEventDate, formatGap, ordinal, resultLabel } from '@/lib/format';
+import {
+  formatDuration,
+  formatEventDate,
+  formatGap,
+  formatStartTime,
+  ordinal,
+  resultLabel,
+} from '@/lib/format';
 import { routes } from '@/lib/routes';
 
 type Props = { params: Promise<{ event: string; race: string; bib: string }> };
@@ -51,10 +58,62 @@ function PositionChange({ lap, previous }: { lap: StoryLap; previous: StoryLap |
   );
 }
 
+function PhotoGridOf({ photos }: { photos: StoryPhoto[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      {photos.map((p) => (
+        <PhotoTile
+          key={p.id}
+          id={p.id}
+          thumbKey={p.thumbKey}
+          lapNumber={p.lapNumber}
+          position={p.positionAtCapture}
+          gapToLeaderMs={p.gapToLeaderMs}
+          photographerName={p.photographerName}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Photos off the laps: before the start, after the finish, or with no usable time. */
+function PhotoSection({
+  title,
+  aside,
+  photos,
+}: {
+  title: string;
+  aside?: string | null;
+  photos: StoryPhoto[];
+}) {
+  if (photos.length === 0) return null;
+  return (
+    <section className="rounded-xl border border-zinc-200 bg-white p-4">
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-6">
+        <h2 className="text-lg font-bold">{title}</h2>
+        {aside && <span className="tabular text-sm text-zinc-600">{aside}</span>}
+      </div>
+      <PhotoGridOf photos={photos} />
+    </section>
+  );
+}
+
 export default async function RiderStoryPage({ params }: Props) {
   const story = await load(params);
   if (!story) notFound();
-  const { event, race, rider, laps, otherPhotos, moments, starters, leaderLaps } = story;
+  const {
+    event,
+    race,
+    rider,
+    laps,
+    beforeStart,
+    afterFinish,
+    fromTheRace,
+    startAt,
+    moments,
+    starters,
+    leaderLaps,
+  } = story;
   const momentsByLap = new Map<number, string[]>();
   for (const m of moments) {
     if (m.lapNumber == null) continue;
@@ -91,6 +150,12 @@ export default async function RiderStoryPage({ params }: Props) {
         </dl>
       </header>
 
+      <PhotoSection
+        title="Before the start"
+        aside={startAt ? `Start · ${formatStartTime(startAt)}` : null}
+        photos={beforeStart}
+      />
+
       {laps.length === 0 ? (
         <p className="text-zinc-500">No lap data published for this race.</p>
       ) : (
@@ -123,18 +188,8 @@ export default async function RiderStoryPage({ params }: Props) {
                 ))}
               </div>
               {lap.photos.length > 0 ? (
-                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                  {lap.photos.map((p) => (
-                    <PhotoTile
-                      key={p.id}
-                      id={p.id}
-                      thumbKey={p.thumbKey}
-                      lapNumber={p.lapNumber}
-                      position={p.positionAtCapture}
-                      gapToLeaderMs={p.gapToLeaderMs}
-                      photographerName={p.photographerName}
-                    />
-                  ))}
+                <div className="mt-3">
+                  <PhotoGridOf photos={lap.photos} />
                 </div>
               ) : (
                 <p className="mt-2 text-sm text-zinc-400">No photos on this lap yet.</p>
@@ -144,24 +199,8 @@ export default async function RiderStoryPage({ params }: Props) {
         </ol>
       )}
 
-      {otherPhotos.length > 0 && (
-        <section>
-          <h2 className="mb-3 text-lg font-bold">More photos</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {otherPhotos.map((p) => (
-              <PhotoTile
-                key={p.id}
-                id={p.id}
-                thumbKey={p.thumbKey}
-                lapNumber={p.lapNumber}
-                position={p.positionAtCapture}
-                gapToLeaderMs={p.gapToLeaderMs}
-                photographerName={p.photographerName}
-              />
-            ))}
-          </div>
-        </section>
-      )}
+      <PhotoSection title="After the finish" photos={afterFinish} />
+      <PhotoSection title="Photos from the race" photos={fromTheRace} />
     </div>
   );
 }

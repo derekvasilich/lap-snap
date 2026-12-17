@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   describeClockOffset,
   formatCaptureTime,
+  formatStartTime,
   disciplineLabel,
   formatDuration,
   formatEventDate,
@@ -104,5 +105,13 @@ describe('describeClockOffset', () => {
     expect(describeClockOffset(-754_000)).toBe('12:34 fast');
     expect(describeClockOffset(200)).toBe('Correct');
     expect(describeClockOffset(null)).toBe('Not solved yet');
+  });
+});
+
+describe('formatStartTime', () => {
+  it('shows the clock time of the start in the event time zone', () => {
+    const start = new Date(Date.UTC(2026, 9, 25, 14, 30));
+    expect(formatStartTime(start)).toBe('10:30 a.m.');
+    expect(formatStartTime(start, 'America/Vancouver')).toBe('7:30 a.m.');
   });
 });

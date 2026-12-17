@@ -204,6 +204,45 @@ export interface StoryLap {
   photos: StoryPhoto[];
 }
 
+/** After the rider's last lap, a shot right on the finish line still belongs to that lap. */
+export const FINISH_LEEWAY_MS = 30_000;
+
+export interface OffLapPhotos<P> {
+  /** Taken before the race started: the start grid, warm-ups. */
+  beforeStart: P[];
+  /** Taken after the rider's own last lap: cool-down, podium. */
+  afterFinish: P[];
+  /** No usable time (no capture time, or a race without clock times): somewhere in the race. */
+  fromTheRace: P[];
+}
+
+const byTime = <P extends Pick<StoryPhoto, 'capturedAt' | 'id'>>(a: P, b: P) =>
+  (a.capturedAt?.getTime() ?? Infinity) - (b.capturedAt?.getTime() ?? Infinity) ||
+  a.id.localeCompare(b.id);
+
+/**
+ * Sort a rider's photos that aren't on a lap. `finishAt` is the rider's own last timing line,
+ * so lapped, pulled and DNF riders finish when they stopped, not when the winner did.
+ */
+export function sortOffLapPhotos<P extends Pick<StoryPhoto, 'capturedAt' | 'id'>>(
+  offLap: readonly P[],
+  startAt: Date | null,
+  finishAt: Date | null,
+): OffLapPhotos<P> {
+  const out: OffLapPhotos<P> = { beforeStart: [], afterFinish: [], fromTheRace: [] };
+  for (const photo of offLap) {
+    const at = photo.capturedAt?.getTime();
+    if (at !== undefined && startAt && at < startAt.getTime()) out.beforeStart.push(photo);
+    else if (at !== undefined && finishAt && at > finishAt.getTime() + FINISH_LEEWAY_MS)
+      out.afterFinish.push(photo);
+    else out.fromTheRace.push(photo);
+  }
+  out.beforeStart.sort(byTime);
+  out.afterFinish.sort(byTime);
+  out.fromTheRace.sort(byTime);
+  return out;
+}
+
 export async function getRiderStory(
   db: AnyDatabase,
   eventSlug: string,
@@ -259,7 +298,13 @@ export async function getRiderStory(
     photos: photoRows.filter((p) => p.lapNumber === lap.lapNumber),
   }));
   const lapNumbers = new Set(lapRows.map((l) => l.lapNumber));
-  const otherPhotos = photoRows.filter((p) => p.lapNumber === null || !lapNumbers.has(p.lapNumber));
+  const startAt = race.race.actualStartAt ?? race.race.scheduledStartAt;
+  const finishAt = lapRows.at(-1)?.passingAt ?? null;
+  const offLap = sortOffLapPhotos(
+    photoRows.filter((p) => p.lapNumber === null || !lapNumbers.has(p.lapNumber)),
+    startAt,
+    finishAt,
+  );
 
   const moments = await db
     .select({ type: raceMoments.type, lapNumber: raceMoments.lapNumber })
@@ -283,7 +328,8 @@ export async function getRiderStory(
     ...race,
     rider,
     laps,
-    otherPhotos,
+    ...offLap,
+    startAt,
     photoCount: photoRows.length,
     moments,
     starters: field?.starters ?? 0,

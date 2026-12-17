@@ -117,6 +117,13 @@ export function formatCaptureTime(at: Date | null, timeZone = 'America/Toronto')
   }).format(at);
 }
 
+/** Clock time of a start, in the event's time zone, e.g. "10:30 a.m.". */
+export function formatStartTime(at: Date, timeZone = 'America/Toronto'): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, hour: 'numeric', minute: '2-digit' }).format(
+    at,
+  );
+}
+
 /** A camera clock correction for people: +3_620_000 → "1:00:20 slow"; -45_000 → "0:45 fast". */
 export function describeClockOffset(offsetMs: number | null): string {
   if (offsetMs === null) return 'Not solved yet';

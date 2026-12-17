@@ -95,7 +95,10 @@ describe('rider race story', () => {
       priceCents: 1200,
     });
     expect(story!.photoCount).toBe(6);
-    expect(story!.otherPhotos).toEqual([]);
+    expect(story!.beforeStart).toEqual([]);
+    expect(story!.afterFinish).toEqual([]);
+    expect(story!.fromTheRace).toEqual([]);
+    expect(story!.startAt).toBeInstanceOf(Date);
     expect(story!.moments.map((m) => m.type)).toContain('finish');
     expect(story!.starters).toBeGreaterThan(1);
     expect(story!.leaderLaps).toBe(6);
