@@ -40,12 +40,12 @@ describe('events', () => {
   it('lists events newest first with published photo counts', async () => {
     const list = await listEvents(db);
     expect(list.map((e) => e.slug)).toEqual([
-      'thrill-on-the-hill-2026',
-      DEMO.zone4EventSlug,
-      expect.stringMatching(/christie/),
+      'christie-cross-2026', // Oct 25, 2026
+      'thrill-on-the-hill-2026', // Oct 4, 2026
+      DEMO.zone4EventSlug, // Oct 5, 2025
     ]);
-    expect(list[1]!.photoCount).toBe(seeded.photoCount);
-    expect(list[0]!.photoCount).toBe(0);
+    expect(list[2]!.photoCount).toBe(seeded.photoCount);
+    expect(list[1]!.photoCount).toBe(0);
   });
 
   it('finds events by fuzzy name or location', async () => {

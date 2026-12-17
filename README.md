@@ -79,6 +79,8 @@ Migrations run automatically during each deploy. For the web app (Amplify Hostin
 
 ```json
 { "url": "https://zone4.ca/race/2025-10-05/31a1c7c6/results" }
-{ "url": "https://racetiming.ca/rr4eventpage.php?EventId=2640", "overrides": { "eventDate": "2025-09-14" } }
+{ "url": "https://racetiming.ca/rr4eventpage.php?EventId=2640" }
 ```
+
+racetiming.ca event pages carry no date; the importer looks it up in the event list on the racetiming.ca homepage. If the event isn't listed there, pass one: `"overrides": { "eventDate": "2026-10-25" }`.
 

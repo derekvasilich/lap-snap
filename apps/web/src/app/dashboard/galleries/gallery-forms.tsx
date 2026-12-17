@@ -122,6 +122,10 @@ export function GalleryForm({
 
 export function ImportForm() {
   const [state, action] = useActionState<FormState, FormData>(importEventAction, {});
+  // Most sources publish the race date (racetiming.ca's comes from its event list), so the
+  // date field only appears when an import comes back asking for it.
+  const askForDate =
+    Boolean(state.fieldErrors?.eventDate) || valueOf(state, 'eventDate', '') !== '';
   return (
     <form
       action={action}
@@ -139,20 +143,18 @@ export function ImportForm() {
           className={inputClass}
         />
       </Field>
-      <Field
-        label="Race date"
-        name="eventDate"
-        state={state}
-        hint="Only needed for racetiming.ca, which doesn't publish the date."
-      >
-        <input
-          id="eventDate"
-          name="eventDate"
-          type="date"
-          defaultValue={valueOf(state, 'eventDate', '')}
-          className={`${inputClass} max-w-48`}
-        />
-      </Field>
+      {askForDate && (
+        <Field label="Race date" name="eventDate" state={state}>
+          <input
+            id="eventDate"
+            name="eventDate"
+            type="date"
+            required
+            defaultValue={valueOf(state, 'eventDate', '')}
+            className={`${inputClass} max-w-48`}
+          />
+        </Field>
+      )}
       <SubmitButton pendingText="Importing results…">Import results</SubmitButton>
     </form>
   );

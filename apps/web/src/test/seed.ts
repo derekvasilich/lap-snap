@@ -53,10 +53,12 @@ export async function seedDemo(db: AnyDatabase) {
           eventId: '431200',
           config: JSON.parse(fixture('raceresult-christie-cross-config.json')),
           list: JSON.parse(fixture('raceresult-christie-cross-laps.json')),
+          // From the racetiming.ca homepage directory, as a live import archives it.
+          date: '2026-10-25',
         }),
         'https://racetiming.ca/rr4eventpage.php?EventId=2640',
       ),
-      overrides: { eventDate: '2025-09-14', discipline: 'cx' as const },
+      overrides: { discipline: 'cx' as const },
     },
   ];
   for (const { results, overrides } of imports) {

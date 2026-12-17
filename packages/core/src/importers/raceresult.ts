@@ -9,6 +9,9 @@
  * Public lists give lap *durations* (to the second), not clock times, and no wave start time,
  * so races come back with startSource 'unknown'. Start times are supplied by the photographer /
  * event schedule or solved later from photos.
+ *
+ * RaceResult publishes no event date either. For racetiming.ca pages it comes from the
+ * racetiming.ca homepage, which lists every event with its date and results link.
  */
 import { z } from 'zod';
 import { parseDurationMs } from './duration';
@@ -145,6 +148,7 @@ export function parseRaceResult(
   list: RaceResultList,
   eventId: string,
   sourceUrl: string | null = null,
+  date: string | null = null,
 ): NormalizedResults {
   const cols = findColumns(list.DataFields);
   const contestIds = new Map(Object.entries(config.contests).map(([id, name]) => [name, id]));
@@ -210,7 +214,7 @@ export function parseRaceResult(
     sourceUrl,
     event: {
       name,
-      date: null,
+      date,
       locationName: null,
       region: null,
       country: null,
@@ -251,6 +255,8 @@ interface RaceResultBundle {
   eventId: string;
   config: unknown;
   list: unknown;
+  /** YYYY-MM-DD from the racetiming.ca event directory, when known. */
+  date?: string | null;
 }
 
 /** Re-parse a stored RaceResult raw payload. */
@@ -264,6 +270,7 @@ export function parseRaceResultBundle(
     parseRaceResultListJson(bundle.list),
     bundle.eventId,
     sourceUrl,
+    bundle.date ?? null,
   );
 }
 
@@ -272,6 +279,7 @@ export async function fetchRaceResultResults(
   eventId: string,
   fetchImpl: FetchLike = fetch,
   sourceUrl: string | null = null,
+  date: string | null = null,
 ): Promise<FetchedResults> {
   if (!/^\d+$/.test(eventId)) throw new ImporterError(`Invalid RaceResult event id: ${eventId}`);
   const configUrl = `https://my.raceresult.com/${eventId}/results/config?lang=en`;
@@ -287,8 +295,14 @@ export async function fetchRaceResultResults(
     l: '0',
   });
   const rawList = await getJson(fetchImpl, `${server}/${eventId}/results/list?${params}`);
-  const results = parseRaceResult(config, parseRaceResultListJson(rawList), eventId, sourceUrl);
-  const bundle: RaceResultBundle = { eventId, config: rawConfig, list: rawList };
+  const results = parseRaceResult(
+    config,
+    parseRaceResultListJson(rawList),
+    eventId,
+    sourceUrl,
+    date,
+  );
+  const bundle: RaceResultBundle = { eventId, config: rawConfig, list: rawList, date };
   return {
     results,
     raw: {
@@ -300,6 +314,75 @@ export async function fetchRaceResultResults(
   };
 }
 
+export const RACETIMING_HOME = 'https://racetiming.ca/';
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** "Oct 25, 2026" → "2026-10-25" */
+export function parseDirectoryDate(text: string): string | null {
+  const match = /^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})$/i.exec(text.trim());
+  if (!match) return null;
+  const month = MONTHS.indexOf(match[1]!.toLowerCase()) + 1;
+  const day = Number(match[2]);
+  const year = Number(match[3]);
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (month === 0 || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/** The racetiming.ca event id of an event page, e.g. 2640 for …/rr4eventpage.php?EventId=2640. */
+export function raceTimingEventId(url: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url, RACETIMING_HOME);
+  } catch {
+    return null;
+  }
+  if (!/(^|\.)racetiming\.ca$/i.test(parsed.hostname)) return null;
+  for (const [key, value] of parsed.searchParams) {
+    if (key.toLowerCase() === 'eventid' && /^\d+$/.test(value)) return value;
+  }
+  return null;
+}
+
+/**
+ * racetiming.ca homepage → event id → date. Each event is a table row:
+ * date | name | website link | results link (…eventpage.php?EventId=N). Results links to
+ * tracktiming.live use a different id scheme and are skipped.
+ */
+export function parseRaceTimingDirectory(html: string): Map<string, string> {
+  const dates = new Map<string, string>();
+  for (const row of html.split(/<tr\b/i).slice(1)) {
+    const firstCell = /<td[^>]*>([\s\S]*?)<\/td>/i.exec(row)?.[1] ?? '';
+    const date = parseDirectoryDate(firstCell.replace(/<[^>]*>/g, ''));
+    if (!date) continue;
+    for (const [, href] of row.matchAll(/href\s*=\s*["']([^"']+)["']/gi)) {
+      const id = raceTimingEventId(href!.replace(/&amp;/g, '&'));
+      if (id && !dates.has(id)) dates.set(id, date);
+    }
+  }
+  return dates;
+}
+
+/**
+ * The event date for a racetiming.ca event page, from the homepage directory. Best effort:
+ * returns null (the importer then asks for the date) if the page can't be fetched or the
+ * event isn't listed.
+ */
+export async function lookupRaceTimingDate(
+  pageUrl: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<string | null> {
+  const id = raceTimingEventId(pageUrl);
+  if (!id) return null;
+  try {
+    const html = await fetchText(RACETIMING_HOME, fetchImpl, 'racetiming.ca');
+    return parseRaceTimingDirectory(html).get(id) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Fetch results for a racetiming.ca event page URL. */
 export async function fetchRaceTimingResults(
   pageUrl: string,
@@ -308,6 +391,9 @@ export async function fetchRaceTimingResults(
   if (!/^https:\/\/(www\.)?racetiming\.ca\//.test(pageUrl)) {
     throw new ImporterError(`Not a racetiming.ca URL: ${pageUrl}`);
   }
-  const eventId = extractRaceResultEventId(await fetchText(pageUrl, fetchImpl, 'racetiming.ca'));
-  return fetchRaceResultResults(eventId, fetchImpl, pageUrl);
+  const [page, date] = await Promise.all([
+    fetchText(pageUrl, fetchImpl, 'racetiming.ca'),
+    lookupRaceTimingDate(pageUrl, fetchImpl),
+  ]);
+  return fetchRaceResultResults(extractRaceResultEventId(page), fetchImpl, pageUrl, date);
 }

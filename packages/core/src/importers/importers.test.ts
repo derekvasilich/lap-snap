@@ -7,10 +7,15 @@ import {
   extractRaceResultEventId,
   fetchRaceResultResults,
   fetchRaceTimingResults,
+  lookupRaceTimingDate,
+  parseDirectoryDate,
   parseRaceResult,
   parseRaceResultBundle,
   parseRaceResultConfig,
   parseRaceResultListJson,
+  parseRaceTimingDirectory,
+  RACETIMING_HOME,
+  raceTimingEventId,
   splitDisplayName,
 } from './raceresult';
 import {
@@ -31,6 +36,7 @@ const zone4Html = fixture('zone4-hardwood-cx-2025.html');
 const rrConfigJson = fixture('raceresult-christie-cross-config.json');
 const rrListJson = fixture('raceresult-christie-cross-laps.json');
 const racetimingHtml = fixture('racetiming-christie-cross.html');
+const racetimingHomeHtml = fixture('racetiming-home.html');
 
 /** A fetch stub serving fixed responses by URL prefix. */
 function stubFetch(routes: Record<string, { status?: number; body: string }>): FetchLike {
@@ -41,6 +47,49 @@ function stubFetch(routes: Record<string, { status?: number; body: string }>): F
     return { ok: status < 400, status, text: async () => match[1].body };
   });
 }
+
+describe('racetiming.ca event directory', () => {
+  it('maps each racetiming.ca event id to its date', () => {
+    expect(Object.fromEntries(parseRaceTimingDirectory(racetimingHomeHtml))).toEqual({
+      '2640': '2026-10-25', // Christie Cross 2026 (rr4eventpage.php)
+      '2639': '2026-10-18',
+      '2612': '2026-04-26', // rreventpage.php
+      '2531': '2025-10-26', // Christie Cross 2025 (rr3eventpage.php)
+      // tracktiming.live ids (26042) are a different scheme: skipped.
+    });
+  });
+
+  it.each([
+    ['Oct 25, 2026', '2026-10-25'],
+    ['Dec 5, 2026', '2026-12-05'],
+    ['Sept 7, 2025', '2025-09-07'],
+    [' Feb 29, 2028 ', '2028-02-29'],
+    ['Feb 30, 2026', null],
+    ['Foo 1, 2026', null],
+    ['2026-10-25', null],
+    ['', null],
+  ])('parseDirectoryDate(%j) → %j', (text, expected) => {
+    expect(parseDirectoryDate(text)).toBe(expected);
+  });
+
+  it.each([
+    ['https://racetiming.ca/rr4eventpage.php?EventId=2640', '2640'],
+    ['rr3eventpage.php?EventId=2531', '2531'],
+    ['https://www.racetiming.ca/rr4eventpage.php?eventid=12', '12'],
+    ['https://tracktiming.live/eventpage.php?EventId=26042', null],
+    ['https://racetiming.ca/', null],
+    ['https://racetiming.ca/x?EventId=abc', null],
+    ['http://[bad', null],
+  ])('raceTimingEventId(%j) → %j', (url, expected) => {
+    expect(raceTimingEventId(url)).toBe(expected);
+  });
+
+  it('looks up nothing for pages without an event id', async () => {
+    const fetchImpl = stubFetch({});
+    expect(await lookupRaceTimingDate('https://racetiming.ca/x', fetchImpl)).toBeNull();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
 
 describe('parseDurationMs', () => {
   it.each([
@@ -426,6 +475,47 @@ describe('RaceResult importer (Christie Cross via racetiming.ca)', () => {
     expect(new URL(listCall).searchParams.get('listname')).toBe(
       'Result Lists|Overall Results - With Laps',
     );
+  });
+
+  it('dates a racetiming.ca import from the homepage event directory', async () => {
+    const page = 'https://racetiming.ca/rr4eventpage.php?EventId=2640';
+    const fetchImpl = stubFetch({
+      [page]: { body: racetimingHtml },
+      [RACETIMING_HOME]: { body: racetimingHomeHtml },
+      'https://my.raceresult.com/431200/results/config': { body: rrConfigJson },
+      'https://my-us-1.raceresult.com/431200/results/list': { body: rrListJson },
+    });
+    const fetched = await fetchRaceTimingResults(page, fetchImpl);
+    expect(fetched.results.event.date).toBe('2026-10-25');
+    // The date is archived with the payload, so re-parsing keeps it.
+    expect(parseRaceResultBundle(fetched.raw.body, page).event.date).toBe('2026-10-25');
+  });
+
+  it('imports without a date when the directory is down or does not list the event', async () => {
+    const routes = {
+      'https://my.raceresult.com/431200/results/config': { body: rrConfigJson },
+      'https://my-us-1.raceresult.com/431200/results/list': { body: rrListJson },
+    };
+    const unlisted = 'https://racetiming.ca/rr4eventpage.php?EventId=9999';
+    const down = 'https://racetiming.ca/rr4eventpage.php?EventId=2640';
+    for (const [page, home] of [
+      [unlisted, { body: racetimingHomeHtml }],
+      [down, { status: 503, body: '' }],
+    ] as const) {
+      const fetched = await fetchRaceTimingResults(
+        page,
+        stubFetch({ [page]: { body: racetimingHtml }, [RACETIMING_HOME]: home, ...routes }),
+      );
+      expect(fetched.results.event.date).toBeNull();
+      expect(fetched.results.races.length).toBeGreaterThan(0);
+    }
+    // Older stored payloads have no date field.
+    const legacy = JSON.stringify({
+      eventId: '431200',
+      config: JSON.parse(rrConfigJson),
+      list: JSON.parse(rrListJson),
+    });
+    expect(parseRaceResultBundle(legacy).event.date).toBeNull();
   });
 
   it('uses my.raceresult.com when the config names no server', async () => {

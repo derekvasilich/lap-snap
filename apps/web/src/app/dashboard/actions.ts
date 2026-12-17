@@ -109,7 +109,7 @@ export async function importEventAction(_prev: FormState, form: FormData): Promi
     if (err instanceof ImporterError) {
       const needsDate = /no event date/.test(err.message);
       return needsDate
-        ? rejected(form, { eventDate: 'This results site has no race date: please pick it' })
+        ? rejected(form, { eventDate: "We couldn't find this race's date: please pick it" })
         : { error: err.message, values: formToObject(form) };
     }
     console.error('Results import failed', err);
