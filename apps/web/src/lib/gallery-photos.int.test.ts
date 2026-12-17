@@ -23,6 +23,7 @@ import {
   listCameraClocks,
   setClockOverride,
   listGalleryPhotos,
+  ownedOriginalKey,
   photoStatusCounts,
   removeTag,
   setGalleryPublished,
@@ -231,6 +232,15 @@ describe('publishing', () => {
     await setGalleryPublished(db, owner, galleryId, false);
     const [draft] = await db.select().from(galleries).where(eq(galleries.id, galleryId));
     expect(draft!.state).toBe('draft');
+  });
+});
+
+describe('viewing originals', () => {
+  it("gives the owner the original's key, and nobody else", async () => {
+    const photoId = await addPhoto(null);
+    expect(await ownedOriginalKey(db, owner, photoId)).toBe(`originals/${galleryId}/${seq}.jpg`);
+    expect(await ownedOriginalKey(db, stranger, photoId)).toBeNull();
+    expect(await ownedOriginalKey(db, owner, 'not-a-uuid')).toBeNull();
   });
 });
 

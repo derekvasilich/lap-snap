@@ -143,6 +143,15 @@ async function ownedPhoto(db: AnyDatabase, userId: string, photoId: string) {
   return row ?? null;
 }
 
+/** The stored original of one of the photographer's photos, or null if it isn't theirs. */
+export async function ownedOriginalKey(
+  db: AnyDatabase,
+  userId: string,
+  photoId: string,
+): Promise<string | null> {
+  return (await ownedPhoto(db, userId, photoId))?.originalKey ?? null;
+}
+
 interface Candidate {
   participantId: string;
   raceId: string;

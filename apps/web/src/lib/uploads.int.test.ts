@@ -50,6 +50,9 @@ function memoryStore() {
     async remove(keys) {
       keys.forEach((k) => objects.delete(k));
     },
+    async presignGet(key) {
+      return `https://s3.test/${key}?signed`;
+    },
   };
   return store;
 }

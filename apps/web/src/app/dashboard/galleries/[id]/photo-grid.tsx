@@ -1,6 +1,14 @@
 'use client';
 
-import { useActionState, useTransition } from 'react';
+import {
+  useActionState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type TransitionStartFunction,
+} from 'react';
 import {
   confirmTagAction,
   deletePhotoAction,
@@ -42,6 +50,9 @@ const STATUS_LABELS: Record<string, string> = {
   hidden: 'Hidden',
 };
 
+/** Full-size original, owner only (the route checks and redirects to a signed URL). */
+const originalUrl = (photoId: string) => `/api/photos/${photoId}/original`;
+
 function TagForm({ photoId }: { photoId: string }) {
   const [state, action, pending] = useActionState<TagState, FormData>(tagPhotoAction, {});
   return (
@@ -73,7 +84,61 @@ function TagForm({ photoId }: { photoId: string }) {
   );
 }
 
-function PhotoCard({ photo }: { photo: PhotoCardData }) {
+function TagList({
+  tags,
+  startTransition,
+}: {
+  tags: PhotoCardTag[];
+  startTransition: TransitionStartFunction;
+}) {
+  if (tags.length === 0) return null;
+  return (
+    <ul className="space-y-1">
+      {tags.map((tag) => (
+        <li
+          key={tag.id}
+          data-state={tag.state}
+          className={`flex w-full items-center gap-1 rounded-lg py-1 pl-2 pr-1 text-xs ${
+            tag.state === 'possible'
+              ? 'border border-dashed border-amber-500 bg-amber-50'
+              : 'bg-zinc-100'
+          }`}
+          title={`${SOURCE_LABELS[tag.source] ?? tag.source}${
+            tag.state === 'possible' ? ' · not public until you confirm' : ''
+          }`}
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold">
+              {tag.state === 'possible' && '? '}
+              {tag.label}
+            </span>
+            {tag.detail && <span className="block text-zinc-500">{tag.detail}</span>}
+          </span>
+          {tag.state !== 'confirmed' && (
+            <button
+              type="button"
+              aria-label={`Confirm ${tag.label}`}
+              onClick={() => startTransition(() => confirmTagAction(tag.id))}
+              className="px-1 text-zinc-400 hover:text-emerald-600"
+            >
+              ✓
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={`Remove ${tag.label}`}
+            onClick={() => startTransition(() => removeTagAction(tag.id))}
+            className="px-1 text-zinc-400 hover:text-rose-600"
+          >
+            ×
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PhotoCard({ photo, onOpen }: { photo: PhotoCardData; onOpen: () => void }) {
   const [pending, startTransition] = useTransition();
   return (
     <li
@@ -82,12 +147,20 @@ function PhotoCard({ photo }: { photo: PhotoCardData }) {
     >
       <div className="relative aspect-[3/2] bg-zinc-100">
         {photo.thumbUrl ? (
-          <img
-            src={photo.thumbUrl}
-            alt={photo.filename ?? 'Photo'}
-            className="h-full w-full object-cover"
-            loading="lazy"
-          />
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={`View ${photo.filename ?? 'photo'} full size`}
+            className="h-full w-full cursor-zoom-in"
+          >
+            {/* contain, not cover: portrait shots would lose the plate to the crop */}
+            <img
+              src={photo.thumbUrl}
+              alt={photo.filename ?? 'Photo'}
+              className="h-full w-full object-contain"
+              loading="lazy"
+            />
+          </button>
         ) : (
           <div className="flex h-full items-center justify-center text-xs text-zinc-500">
             {STATUS_LABELS[photo.status] ?? photo.status}
@@ -109,62 +182,178 @@ function PhotoCard({ photo }: { photo: PhotoCardData }) {
           <span>{photo.capturedAt}</span>
           <span className="truncate pl-2">{photo.filename}</span>
         </p>
-        {photo.tags.length > 0 && (
-          <ul className="space-y-1">
-            {photo.tags.map((tag) => (
-              <li
-                key={tag.id}
-                data-state={tag.state}
-                className={`flex w-full items-center gap-1 rounded-lg py-1 pl-2 pr-1 text-xs ${
-                  tag.state === 'possible'
-                    ? 'border border-dashed border-amber-500 bg-amber-50'
-                    : 'bg-zinc-100'
-                }`}
-                title={`${SOURCE_LABELS[tag.source] ?? tag.source}${
-                  tag.state === 'possible' ? ' · not public until you confirm' : ''
-                }`}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">
-                    {tag.state === 'possible' && '? '}
-                    {tag.label}
-                  </span>
-                  {tag.detail && <span className="block text-zinc-500">{tag.detail}</span>}
-                </span>
-                {tag.state !== 'confirmed' && (
-                  <button
-                    type="button"
-                    aria-label={`Confirm ${tag.label}`}
-                    onClick={() => startTransition(() => confirmTagAction(tag.id))}
-                    className="px-1 text-zinc-400 hover:text-emerald-600"
-                  >
-                    ✓
-                  </button>
-                )}
-                <button
-                  type="button"
-                  aria-label={`Remove ${tag.label}`}
-                  onClick={() => startTransition(() => removeTagAction(tag.id))}
-                  className="px-1 text-zinc-400 hover:text-rose-600"
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <TagList tags={photo.tags} startTransition={startTransition} />
         <TagForm photoId={photo.id} />
       </div>
     </li>
   );
 }
 
-export function PhotoGrid({ photos }: { photos: PhotoCardData[] }) {
+/**
+ * The original at screen size; click to see it at full resolution (scrolled to where you
+ * clicked), click again to fit. Keyed by photo, so each photo opens fitted.
+ */
+function ZoomableImage({ src, alt }: { src: string; alt: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const focus = useRef({ x: 0.5, y: 0.5 });
+  const [zoomed, setZoomed] = useState(false);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || !zoomed) return;
+    el.scrollLeft = focus.current.x * el.scrollWidth - el.clientWidth / 2;
+    el.scrollTop = focus.current.y * el.scrollHeight - el.clientHeight / 2;
+  }, [zoomed]);
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-      {photos.map((photo) => (
-        <PhotoCard key={photo.id} photo={photo} />
-      ))}
-    </ul>
+    <div
+      ref={box}
+      className={`min-h-0 flex-1 ${zoomed ? 'overflow-auto' : 'flex items-center justify-center overflow-hidden p-2'}`}
+    >
+      <button
+        type="button"
+        aria-label={zoomed ? 'Fit to screen' : 'Zoom to full size'}
+        className={
+          zoomed
+            ? 'block cursor-zoom-out'
+            : 'flex h-full w-full items-center justify-center cursor-zoom-in'
+        }
+        onClick={(e) => {
+          if (!zoomed) {
+            const img = e.currentTarget.querySelector('img')!.getBoundingClientRect();
+            focus.current = {
+              x: Math.min(1, Math.max(0, (e.clientX - img.left) / img.width)),
+              y: Math.min(1, Math.max(0, (e.clientY - img.top) / img.height)),
+            };
+          }
+          setZoomed(!zoomed);
+        }}
+      >
+        <img
+          src={src}
+          alt={alt}
+          className={zoomed ? 'max-w-none' : 'max-h-full max-w-full object-contain'}
+        />
+      </button>
+    </div>
+  );
+}
+
+function isTyping(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+}
+
+/** Full-screen viewer for reading plates: ← → between photos, Esc to close, tag in place. */
+function Lightbox({
+  photos,
+  index,
+  onIndex,
+  onClose,
+}: {
+  photos: PhotoCardData[];
+  index: number;
+  onIndex: (index: number) => void;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [pending, startTransition] = useTransition();
+  const photo = photos[index]!;
+  const step = (delta: number) => onIndex((index + delta + photos.length) % photos.length);
+
+  useEffect(() => {
+    const el = dialog.current;
+    if (el && !el.open) el.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={`Photo ${index + 1} of ${photos.length}`}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) e.currentTarget.close();
+      }}
+      onKeyDown={(e) => {
+        if (isTyping(e.target)) return;
+        if (e.key === 'ArrowRight') step(1);
+        else if (e.key === 'ArrowLeft') step(-1);
+        else return;
+        e.preventDefault();
+      }}
+      className="m-0 h-dvh max-h-none w-screen max-w-none bg-black/95 p-0 text-white backdrop:bg-black/80"
+    >
+      <div className="flex h-full flex-col">
+        <div className="flex items-center gap-3 px-3 py-2 text-sm">
+          <span className="tabular text-zinc-400">
+            {index + 1} / {photos.length}
+          </span>
+          <span className="min-w-0 flex-1 truncate">{photo.filename}</span>
+          <span className="tabular text-zinc-400">{photo.capturedAt}</span>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={() => dialog.current?.close()}
+            className="rounded px-2 text-xl leading-none text-zinc-300 hover:bg-white/10 hover:text-white"
+          >
+            ×
+          </button>
+        </div>
+        <div className="relative flex min-h-0 flex-1">
+          <ZoomableImage
+            key={photo.id}
+            src={originalUrl(photo.id)}
+            alt={photo.filename ?? 'Photo'}
+          />
+          {photos.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Previous photo"
+                onClick={() => step(-1)}
+                className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/60 px-3 py-2 text-2xl hover:bg-black"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                aria-label="Next photo"
+                onClick={() => step(1)}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/60 px-3 py-2 text-2xl hover:bg-black"
+              >
+                ›
+              </button>
+            </>
+          )}
+        </div>
+        <div
+          className={`mx-auto mb-3 w-full max-w-md space-y-2 rounded-lg bg-white p-2 text-ink ${pending ? 'opacity-50' : ''}`}
+        >
+          <TagList tags={photo.tags} startTransition={startTransition} />
+          <TagForm key={photo.id} photoId={photo.id} />
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+export function PhotoGrid({ photos }: { photos: PhotoCardData[] }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  // Only processed photos have an original to show.
+  const viewable = photos.filter((p) => p.thumbUrl);
+  const openIndex = viewable.findIndex((p) => p.id === openId);
+  return (
+    <>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+        {photos.map((photo) => (
+          <PhotoCard key={photo.id} photo={photo} onOpen={() => setOpenId(photo.id)} />
+        ))}
+      </ul>
+      {openIndex >= 0 && (
+        <Lightbox
+          photos={viewable}
+          index={openIndex}
+          onIndex={(i) => setOpenId(viewable[i]!.id)}
+          onClose={() => setOpenId(null)}
+        />
+      )}
+    </>
   );
 }

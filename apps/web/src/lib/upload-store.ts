@@ -4,6 +4,7 @@ import {
   CompleteMultipartUploadCommand,
   CreateMultipartUploadCommand,
   DeleteObjectsCommand,
+  GetObjectCommand,
   HeadObjectCommand,
   NotFound,
   UploadPartCommand,
@@ -14,6 +15,8 @@ import type { UploadStore } from './uploads';
 
 /** Presigned part URLs stay valid long enough for a slow connection to finish a big file. */
 export const PART_URL_TTL_S = 60 * 60;
+/** Viewing an original: long enough to load it, short enough that a copied link soon dies. */
+export const GET_URL_TTL_S = 5 * 60;
 
 export function s3UploadStore(
   client: S3Client,
@@ -64,6 +67,11 @@ export function s3UploadStore(
         if (err instanceof NotFound) return null;
         throw err;
       }
+    },
+    presignGet(key) {
+      return presign(client, new GetObjectCommand({ Bucket: bucket, Key: key }), {
+        expiresIn: GET_URL_TTL_S,
+      });
     },
     async remove(keys) {
       if (keys.length === 0) return;

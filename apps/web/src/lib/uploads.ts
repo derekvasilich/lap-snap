@@ -25,6 +25,8 @@ export interface UploadStore {
   /** Stored object size in bytes, or null if missing. */
   size(key: string): Promise<number | null>;
   remove(keys: string[]): Promise<void>;
+  /** Short-lived GET URL for a private object (the photographer viewing an original). */
+  presignGet(key: string): Promise<string>;
 }
 
 export interface CompletedPart {
