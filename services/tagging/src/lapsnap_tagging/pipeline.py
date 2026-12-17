@@ -90,6 +90,10 @@ where r.event_id = CAST(:event_id AS uuid)
 order by r.sort_order, r.name
 """
 
+_SCOPE_SQL = """
+select race_id::text as race_id from gallery_races where gallery_id = CAST(:gallery_id AS uuid)
+"""
+
 _PASSINGS_SQL = """
 select x.participant_id::text as participant_id, x.lap_number,
        CAST(extract(epoch from x.passing_at) * 1000 AS float8) as at_ms,
@@ -106,9 +110,12 @@ order by x.participant_id, x.lap_number
 class EventTiming:
     roster: list[Row]
     passings: dict[str, list[Passing]]
+    # Races the gallery covers ("Which waves did you shoot?"); empty means the whole event.
+    # Plate reads only match riders in these races; timing and manual tags use the full roster.
+    scope: frozenset[str] = frozenset()
 
     @classmethod
-    def load(cls, db: Database, event_id: str) -> EventTiming:
+    def load(cls, db: Database, event_id: str, gallery_id: str | None = None) -> EventTiming:
         passings: dict[str, list[Passing]] = defaultdict(list)
         for p in db.fetch(_PASSINGS_SQL, {"event_id": event_id}):
             passings[p["participant_id"]].append(
@@ -120,13 +127,26 @@ class EventTiming:
                     p["group_number"],
                 )
             )
-        return cls(db.fetch(_ROSTER_SQL, {"event_id": event_id}), dict(passings))
+        scope = (
+            frozenset(r["race_id"] for r in db.fetch(_SCOPE_SQL, {"gallery_id": gallery_id}))
+            if gallery_id
+            else frozenset[str]()
+        )
+        return cls(db.fetch(_ROSTER_SQL, {"event_id": event_id}), dict(passings), scope)
+
+    def readable(self) -> list[Row]:
+        """The riders a plate read may name: the gallery's races, or the whole event."""
+        return [r for r in self.roster if not self.scope or r["race_id"] in self.scope]
 
     def bibs(self) -> frozenset[str]:
-        return frozenset(r["bib"].lower() for r in self.roster)
+        return frozenset(r["bib"].lower() for r in self.readable())
+
+    def bibs_elsewhere(self) -> frozenset[str]:
+        """Plates at the event outside the gallery's races."""
+        return frozenset(r["bib"].lower() for r in self.roster) - self.bibs()
 
     def participant_for(self, bib: str, at_ms: float | None) -> Row:
-        candidates = [r for r in self.roster if r["bib"].lower() == bib]
+        candidates = [r for r in self.readable() if r["bib"].lower() == bib]
         race = choose_race([(r["race_id"], r["start_ms"]) for r in candidates], at_ms)
         return next(r for r in candidates if r["race_id"] == race)
 
@@ -236,13 +256,13 @@ def tag_photo(db: Database, store: OriginalStore, reader: PlateReader, photo_id:
     [photo] = db.fetch(_PHOTO_SQL, {"id": photo_id}) or [None]
     if photo is None or photo["status"] not in ("ready", "hidden"):
         return 0
-    timing = EventTiming.load(db, photo["event_id"])
-    roster = timing.bibs()
+    timing = EventTiming.load(db, photo["event_id"], photo["gallery_id"])
+    roster, elsewhere = timing.bibs(), timing.bibs_elsewhere()
     at_ms = photo["corrected_ms"]
 
     candidates: list[tuple[str, TextRead, float]] = []
     for read in reader.read(store.get_original(photo["original_key"])):
-        match = match_bib(read.text, read.score, roster)
+        match = match_bib(read.text, read.score, roster, elsewhere)
         if match is None:
             continue
         rider = timing.participant_for(match.bib, at_ms)

@@ -18,7 +18,7 @@ import {
   type GalleryPhotoTag,
 } from '@/lib/gallery-photos';
 import { mediaUrl } from '@/lib/media';
-import { getMyGallery } from '@/lib/photographer';
+import { getGalleryRaceIds, getMyGallery, listEventWaves } from '@/lib/photographer';
 import { routes } from '@/lib/routes';
 import { GalleryForm } from '../gallery-forms';
 import { ClockPanel, type CameraClockView } from './clock-panel';
@@ -43,10 +43,12 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
   const { gallery, event } = data;
   const db = getDb();
-  const [photos, counts, cameraClocks] = await Promise.all([
+  const [photos, counts, cameraClocks, waves, raceIds] = await Promise.all([
     listGalleryPhotos(db, user.id, id),
     photoStatusCounts(db, user.id, id),
     listCameraClocks(db, user.id, id),
+    listEventWaves(db, gallery.eventId),
+    getGalleryRaceIds(db, gallery.id),
   ]);
   const clocks: CameraClockView[] = cameraClocks.map((c) => ({
     camera: c.camera,
@@ -146,7 +148,9 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
             required: event.mediaAccreditationRequired,
             url: event.mediaAccreditationUrl,
           }}
+          waves={waves}
           defaults={{
+            raceIds,
             title: gallery.title,
             singlePriceCents: gallery.singlePriceCents,
             wholeRaceBundlePriceCents: gallery.wholeRaceBundlePriceCents,

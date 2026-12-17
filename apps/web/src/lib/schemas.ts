@@ -107,14 +107,37 @@ export const profileSchema = z.object({
 });
 export type ProfileInput = z.output<typeof profileSchema>;
 
-export const gallerySchema = z.object({
-  title: optionalText(120),
-  singlePrice: price(true),
-  wholeRaceBundlePrice: price(false),
-  hubVisibility: checkbox,
-  crossPhotographerBundles: checkbox,
-  accreditationConfirmed: checkbox,
-});
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Field names of checkbox groups in the gallery form (for `formToObject`). */
+export const GALLERY_ARRAYS = ['waves'];
+
+export const gallerySchema = z
+  .object({
+    title: optionalText(120),
+    singlePrice: price(true),
+    wholeRaceBundlePrice: price(false),
+    hubVisibility: checkbox,
+    crossPhotographerBundles: checkbox,
+    accreditationConfirmed: checkbox,
+    /** "Which waves did you shoot?": each ticked box carries its races' ids, comma-separated. */
+    waves: z
+      .array(z.string())
+      .default([])
+      .transform((values) => [
+        ...new Set(values.flatMap((v) => v.split(',')).filter((id) => UUID.test(id.trim()))),
+      ]),
+    /** Set when the form showed the wave choice, so ticking none is an error, not "all". */
+    wavesShown: z
+      .string()
+      .optional()
+      .transform((v) => v === '1'),
+  })
+  .superRefine((input, ctx) => {
+    if (input.wavesShown && input.waves.length === 0) {
+      ctx.addIssue({ code: 'custom', path: ['waves'], message: 'Tick at least one wave' });
+    }
+  });
 export type GalleryInput = z.output<typeof gallerySchema>;
 
 export const customEventSchema = z.object({

@@ -1,7 +1,16 @@
 'use client';
 import { useActionState } from 'react';
-import { Checkbox, Field, FormMessage, inputClass, SubmitButton, valueOf } from '@/components/form';
+import {
+  Checkbox,
+  checkedOf,
+  Field,
+  FormMessage,
+  inputClass,
+  SubmitButton,
+  valueOf,
+} from '@/components/form';
 import { disciplineLabel } from '@/lib/format';
+import type { WaveOption } from '@/lib/photographer';
 import { centsToDollars, DISCIPLINES, type FormState } from '@/lib/schemas';
 import {
   createEventAction,
@@ -17,6 +26,58 @@ export interface GalleryFormValues {
   hubVisibility?: boolean;
   crossPhotographerBundles?: boolean;
   accreditationConfirmed?: boolean;
+  /** Races the gallery is limited to; empty or missing means the whole event. */
+  raceIds?: string[];
+}
+
+/** "Which waves did you shoot?": narrows plate reading to the riders who could be in shot. */
+function WaveChoice({
+  waves,
+  selected,
+  state,
+}: {
+  waves: WaveOption[];
+  selected: string[];
+  state: FormState;
+}) {
+  const scope = new Set(selected);
+  const error = state.fieldErrors?.waves;
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-semibold">Which waves did you shoot?</legend>
+      <p className="text-xs text-zinc-500">
+        Plate reading only looks for riders in the waves you tick, so it makes fewer wrong matches.
+        Leave them all ticked if you shot the whole day.
+      </p>
+      <input type="hidden" name="wavesShown" value="1" />
+      <div className="grid gap-2 sm:grid-cols-2">
+        {waves.map((wave) => {
+          const value = wave.raceIds.join(',');
+          const checked = scope.size === 0 || wave.raceIds.some((id) => scope.has(id));
+          return (
+            <label key={value} className="flex gap-3">
+              <input
+                type="checkbox"
+                name="waves"
+                value={value}
+                defaultChecked={checkedOf(state, 'waves', checked, value)}
+                className="mt-1 h-4 w-4 accent-brand"
+              />
+              <span>
+                <span className="block text-sm font-semibold">{wave.label}</span>
+                {wave.detail && <span className="block text-xs text-zinc-500">{wave.detail}</span>}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {error && (
+        <p className="text-sm text-rose-600" role="alert">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
 }
 
 /** Create (with eventSlug) or edit (with galleryId) a gallery's settings. */
@@ -24,11 +85,14 @@ export function GalleryForm({
   eventSlug,
   galleryId,
   accreditation,
+  waves = [],
   defaults,
 }: {
   eventSlug?: string;
   galleryId?: string;
   accreditation: { required: boolean; url: string | null };
+  /** The event's waves; the choice only appears when there are two or more. */
+  waves?: WaveOption[];
   defaults: GalleryFormValues;
 }) {
   const [state, action] = useActionState<FormState, FormData>(
@@ -88,6 +152,9 @@ export function GalleryForm({
           />
         </Field>
       </div>
+      {waves.length > 1 && (
+        <WaveChoice waves={waves} selected={defaults.raceIds ?? []} state={state} />
+      )}
       <Checkbox
         name="hubVisibility"
         state={state}

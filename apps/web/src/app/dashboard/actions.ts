@@ -26,6 +26,7 @@ import {
 import {
   customEventSchema,
   formToObject,
+  GALLERY_ARRAYS,
   gallerySchema,
   importSchema,
   profileSchema,
@@ -54,20 +55,20 @@ export async function saveProfileAction(_prev: FormState, form: FormData): Promi
 export async function createGalleryAction(_prev: FormState, form: FormData): Promise<FormState> {
   const user = await requirePhotographer();
   const eventSlug = String(form.get('eventSlug') ?? '');
-  const parsed = gallerySchema.safeParse(formToObject(form));
-  if (!parsed.success) return rejected(form, parsed.error);
+  const parsed = gallerySchema.safeParse(formToObject(form, GALLERY_ARRAYS));
+  if (!parsed.success) return rejected(form, parsed.error, GALLERY_ARRAYS);
   const result = await createGallery(getDb(), user.id, eventSlug, parsed.data);
-  if (!result.ok) return rejected(form, { [result.field]: result.message });
+  if (!result.ok) return rejected(form, { [result.field]: result.message }, GALLERY_ARRAYS);
   redirect(`/dashboard/galleries/${result.value}`);
 }
 
 export async function updateGalleryAction(_prev: FormState, form: FormData): Promise<FormState> {
   const user = await requirePhotographer();
   const galleryId = String(form.get('galleryId') ?? '');
-  const parsed = gallerySchema.safeParse(formToObject(form));
-  if (!parsed.success) return rejected(form, parsed.error);
+  const parsed = gallerySchema.safeParse(formToObject(form, GALLERY_ARRAYS));
+  if (!parsed.success) return rejected(form, parsed.error, GALLERY_ARRAYS);
   const result = await updateGallery(getDb(), user.id, galleryId, parsed.data);
-  if (!result.ok) return rejected(form, { [result.field]: result.message });
+  if (!result.ok) return rejected(form, { [result.field]: result.message }, GALLERY_ARRAYS);
   refresh();
   return { ok: 'Settings saved' };
 }

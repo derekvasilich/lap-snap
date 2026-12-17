@@ -263,3 +263,55 @@ def test_respects_photographer_decisions_and_is_idempotent(
     assert overridden.photos_corrected == len(photos)
     rows = db.fetch("select manual_override from camera_clock_offsets")
     assert rows == [{"manual_override": True}]
+
+
+def test_gallery_waves_limit_which_riders_a_plate_read_can_name(
+    db: PsycopgDatabase, scenario: dict[str, object]
+) -> None:
+    gallery = str(scenario["gallery"])
+    photos: list[dict[str, object]] = scenario["photos"]  # type: ignore[assignment]
+    reads: dict[str, list[TextRead]] = scenario["reads"]  # type: ignore[assignment]
+    reader = FakeReader(reads)
+    # A photo with a plate read that the previous test didn't review (rejections stick).
+    photo = next(p for p in photos[4:] if p["key"] in reads)
+    [race] = db.fetch(
+        """select r.id::text as id from races r join events e on e.id = r.event_id
+           where e.slug = :slug and r.name = :race""",
+        {"slug": EVENT, "race": RACE},
+    )
+    [other] = db.fetch(
+        """select r.id::text as id from races r join events e on e.id = r.event_id
+           where e.slug = :slug and r.name <> :race and not exists (
+             select 1 from race_participants rp where rp.race_id = r.id and rp.bib = :bib)
+           limit 1""",
+        {"slug": EVENT, "race": RACE, "bib": photo["bib"]},
+    )
+
+    def tags_of(photo_id: object) -> list[dict[str, object]]:
+        return db.fetch(
+            """select participant_id::text as participant_id, race_id::text as race_id
+               from photo_tags where photo_id = CAST(:p AS uuid)
+               and source = 'ocr' and state <> 'rejected'""",
+            {"p": photo_id},
+        )
+
+    def scope(race_id: str | None) -> None:
+        db.execute("delete from gallery_races where gallery_id = CAST(:g AS uuid)", {"g": gallery})
+        if race_id:
+            db.execute(
+                "insert into gallery_races values (CAST(:g AS uuid), CAST(:r AS uuid))",
+                {"g": gallery, "r": race_id},
+            )
+
+    try:
+        # The photographer shot a different wave: the plate is that rider's, so it names nobody
+        # (not even a similar plate in the gallery's wave).
+        scope(other["id"])
+        tag_photo(db, FakeStore(), reader, str(photo["id"]))
+        assert tags_of(photo["id"]) == []
+        scope(race["id"])  # the rider's own race
+        tag_photo(db, FakeStore(), reader, str(photo["id"]))
+        assert [t["participant_id"] for t in tags_of(photo["id"])] == [photo["rider"]]
+    finally:
+        scope(None)
+        tag_photo(db, FakeStore(), reader, str(photo["id"]))

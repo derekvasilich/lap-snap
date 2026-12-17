@@ -7,6 +7,7 @@ import { riderStateAt, type DerivedPassing } from '@lapsnap/core';
 import {
   cameraClockOffsets,
   galleries,
+  galleryRaces,
   orderItemPhotos,
   orderItems,
   passings,
@@ -176,6 +177,15 @@ export function chooseRace<T extends Pick<Candidate, 'startAt'>>(
   return candidates[0]!;
 }
 
+/** Candidates in the gallery's races ("Which waves did you shoot?"), if any; otherwise all. */
+export function preferGalleryRaces<T extends Pick<Candidate, 'raceId'>>(
+  candidates: readonly T[],
+  galleryRaceIds: ReadonlySet<string>,
+): readonly T[] {
+  const inScope = candidates.filter((c) => galleryRaceIds.has(c.raceId));
+  return inScope.length ? inScope : candidates;
+}
+
 export interface TagContext {
   lapNumber: number | null;
   positionAtCapture: number | null;
@@ -265,7 +275,16 @@ export async function tagPhotoByBib(
     .orderBy(asc(races.sortOrder), asc(races.name));
   if (candidates.length === 0) return fail(`No rider with plate ${bib} in this event's results`);
 
-  const rider = chooseRace(candidates, photo.capturedAt);
+  // A plate reused across races: prefer the races this gallery covers.
+  const scope = new Set(
+    (
+      await db
+        .select({ raceId: galleryRaces.raceId })
+        .from(galleryRaces)
+        .where(eq(galleryRaces.galleryId, photo.galleryId))
+    ).map((r) => r.raceId),
+  );
+  const rider = chooseRace(preferGalleryRaces(candidates, scope), photo.capturedAt);
   const context = tagContextAt(
     await riderPassings(db, rider.participantId),
     photo.capturedAt,

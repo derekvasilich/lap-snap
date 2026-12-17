@@ -5,7 +5,7 @@ import { requireUser } from '@/lib/auth/session';
 import { listEvents } from '@/lib/data';
 import { getDb } from '@/lib/db';
 import { disciplineLabel, formatEventDate } from '@/lib/format';
-import { getEventForGallery, getProfile } from '@/lib/photographer';
+import { getEventForGallery, getProfile, listEventWaves } from '@/lib/photographer';
 import { CustomEventForm, GalleryForm, ImportForm } from '../gallery-forms';
 
 export const metadata: Metadata = { title: 'New gallery' };
@@ -43,6 +43,7 @@ export default async function NewGalleryPage({
             required: event.mediaAccreditationRequired,
             url: event.mediaAccreditationUrl,
           }}
+          waves={await listEventWaves(db, event.id)}
           defaults={{ singlePriceCents: profile.defaultSinglePriceCents ?? 1200 }}
         />
       </div>

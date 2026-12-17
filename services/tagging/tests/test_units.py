@@ -12,7 +12,14 @@ from lapsnap_tagging.burst import Frame, group_bursts, share_reads
 from lapsnap_tagging.context import NO_CONTEXT, Passing, TagContext, choose_race, context_at
 from lapsnap_tagging.db import DataApiDatabase, as_json, data_api_parameter, to_psycopg
 from lapsnap_tagging.ocr import RapidOcrReader, prepare
-from lapsnap_tagging.pipeline import TextRead, base_ms, pick_reads, same_spot, tag_state
+from lapsnap_tagging.pipeline import (
+    EventTiming,
+    TextRead,
+    base_ms,
+    pick_reads,
+    same_spot,
+    tag_state,
+)
 from lapsnap_tagging.roster import NEAR_MATCH_FACTOR, BibMatch, match_bib, normalize
 
 ROSTER = frozenset({"7", "33", "133", "214", "1001"})
@@ -170,6 +177,37 @@ def test_data_api_parameters_and_rows() -> None:
     assert calls[0]["parameters"] == [{"name": "x", "value": {"longValue": 1}}]
     assert calls[1]["parameters"] == []
     assert as_json([{"a": 1}]) == '[{"a":1}]'
+
+
+# ── Gallery waves ───────────────────────────────────────────────────────────────────────────
+
+
+def test_gallery_waves_narrow_plate_matching_but_not_the_roster() -> None:
+    roster = [
+        {"participant_id": "a", "race_id": "wave3", "bib": "476", "start_ms": None},
+        {"participant_id": "b", "race_id": "wave4", "bib": "517", "start_ms": None},
+        {"participant_id": "c", "race_id": "wave4", "bib": "5", "start_ms": None},
+        {"participant_id": "d", "race_id": "wave3", "bib": "5", "start_ms": None},
+    ]
+    whole = EventTiming(roster, {})
+    assert whole.bibs() == {"476", "517", "5"}
+    assert whole.participant_for("5", None)["participant_id"] == "c"  # first race listed
+
+    wave3 = EventTiming(roster, {}, frozenset({"wave3"}))
+    assert wave3.bibs() == {"476", "5"}
+    assert wave3.bibs_elsewhere() == {"517"}
+    assert whole.bibs_elsewhere() == frozenset()
+    assert wave3.participant_for("5", None)["participant_id"] == "d"  # the gallery's wave
+    assert wave3.participant("b") is not None  # manual tags outside the waves still resolve
+
+
+def test_a_plate_from_another_wave_never_near_matches() -> None:
+    wave3 = frozenset({"217", "211", "476"})
+    # "517" is a Wave 4 rider's plate: that rider or nobody, not 217 one digit away.
+    assert match_bib("517", 0.98, wave3, elsewhere=frozenset({"517"})) is None
+    assert match_bib("517", 0.98, wave3) == BibMatch("217", 0.98 * NEAR_MATCH_FACTOR, exact=False)
+    # Reads that are nobody's plate still near-match.
+    assert match_bib("2l7", 0.9, wave3, elsewhere=frozenset({"517"})) == BibMatch("217", 0.9, True)
 
 
 # ── One rider per spot ──────────────────────────────────────────────────────────────────────

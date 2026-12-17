@@ -6,9 +6,11 @@ import { DEMO, seedDemo } from '../test/seed';
 import {
   createCustomEvent,
   createGallery,
+  getGalleryRaceIds,
   getMyGallery,
   getProfile,
   getPublicProfile,
+  listEventWaves,
   listMyGalleries,
   saveProfile,
   updateGallery,
@@ -205,5 +207,54 @@ describe('custom events and public profiles', () => {
       .set({ state: 'published' })
       .where(eq(galleries.photographerId, result!.profile.userId));
     expect(await getPublicProfile(db, 'nobody-here')).toBeNull();
+  });
+});
+
+describe('which waves a gallery covers', () => {
+  it('lists the waves with their categories, and stores only a partial choice', async () => {
+    const [christie] = await db
+      .select({ id: events.id })
+      .from(events)
+      .where(eq(events.slug, 'christie-cross-2026'));
+    const waves = await listEventWaves(db, christie!.id);
+    expect(waves.map((w) => w.label)).toEqual(['Wave 1', 'Wave 2', 'Wave 3', 'Wave 4', 'Wave 5']);
+    const wave3 = waves[2]!;
+    expect(wave3.detail).toBe('Cat B, Gender Diverse, Master Men 35+');
+    expect(wave3.raceIds).toHaveLength(3);
+
+    const shooter = await upsertUser(db, {
+      sub: 'cognito-waves',
+      email: 'w@example.com',
+      name: null,
+    });
+    const input = (ticked: string[][]) =>
+      gallerySchema.parse({
+        singlePrice: '12',
+        waves: ticked.map((ids) => ids.join(',')),
+        wavesShown: '1',
+      });
+    const created = await createGallery(
+      db,
+      shooter,
+      'christie-cross-2026',
+      input([waves[0]!.raceIds, wave3.raceIds]),
+    );
+    const id = (created as { value: string }).value;
+    expect((await getGalleryRaceIds(db, id)).sort()).toEqual(
+      [...waves[0]!.raceIds, ...wave3.raceIds].sort(),
+    );
+
+    // Every wave ticked is stored as "the whole event" (no rows).
+    await updateGallery(db, shooter, id, input(waves.map((w) => w.raceIds)));
+    expect(await getGalleryRaceIds(db, id)).toEqual([]);
+
+    // Only Wave 3; race ids from another event are ignored.
+    const foreign = '00000000-0000-4000-8000-000000000000';
+    await updateGallery(db, shooter, id, input([wave3.raceIds, [foreign]]));
+    expect((await getGalleryRaceIds(db, id)).sort()).toEqual([...wave3.raceIds].sort());
+
+    // A form that didn't show the choice leaves it alone.
+    await updateGallery(db, shooter, id, gallery('14'));
+    expect(await getGalleryRaceIds(db, id)).toHaveLength(3);
   });
 });

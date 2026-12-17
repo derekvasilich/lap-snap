@@ -7,6 +7,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   real,
   text,
   timestamp,
@@ -49,6 +50,23 @@ export const galleries = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [unique('galleries_photographer_event_uq').on(t.photographerId, t.eventId)],
+);
+
+/**
+ * The races (waves) a gallery covers, when the photographer shot only some of the day. No rows
+ * means the whole event. Plate reading only matches riders in these races.
+ */
+export const galleryRaces = pgTable(
+  'gallery_races',
+  {
+    galleryId: uuid('gallery_id')
+      .notNull()
+      .references(() => galleries.id, { onDelete: 'cascade' }),
+    raceId: uuid('race_id')
+      .notNull()
+      .references(() => races.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.galleryId, t.raceId] })],
 );
 
 /** Where on course a photographer stood, for a period of time. */

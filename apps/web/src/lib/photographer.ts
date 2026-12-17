@@ -7,8 +7,10 @@ import { slugify, uniqueSlug } from '@lapsnap/core';
 import {
   events,
   galleries,
+  galleryRaces,
   photographerProfiles,
   photos,
+  races,
   userRoles,
   users,
   type AnyDatabase,
@@ -143,6 +145,76 @@ export async function getEventForGallery(db: AnyDatabase, slug: string) {
   return event ?? null;
 }
 
+// ── "Which waves did you shoot?" ───────────────────────────────────────────────────────────
+
+/** One choice: a start wave with its categories, or a single race when results have no waves. */
+export interface WaveOption {
+  label: string;
+  /** The categories in the wave, when it has more than one. */
+  detail: string | null;
+  raceIds: string[];
+}
+
+export async function listEventWaves(db: AnyDatabase, eventId: string): Promise<WaveOption[]> {
+  const rows = await db
+    .select({ id: races.id, name: races.name, wave: races.wave })
+    .from(races)
+    .where(eq(races.eventId, eventId))
+    .orderBy(asc(races.sortOrder), asc(races.name));
+  const waves = new Map<string, { names: string[]; raceIds: string[] }>();
+  const single: WaveOption[] = [];
+  for (const r of rows) {
+    const wave = r.wave?.trim();
+    if (!wave) {
+      single.push({ label: r.name, detail: null, raceIds: [r.id] });
+      continue;
+    }
+    const entry = waves.get(wave) ?? { names: [], raceIds: [] };
+    entry.names.push(r.name);
+    entry.raceIds.push(r.id);
+    waves.set(wave, entry);
+  }
+  const byWave = [...waves.entries()]
+    .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+    .map(([label, { names, raceIds }]) => ({
+      label,
+      detail: [...names].sort((a, b) => a.localeCompare(b)).join(', '),
+      raceIds,
+    }));
+  return [...byWave, ...single];
+}
+
+/** The races a gallery is limited to; empty means the whole event. */
+export async function getGalleryRaceIds(db: AnyDatabase, galleryId: string): Promise<string[]> {
+  const rows = await db
+    .select({ raceId: galleryRaces.raceId })
+    .from(galleryRaces)
+    .where(eq(galleryRaces.galleryId, galleryId));
+  return rows.map((r) => r.raceId);
+}
+
+/** Store the gallery's races. Every race (or none) is stored as no rows: the whole event, which
+ * keeps including races added by a later re-import. */
+async function saveGalleryRaces(
+  db: AnyDatabase,
+  galleryId: string,
+  eventId: string,
+  raceIds: string[],
+): Promise<void> {
+  const eventRaces = raceIds.length
+    ? await db.select({ id: races.id }).from(races).where(eq(races.eventId, eventId))
+    : [];
+  const valid = new Set(eventRaces.map((r) => r.id));
+  const chosen = raceIds.filter((id) => valid.has(id));
+  const scope = chosen.length === valid.size ? [] : chosen;
+  await db.transaction(async (tx) => {
+    await tx.delete(galleryRaces).where(eq(galleryRaces.galleryId, galleryId));
+    if (scope.length) {
+      await tx.insert(galleryRaces).values(scope.map((raceId) => ({ galleryId, raceId })));
+    }
+  });
+}
+
 function galleryValues(input: GalleryInput) {
   return {
     title: input.title,
@@ -183,7 +255,10 @@ export async function createGallery(
     .values({ photographerId: userId, eventId: event.id, ...galleryValues(input) })
     .onConflictDoNothing()
     .returning({ id: galleries.id });
-  if (row) return { ok: true, value: row.id };
+  if (row) {
+    await saveGalleryRaces(db, row.id, event.id, input.waves);
+    return { ok: true, value: row.id };
+  }
   const [existing] = await db
     .select({ id: galleries.id })
     .from(galleries)
@@ -226,6 +301,9 @@ export async function updateGallery(
     .update(galleries)
     .set(galleryValues(input))
     .where(and(eq(galleries.id, galleryId), eq(galleries.photographerId, userId)));
+  if (input.wavesShown) {
+    await saveGalleryRaces(db, galleryId, current.gallery.eventId, input.waves);
+  }
   return { ok: true, value: undefined };
 }
 

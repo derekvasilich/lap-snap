@@ -90,8 +90,29 @@ describe('gallerySchema', () => {
       hubVisibility: true,
       crossPhotographerBundles: false,
       accreditationConfirmed: true,
+      waves: [],
+      wavesShown: false,
     });
     expect(gallerySchema.safeParse({ singlePrice: '' }).success).toBe(false);
+  });
+
+  it('reads the ticked waves as race ids', () => {
+    const a = '11111111-1111-4111-8111-111111111111';
+    const b = '22222222-2222-4222-8222-222222222222';
+    const c = '33333333-3333-4333-8333-333333333333';
+    expect(
+      gallerySchema.parse({
+        singlePrice: '15',
+        waves: [`${a},${b}`, c, a, 'junk'],
+        wavesShown: '1',
+      }).waves,
+    ).toEqual([a, b, c]);
+    const none = gallerySchema.safeParse({ singlePrice: '15', waves: [], wavesShown: '1' });
+    expect(none.success).toBe(false);
+    expect(none.error!.issues[0]).toMatchObject({
+      path: ['waves'],
+      message: 'Tick at least one wave',
+    });
   });
 });
 

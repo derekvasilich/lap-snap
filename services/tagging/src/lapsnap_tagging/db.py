@@ -4,9 +4,9 @@ Queries are written once with ``:name`` parameters and explicit ``CAST(... AS ..
 ``::``), return only portable values (text, numbers, booleans, null — timestamps as epoch ms,
 uuids as text), and pass lists as JSON text. That keeps both backends returning the same rows.
 
-The database contract: this service reads galleries, photos, races, race_participants and
-passings, and writes only detected_riders, photo_tags, camera_clock_offsets, photo_spots and the
-tagging columns on photos.
+The database contract: this service reads galleries, gallery_races, photos, races,
+race_participants and passings, and writes only detected_riders, photo_tags,
+camera_clock_offsets, photo_spots and the tagging columns on photos.
 """
 
 from __future__ import annotations

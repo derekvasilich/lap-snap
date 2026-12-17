@@ -72,13 +72,22 @@ def _one_edit(a: str, b: str) -> bool:
     return any(long_[:i] + long_[i + 1 :] == short for i in range(len(long_)))
 
 
-def match_bib(text: str, score: float, roster: frozenset[str]) -> BibMatch | None:
-    """Match one OCR read against the roster's plate numbers."""
+def match_bib(
+    text: str, score: float, roster: frozenset[str], elsewhere: frozenset[str] = frozenset()
+) -> BibMatch | None:
+    """Match one OCR read against the roster's plate numbers.
+
+    ``elsewhere``: plates at the event that the roster leaves out (races outside the gallery's
+    waves). A read of one of those is that rider, not shot here, so it never near-matches a
+    similar plate in the roster.
+    """
     bib = normalize(text)
     if bib is None:
         return None
     if bib in roster:
         return BibMatch(bib, score, exact=True)
+    if bib in elsewhere:
+        return None
     near = [r for r in roster if _one_edit(bib, r)]
     if len(near) == 1 and len(bib) >= 2:
         return BibMatch(near[0], score * NEAR_MATCH_FACTOR, exact=False)
