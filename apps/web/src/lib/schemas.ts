@@ -1,4 +1,5 @@
 /** Form validation for the photographer dashboard. */
+import { checkPackages, MAX_PACKAGES, type PhotoPackage } from '@lapsnap/core';
 import { z } from 'zod';
 
 export const DISCIPLINES = [
@@ -110,7 +111,9 @@ export type ProfileInput = z.output<typeof profileSchema>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Field names of checkbox groups in the gallery form (for `formToObject`). */
-export const GALLERY_ARRAYS = ['waves'];
+export const GALLERY_ARRAYS = ['waves', 'packageCount', 'packagePrice'];
+
+const textList = z.array(z.string()).default([]);
 
 export const gallerySchema = z
   .object({
@@ -132,6 +135,40 @@ export const gallerySchema = z
       .string()
       .optional()
       .transform((v) => v === '1'),
+    /** Package rows ("5 for $35"), parallel lists; rows left blank are dropped. */
+    packageCount: textList,
+    packagePrice: textList,
+  })
+  .transform(({ packageCount, packagePrice, ...input }, ctx) => {
+    const packages: PhotoPackage[] = [];
+    const issue = (message: string) =>
+      ctx.addIssue({ code: 'custom', path: ['packages'], message });
+    const rows = Math.max(packageCount.length, packagePrice.length);
+    for (let i = 0; i < rows; i++) {
+      const count = (packageCount[i] ?? '').trim();
+      const amount = (packagePrice[i] ?? '').trim();
+      if (!count && !amount) continue;
+      if (!/^\d{1,3}$/.test(count)) {
+        issue('Give each package a number of photos');
+        return z.NEVER;
+      }
+      let cents: number | null;
+      try {
+        cents = parseDollars(amount);
+      } catch (err) {
+        issue((err as Error).message);
+        return z.NEVER;
+      }
+      packages.push({ photoCount: Number(count), priceCents: cents ?? 0 });
+    }
+    if (packages.length > MAX_PACKAGES) {
+      issue(`Up to ${MAX_PACKAGES} packages`);
+      return z.NEVER;
+    }
+    // A bad single price has its own error; only compare packages against a real one.
+    const problem = input.singlePrice ? checkPackages(input.singlePrice, packages) : null;
+    if (problem) issue(problem);
+    return { ...input, packages: packages.sort((a, b) => a.photoCount - b.photoCount) };
   })
   .superRefine((input, ctx) => {
     if (input.wavesShown && input.waves.length === 0) {

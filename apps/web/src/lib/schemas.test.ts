@@ -92,6 +92,7 @@ describe('gallerySchema', () => {
       accreditationConfirmed: true,
       waves: [],
       wavesShown: false,
+      packages: [],
     });
     expect(gallerySchema.safeParse({ singlePrice: '' }).success).toBe(false);
   });
@@ -113,6 +114,46 @@ describe('gallerySchema', () => {
       path: ['waves'],
       message: 'Tick at least one wave',
     });
+  });
+});
+
+describe('gallerySchema packages', () => {
+  const packagesError = (input: Record<string, unknown>) => {
+    const result = gallerySchema.safeParse({ singlePrice: '9', ...input });
+    return result.success
+      ? null
+      : result.error.issues.find((i) => i.path[0] === 'packages')?.message;
+  };
+
+  it('reads package rows, skips blank ones, and sorts them by size', () => {
+    expect(
+      gallerySchema.parse({
+        singlePrice: '9',
+        packageCount: ['10', '', '5'],
+        packagePrice: ['60', '', '$35'],
+      }).packages,
+    ).toEqual([
+      { photoCount: 5, priceCents: 3500 },
+      { photoCount: 10, priceCents: 6000 },
+    ]);
+  });
+
+  it('rejects half-filled, duplicate, too many and no-deal packages', () => {
+    expect(packagesError({ packageCount: ['5'], packagePrice: [''] })).toBe(
+      'Give each package a price',
+    );
+    expect(packagesError({ packageCount: [''], packagePrice: ['35'] })).toBe(
+      'Give each package a number of photos',
+    );
+    expect(packagesError({ packageCount: ['5'], packagePrice: ['thirty'] })).toMatch(/price like/);
+    expect(packagesError({ packageCount: ['5', '5'], packagePrice: ['35', '30'] })).toMatch(
+      /same number/,
+    );
+    expect(
+      packagesError({ packageCount: ['2', '3', '4', '5'], packagePrice: ['1', '1', '1', '1'] }),
+    ).toBe('Up to 3 packages');
+    expect(packagesError({ packageCount: ['5'], packagePrice: ['45'] })).toMatch(/less than/);
+    expect(packagesError({ packageCount: ['5'], packagePrice: ['35'] })).toBeNull();
   });
 });
 

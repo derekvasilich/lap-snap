@@ -39,6 +39,8 @@ export const galleries = pgTable(
     wholeRaceBundlePriceCents: integer('whole_race_bundle_price_cents'),
     onePerLapBundlePriceCents: integer('one_per_lap_bundle_price_cents'),
     currency: char('currency', { length: 3 }).notNull().default('CAD'),
+    /** Up to 3 "5 for $35" deals; any photos in the gallery count. See core/pricing.ts. */
+    packages: jsonb('packages').$type<GalleryPackage[]>().notNull().default([]),
     watermark: jsonb('watermark').$type<WatermarkConfig>(),
     /** Photographer Protections: appear in the shared event hub / results / Race Stories. */
     hubVisibility: boolean('hub_visibility').notNull().default(true),
@@ -143,6 +145,11 @@ export const photos = pgTable(
     index('photos_gallery_captured_idx').on(t.galleryId, t.capturedAtCorrected),
   ],
 );
+
+export interface GalleryPackage {
+  photoCount: number;
+  priceCents: number;
+}
 
 export interface BoundingBox {
   /** Normalized 0..1 coordinates relative to the image. */

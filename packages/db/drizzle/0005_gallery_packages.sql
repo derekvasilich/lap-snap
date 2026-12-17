@@ -1,0 +1,1 @@
+ALTER TABLE "galleries" ADD COLUMN "packages" jsonb DEFAULT '[]'::jsonb NOT NULL;

@@ -10,6 +10,7 @@ import {
   valueOf,
 } from '@/components/form';
 import { disciplineLabel } from '@/lib/format';
+import { MAX_PACKAGES, type PhotoPackage } from '@lapsnap/core';
 import type { WaveOption } from '@/lib/photographer';
 import { centsToDollars, DISCIPLINES, type FormState } from '@/lib/schemas';
 import {
@@ -23,11 +24,61 @@ export interface GalleryFormValues {
   title?: string | null;
   singlePriceCents: number;
   wholeRaceBundlePriceCents?: number | null;
+  packages?: PhotoPackage[];
   hubVisibility?: boolean;
   crossPhotographerBundles?: boolean;
   accreditationConfirmed?: boolean;
   /** Races the gallery is limited to; empty or missing means the whole event. */
   raceIds?: string[];
+}
+
+/** Up to MAX_PACKAGES "5 photos for $35" rows; blank rows are ignored. */
+function PackageDeals({ saved, state }: { saved: PhotoPackage[]; state: FormState }) {
+  const sent = state.values;
+  const counts = sent ? ((sent.packageCount as string[] | undefined) ?? []) : null;
+  const prices = sent ? ((sent.packagePrice as string[] | undefined) ?? []) : null;
+  const error = state.fieldErrors?.packages;
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-semibold">Package deals (optional)</legend>
+      <p className="text-xs text-zinc-500">
+        Any photos from this gallery count. Buyers always get the cheapest price: 4 photos at a
+        5-photo package price get the fifth free.
+      </p>
+      <div className="space-y-2">
+        {Array.from({ length: MAX_PACKAGES }, (_, i) => (
+          <div key={i} className="flex items-center gap-2 text-sm">
+            <span className="w-20 shrink-0">
+              <input
+                name="packageCount"
+                aria-label={`Package ${i + 1}: number of photos`}
+                inputMode="numeric"
+                placeholder={i === 0 ? '5' : ''}
+                defaultValue={counts ? (counts[i] ?? '') : (saved[i]?.photoCount.toString() ?? '')}
+                className={inputClass}
+              />
+            </span>
+            <span>photos for $</span>
+            <span className="w-28 shrink-0">
+              <input
+                name="packagePrice"
+                aria-label={`Package ${i + 1}: price`}
+                inputMode="decimal"
+                placeholder={i === 0 ? '35' : ''}
+                defaultValue={prices ? (prices[i] ?? '') : centsToDollars(saved[i]?.priceCents)}
+                className={inputClass}
+              />
+            </span>
+          </div>
+        ))}
+      </div>
+      {error && (
+        <p className="text-sm text-rose-600" role="alert">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
 }
 
 /** "Which waves did you shoot?": narrows plate reading to the riders who could be in shot. */
@@ -152,6 +203,7 @@ export function GalleryForm({
           />
         </Field>
       </div>
+      <PackageDeals saved={defaults.packages ?? []} state={state} />
       {waves.length > 1 && (
         <WaveChoice waves={waves} selected={defaults.raceIds ?? []} state={state} />
       )}

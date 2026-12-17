@@ -220,6 +220,7 @@ function galleryValues(input: GalleryInput) {
     title: input.title,
     singlePriceCents: input.singlePrice!,
     wholeRaceBundlePriceCents: input.wholeRaceBundlePrice,
+    packages: input.packages,
     hubVisibility: input.hubVisibility,
     crossPhotographerBundles: input.crossPhotographerBundles,
     accreditationConfirmed: input.accreditationConfirmed,

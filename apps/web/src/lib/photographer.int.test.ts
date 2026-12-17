@@ -33,7 +33,7 @@ afterAll(async () => {
 
 const profile = (slug: string, name = 'Sam Shutter') =>
   profileSchema.parse({ displayName: name, slug, disciplines: ['cx'], defaultSinglePrice: '12' });
-const gallery = (price = '15', extra: Record<string, string> = {}) =>
+const gallery = (price = '15', extra: Record<string, unknown> = {}) =>
   gallerySchema.parse({ singlePrice: price, hubVisibility: 'on', ...extra });
 
 describe('users', () => {
@@ -135,6 +135,17 @@ describe('galleries', () => {
       value: undefined,
     });
     expect((await getMyGallery(db, owner, galleryId))!.gallery.singlePriceCents).toBe(1800);
+  });
+
+  it('saves package deals and clears them when the rows are emptied', async () => {
+    const deals = { packageCount: ['5', '10'], packagePrice: ['35', '60'] };
+    await updateGallery(db, owner, galleryId, gallery('9', deals));
+    expect((await getMyGallery(db, owner, galleryId))!.gallery.packages).toEqual([
+      { photoCount: 5, priceCents: 3500 },
+      { photoCount: 10, priceCents: 6000 },
+    ]);
+    await updateGallery(db, owner, galleryId, gallery('18'));
+    expect((await getMyGallery(db, owner, galleryId))!.gallery.packages).toEqual([]);
   });
 
   it('requires the accreditation confirmation where the event asks for it', async () => {

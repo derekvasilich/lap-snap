@@ -154,6 +154,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
             title: gallery.title,
             singlePriceCents: gallery.singlePriceCents,
             wholeRaceBundlePriceCents: gallery.wholeRaceBundlePriceCents,
+            packages: gallery.packages,
             hubVisibility: gallery.hubVisibility,
             crossPhotographerBundles: gallery.crossPhotographerBundles,
             accreditationConfirmed: gallery.accreditationConfirmed,
