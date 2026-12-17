@@ -3,9 +3,15 @@ import sharp from 'sharp';
 import { describe, expect, it, vi } from 'vitest';
 import { makeDerivatives, PREVIEW_LONG_EDGE, THUMB_LONG_EDGE, watermarkSvg } from './derivatives';
 import { estimateCaptureMs, exifDateTime, readPhotoMetadata, text } from './exif';
-import { createProcessHandler, depsFromEnv, handler } from './handlers/process-photo';
+import {
+  createProcessHandler,
+  depsFromEnv,
+  handler,
+  processThenTag,
+} from './handlers/process-photo';
 import { sqsPhotoQueue } from './photo-queue';
 import { createS3Client, s3PhotoStorage, storageConfigFromEnv } from './storage';
+import { sqsTaggingQueue, taggingQueueUrlsFromEnv } from './tagging-queue';
 import { testJpeg } from './test-images';
 
 const nikon = {
@@ -188,6 +194,17 @@ describe('photo queue and handler', () => {
     vi.unstubAllEnvs();
   });
 
+  it('processes through the production wiring once configured', async () => {
+    vi.stubEnv('ORIGINALS_BUCKET', 'o');
+    vi.stubEnv('DERIVATIVES_BUCKET', 'd');
+    vi.stubEnv('DATABASE_URL', 'postgres://u:p@127.0.0.1:1/none'); // refuses connections
+    const result = await handler({
+      Records: [{ messageId: 'm', body: '{"photoId":"0b7c1c84-31a7-4d4c-9b7e-6c0f9d5f0a11"}' }],
+    } as SQSEvent);
+    expect(result.batchItemFailures).toEqual([{ itemIdentifier: 'm' }]);
+    vi.unstubAllEnvs();
+  });
+
   it('builds production dependencies from the environment', () => {
     const deps = depsFromEnv({
       ORIGINALS_BUCKET: 'o',
@@ -197,5 +214,52 @@ describe('photo queue and handler', () => {
     });
     expect(deps.timeZone).toBe('America/Vancouver');
     expect(deps.storage.getOriginal).toBeTypeOf('function');
+  });
+
+  it('hands processed photos to plate reading, but not skipped ones', async () => {
+    const photoProcessed = vi.fn().mockResolvedValue(undefined);
+    const run = processThenTag(
+      async (id) =>
+        id === 'gone'
+          ? { status: 'skipped', photoId: id, reason: 'photo deleted' }
+          : { status: 'processed', photoId: id, capturedAtMs: 1 },
+      { photoProcessed },
+    );
+    await run('p1');
+    await run('gone');
+    expect(photoProcessed.mock.calls).toEqual([['p1']]);
+  });
+});
+
+describe('tagging queue', () => {
+  it('sends photos to plate reading and gallery solves to the FIFO queue', async () => {
+    const send = vi.fn().mockResolvedValue({});
+    const queue = sqsTaggingQueue(
+      { send } as never,
+      taggingQueueUrlsFromEnv({
+        TAGGING_QUEUE_URL: 'https://sqs/tagging',
+        SOLVE_QUEUE_URL: 'https://sqs/solve.fifo',
+      }),
+    );
+    await queue.photoProcessed('p1');
+    await queue.requestSolve('g1');
+    expect(send.mock.calls[0]![0].input).toEqual({
+      QueueUrl: 'https://sqs/tagging',
+      MessageBody: '{"photoId":"p1"}',
+    });
+    expect(send.mock.calls[1]![0].input).toMatchObject({
+      QueueUrl: 'https://sqs/solve.fifo',
+      MessageBody: '{"galleryId":"g1"}',
+      MessageGroupId: 'g1',
+      MessageDeduplicationId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    });
+  });
+
+  it('does nothing without queues (local development)', async () => {
+    const send = vi.fn();
+    const queue = sqsTaggingQueue({ send } as never, taggingQueueUrlsFromEnv({}));
+    await queue.photoProcessed('p1');
+    await queue.requestSolve('g1');
+    expect(send).not.toHaveBeenCalled();
   });
 });

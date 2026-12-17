@@ -5,6 +5,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { riderStateAt, type DerivedPassing } from '@lapsnap/core';
 import {
+  cameraClockOffsets,
   galleries,
   orderItemPhotos,
   orderItems,
@@ -13,6 +14,7 @@ import {
   photoTags,
   raceParticipants,
   races,
+  trainingLabels,
   type AnyDatabase,
 } from '@lapsnap/db';
 
@@ -228,7 +230,7 @@ export async function tagPhotoByBib(
   userId: string,
   photoId: string,
   rawBib: string,
-): Promise<ActionResult<{ fullName: string; lapNumber: number | null }>> {
+): Promise<ActionResult<{ fullName: string; lapNumber: number | null; galleryId: string }>> {
   const bib = rawBib.trim();
   if (!/^[A-Za-z0-9-]{1,10}$/.test(bib)) return fail('Enter a plate number');
   const photo = await ownedPhoto(db, userId, photoId);
@@ -238,6 +240,7 @@ export async function tagPhotoByBib(
     .select({
       participantId: raceParticipants.id,
       fullName: raceParticipants.fullName,
+      bib: raceParticipants.bib,
       raceId: races.id,
       startAt:
         sql<Date | null>`coalesce(${races.actualStartAt}, ${races.scheduledStartAt})`.mapWith(
@@ -275,22 +278,158 @@ export async function tagPhotoByBib(
       target: [photoTags.photoId, photoTags.participantId],
       set: { ...values, updatedAt: new Date() },
     });
-  return { ok: true, value: { fullName: rider.fullName, lapNumber: context.lapNumber } };
+  await db
+    .insert(trainingLabels)
+    .values({ photoId: photo.id, bib: rider.bib, labelSource: 'manual', createdBy: userId });
+  return {
+    ok: true,
+    value: { fullName: rider.fullName, lapNumber: context.lapNumber, galleryId: photo.galleryId },
+  };
 }
 
-export async function removeTag(db: AnyDatabase, userId: string, tagId: string): Promise<boolean> {
-  if (!isUuid(tagId)) return false;
-  const owned = db
-    .select({ id: photoTags.id })
+async function ownedTag(db: AnyDatabase, userId: string, tagId: string) {
+  if (!isUuid(tagId)) return null;
+  const [tag] = await db
+    .select({
+      id: photoTags.id,
+      photoId: photoTags.photoId,
+      galleryId: photos.galleryId,
+      source: photoTags.source,
+      detectedRiderId: photoTags.detectedRiderId,
+      bib: raceParticipants.bib,
+    })
     .from(photoTags)
     .innerJoin(photos, eq(photos.id, photoTags.photoId))
     .innerJoin(galleries, eq(galleries.id, photos.galleryId))
+    .innerJoin(raceParticipants, eq(raceParticipants.id, photoTags.participantId))
     .where(and(eq(photoTags.id, tagId), eq(galleries.photographerId, userId)));
-  const deleted = await db
-    .delete(photoTags)
-    .where(inArray(photoTags.id, owned))
-    .returning({ id: photoTags.id });
-  return deleted.length > 0;
+  return tag ?? null;
+}
+
+/**
+ * Remove a tag. The photographer's own tags are deleted; machine tags (plate reads, bursts) are
+ * marked rejected so re-running tagging never brings them back. Returns the gallery id.
+ */
+export async function removeTag(
+  db: AnyDatabase,
+  userId: string,
+  tagId: string,
+): Promise<string | null> {
+  const tag = await ownedTag(db, userId, tagId);
+  if (!tag) return null;
+  if (tag.source === 'manual') {
+    await db.delete(photoTags).where(eq(photoTags.id, tag.id));
+  } else {
+    await db
+      .update(photoTags)
+      .set({ state: 'rejected', createdBy: userId, updatedAt: new Date() })
+      .where(eq(photoTags.id, tag.id));
+  }
+  return tag.galleryId;
+}
+
+/** Confirm a machine tag: it becomes public and a training example. Returns the gallery id. */
+export async function confirmTag(
+  db: AnyDatabase,
+  userId: string,
+  tagId: string,
+): Promise<string | null> {
+  const tag = await ownedTag(db, userId, tagId);
+  if (!tag) return null;
+  await db
+    .update(photoTags)
+    .set({ state: 'confirmed', createdBy: userId, updatedAt: new Date() })
+    .where(eq(photoTags.id, tag.id));
+  await db.insert(trainingLabels).values({
+    photoId: tag.photoId,
+    detectedRiderId: tag.detectedRiderId,
+    bib: tag.bib,
+    labelSource: 'manual',
+    createdBy: userId,
+  });
+  return tag.galleryId;
+}
+
+// ── Camera clocks ──────────────────────────────────────────────────────────────────────────
+
+/** Same camera key as the tagging service: serial number, else model. */
+const cameraKey = sql<string>`coalesce(${photos.cameraSerial}, ${photos.cameraModel}, 'unknown camera')`;
+
+export interface CameraClock {
+  camera: string;
+  photos: number;
+  offsetMs: number | null;
+  residualMs: number | null;
+  matches: number;
+  manual: boolean;
+}
+
+/** Each camera in the gallery with its solved (or overridden) clock offset. */
+export async function listCameraClocks(
+  db: AnyDatabase,
+  userId: string,
+  galleryId: string,
+): Promise<CameraClock[]> {
+  if (!isUuid(galleryId)) return [];
+  const cameras = await db
+    .select({ camera: cameraKey, photos: sql<number>`count(*)`.mapWith(Number) })
+    .from(photos)
+    .innerJoin(galleries, eq(galleries.id, photos.galleryId))
+    .where(
+      and(
+        eq(photos.galleryId, galleryId),
+        eq(galleries.photographerId, userId),
+        sql`${photos.capturedAtRaw} is not null`,
+        sql`${photos.status} <> 'deleted'`,
+      ),
+    )
+    .groupBy(cameraKey)
+    .orderBy(desc(sql`count(*)`));
+  if (cameras.length === 0) return [];
+  const offsets = await db
+    .select()
+    .from(cameraClockOffsets)
+    .where(eq(cameraClockOffsets.galleryId, galleryId));
+  return cameras.map(({ camera, photos: count }) => {
+    const row =
+      offsets.find((o) => o.cameraSerial === camera && o.manualOverride) ??
+      offsets.find((o) => o.cameraSerial === camera);
+    return {
+      camera,
+      photos: count,
+      offsetMs: row?.offsetMs ?? null,
+      residualMs: row?.residualMs ?? null,
+      matches: row?.nMatches ?? 0,
+      manual: row?.manualOverride ?? false,
+    };
+  });
+}
+
+/** Set (or with null, clear) a manual clock offset for one camera. */
+export async function setClockOverride(
+  db: AnyDatabase,
+  userId: string,
+  galleryId: string,
+  camera: string,
+  offsetMs: number | null,
+): Promise<boolean> {
+  const cameras = await listCameraClocks(db, userId, galleryId);
+  if (!cameras.some((c) => c.camera === camera)) return false;
+  await db
+    .delete(cameraClockOffsets)
+    .where(
+      and(
+        eq(cameraClockOffsets.galleryId, galleryId),
+        eq(cameraClockOffsets.cameraSerial, camera),
+        eq(cameraClockOffsets.manualOverride, true),
+      ),
+    );
+  if (offsetMs !== null) {
+    await db
+      .insert(cameraClockOffsets)
+      .values({ galleryId, cameraSerial: camera, offsetMs, manualOverride: true });
+  }
+  return true;
 }
 
 // ── Deleting ───────────────────────────────────────────────────────────────────────────────

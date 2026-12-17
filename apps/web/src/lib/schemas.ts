@@ -172,3 +172,18 @@ export function rejected(
   const fieldErrorsOut = errors instanceof z.ZodError ? fieldErrors(errors).fieldErrors : errors;
   return { fieldErrors: fieldErrorsOut, values: formToObject(form, arrays) };
 }
+
+/**
+ * Manual camera clock correction from "how far off was the camera": "1:00:20", "45", "2:30".
+ * Returns the offset to add to camera time (positive when the camera was slow), or null.
+ */
+export function parseClockOffset(direction: string, amount: string): number | null {
+  if (direction !== 'slow' && direction !== 'fast') return null;
+  if (!/^\s*\d{1,5}(:\d{1,2}){0,2}\s*$/.test(amount)) return null;
+  const parts = amount.trim().split(':').map(Number);
+  // Minutes and seconds after the first field must be under 60.
+  if (parts.slice(1).some((p) => p >= 60)) return null;
+  const seconds = parts.reduce((total, p) => total * 60 + p, 0);
+  if (seconds > 14 * 3600) return null;
+  return (direction === 'slow' ? 1 : -1) * seconds * 1000;
+}

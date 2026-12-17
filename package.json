@@ -23,7 +23,8 @@
     "db:migrate": "npm run migrate -w @lapsnap/db",
     "db:generate": "npm run generate -w @lapsnap/db",
     "dev": "npm run dev -w @lapsnap/web",
-    "db:seed": "npm run seed -w @lapsnap/web"
+    "db:seed": "npm run seed -w @lapsnap/web",
+    "tag": "cd services/tagging && uv run lapsnap-tag"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

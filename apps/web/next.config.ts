@@ -1,9 +1,13 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { loadEnvConfig } from '@next/env';
 import type { NextConfig } from 'next';
 
 // Local development keeps one .env at the repo root (shared with the db scripts).
-loadEnvConfig(fileURLToPath(new URL('../..', import.meta.url)));
+// Not loadEnvConfig from @next/env: Next has already called it for apps/web by the time
+// this file runs, and it caches that first result, so a second call with the root is a no-op.
+// loadEnvFile never overrides variables already set in the shell or by the host.
+const rootEnv = fileURLToPath(new URL('../../.env', import.meta.url));
+if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const config: NextConfig = {
   // Internal packages ship TypeScript source.

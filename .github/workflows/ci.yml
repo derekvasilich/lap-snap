@@ -53,3 +53,35 @@ jobs:
           fi
       - name: Integration tests (Postgres + pgvector via Testcontainers)
         run: npm run test:integration
+
+  tagging:
+    name: Tagging service (Python) + contract tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/tagging
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: npm ci
+        working-directory: .
+      - run: uv sync --frozen
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run pyright
+      - name: Unit + contract tests (database migrated by Drizzle, seeded with real results)
+        run: uv run pytest -m "" --cov
+
+  tagging-image:
+    name: Tagging Lambda image (arm64)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build (not pushed); the build loads the OCR models
+        run: docker build -t lapsnap-tagging services/tagging

@@ -3,8 +3,26 @@
 import { refresh } from 'next/cache';
 import { requireUser } from '@/lib/auth/session';
 import { getDb } from '@/lib/db';
-import { deletePhoto, removeTag, setGalleryPublished, tagPhotoByBib } from '@/lib/gallery-photos';
+import {
+  confirmTag,
+  deletePhoto,
+  removeTag,
+  setClockOverride,
+  setGalleryPublished,
+  tagPhotoByBib,
+} from '@/lib/gallery-photos';
 import { getMediaServices } from '@/lib/media-services';
+import { parseClockOffset } from '@/lib/schemas';
+
+/** The photographer's tags are evidence for the clock solver: re-solve after every change. */
+async function resolveGallery(galleryId: string | null) {
+  if (!galleryId) return;
+  try {
+    await getMediaServices().tagging.requestSolve(galleryId);
+  } catch (err) {
+    console.error('requesting a gallery solve failed', galleryId, err);
+  }
+}
 
 export interface TagState {
   error?: string;
@@ -16,6 +34,7 @@ export async function tagPhotoAction(_prev: TagState, form: FormData): Promise<T
   const photoId = String(form.get('photoId') ?? '');
   const result = await tagPhotoByBib(getDb(), user.id, photoId, String(form.get('bib') ?? ''));
   if (!result.ok) return { error: result.message };
+  await resolveGallery(result.value.galleryId);
   refresh();
   const { fullName, lapNumber } = result.value;
   return { ok: lapNumber ? `${fullName} · lap ${lapNumber}` : fullName };
@@ -23,7 +42,40 @@ export async function tagPhotoAction(_prev: TagState, form: FormData): Promise<T
 
 export async function removeTagAction(tagId: string): Promise<void> {
   const user = await requireUser();
-  if (await removeTag(getDb(), user.id, tagId)) refresh();
+  const galleryId = await removeTag(getDb(), user.id, tagId);
+  await resolveGallery(galleryId);
+  if (galleryId) refresh();
+}
+
+export async function confirmTagAction(tagId: string): Promise<void> {
+  const user = await requireUser();
+  const galleryId = await confirmTag(getDb(), user.id, tagId);
+  await resolveGallery(galleryId);
+  if (galleryId) refresh();
+}
+
+export interface ClockState {
+  error?: string;
+  ok?: string;
+}
+
+export async function clockOverrideAction(_prev: ClockState, form: FormData): Promise<ClockState> {
+  const user = await requireUser();
+  const galleryId = String(form.get('galleryId') ?? '');
+  const camera = String(form.get('camera') ?? '');
+  // Not named "reset": a control named that shadows form.reset(), which React calls.
+  const reset = form.get('mode') === 'auto';
+  const offsetMs = reset
+    ? null
+    : parseClockOffset(String(form.get('direction') ?? ''), String(form.get('amount') ?? ''));
+  if (!reset && offsetMs === null)
+    return { error: 'Enter how far off the clock was, e.g. 1:00:00' };
+  if (!(await setClockOverride(getDb(), user.id, galleryId, camera, offsetMs))) {
+    return { error: 'Camera not found' };
+  }
+  await resolveGallery(galleryId);
+  refresh();
+  return { ok: reset ? 'Back to automatic' : 'Saved: photos are being re-placed' };
 }
 
 export async function deletePhotoAction(photoId: string): Promise<void> {

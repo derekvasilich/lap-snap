@@ -18,6 +18,7 @@ import {
   aws_cloudfront_origins as origins,
   aws_cognito as cognito,
   aws_ec2 as ec2,
+  aws_ecr_assets as ecrAssets,
   aws_iam as iam,
   aws_lambda as lambda,
   aws_lambda_event_sources as eventSources,
@@ -65,6 +66,7 @@ export const DATABASE_NAME = 'lapsnap';
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const ingestHandler = (name: string) =>
   fileURLToPath(new URL(`../../services/ingest/src/handlers/${name}.ts`, import.meta.url));
+const taggingDir = fileURLToPath(new URL('../../services/tagging', import.meta.url));
 const mediaHandler = (name: string) =>
   fileURLToPath(new URL(`../../services/media/src/handlers/${name}.ts`, import.meta.url));
 
@@ -87,6 +89,8 @@ export class LapSnapStack extends Stack {
   readonly cluster: rds.DatabaseCluster;
   readonly importQueue: sqs.Queue;
   readonly photoQueue: sqs.Queue;
+  readonly taggingQueue: sqs.Queue;
+  readonly solveQueue: sqs.Queue;
 
   constructor(scope: Construct, id: string, props: LapSnapStackProps) {
     super(scope, id, props);
@@ -350,6 +354,94 @@ export class LapSnapStack extends Stack {
     originals.grantRead(processFn);
     derivatives.grantPut(processFn);
 
+    // ── Tagging (Python container): plate reading in parallel, then per-gallery solves ─────
+    // Solves run on a FIFO queue grouped by gallery: never two at once for one gallery, and a
+    // solve requested after the last plate read always runs after it.
+    const tagTimeout = Duration.minutes(3);
+    const taggingDlq = new sqs.Queue(this, 'TaggingDlq', {
+      retentionPeriod: Duration.days(14),
+      enforceSSL: true,
+      encryption: sqs.QueueEncryption.SQS_MANAGED,
+    });
+    this.taggingQueue = new sqs.Queue(this, 'TaggingQueue', {
+      visibilityTimeout: Duration.seconds(tagTimeout.toSeconds() * 6),
+      deadLetterQueue: { queue: taggingDlq, maxReceiveCount: 3 },
+      enforceSSL: true,
+      encryption: sqs.QueueEncryption.SQS_MANAGED,
+    });
+    const solveDlq = new sqs.Queue(this, 'SolveDlq', {
+      fifo: true,
+      retentionPeriod: Duration.days(14),
+      enforceSSL: true,
+      encryption: sqs.QueueEncryption.SQS_MANAGED,
+    });
+    this.solveQueue = new sqs.Queue(this, 'SolveQueue', {
+      fifo: true,
+      // Throughput per gallery group rather than per queue.
+      fifoThroughputLimit: sqs.FifoThroughputLimit.PER_MESSAGE_GROUP_ID,
+      deduplicationScope: sqs.DeduplicationScope.MESSAGE_GROUP,
+      visibilityTimeout: Duration.seconds(tagTimeout.toSeconds() * 6),
+      deadLetterQueue: { queue: solveDlq, maxReceiveCount: 3 },
+      enforceSSL: true,
+      encryption: sqs.QueueEncryption.SQS_MANAGED,
+    });
+    const taggingEnv = {
+      ...dbEnv,
+      ORIGINALS_BUCKET: originals.bucketName,
+      SOLVE_QUEUE_URL: this.solveQueue.queueUrl,
+      DEFAULT_TIME_ZONE: 'America/Toronto',
+    };
+    const taggingImage = (handler: string) =>
+      lambda.DockerImageCode.fromImageAsset(taggingDir, {
+        platform: ecrAssets.Platform.LINUX_ARM64,
+        cmd: [`lapsnap_tagging.handler.${handler}`],
+        exclude: ['.venv', '.pytest_cache', '.ruff_cache', 'tests', '**/__pycache__'],
+      });
+    const tagFn = new lambda.DockerImageFunction(this, 'TagPhotos', {
+      description: 'Read plate numbers in photos (ONNX OCR) and match them to the roster',
+      code: taggingImage('tagging_handler'),
+      architecture: lambda.Architecture.ARM_64,
+      // OCR is CPU-bound; Lambda CPU scales with memory.
+      memorySize: 3008,
+      timeout: tagTimeout,
+      environment: taggingEnv,
+      logGroup: new logs.LogGroup(this, 'TagPhotosLogs', {
+        retention: logs.RetentionDays.THREE_MONTHS,
+        removalPolicy: RemovalPolicy.DESTROY,
+      }),
+    });
+    tagFn.addEventSource(
+      new eventSources.SqsEventSource(this.taggingQueue, {
+        batchSize: 5,
+        maxBatchingWindow: Duration.seconds(10),
+        reportBatchItemFailures: true,
+        maxConcurrency: 20,
+      }),
+    );
+    const solveFn = new lambda.DockerImageFunction(this, 'SolveGalleries', {
+      description: 'Solve camera clocks and spot lags, place tagged photos on laps',
+      code: taggingImage('solve_handler'),
+      architecture: lambda.Architecture.ARM_64,
+      memorySize: 1024,
+      timeout: tagTimeout,
+      environment: taggingEnv,
+      logGroup: new logs.LogGroup(this, 'SolveGalleriesLogs', {
+        retention: logs.RetentionDays.THREE_MONTHS,
+        removalPolicy: RemovalPolicy.DESTROY,
+      }),
+    });
+    solveFn.addEventSource(
+      new eventSources.SqsEventSource(this.solveQueue, {
+        batchSize: 10,
+        reportBatchItemFailures: true,
+      }),
+    );
+    for (const fn of [tagFn, solveFn]) this.cluster.grantDataApiAccess(fn);
+    originals.grantRead(tagFn);
+    this.solveQueue.grantSendMessages(tagFn);
+    this.taggingQueue.grantSendMessages(processFn);
+    processFn.addEnvironment('TAGGING_QUEUE_URL', this.taggingQueue.queueUrl);
+
     // ── Web app (Amplify Hosting SSR compute role) ────────────────────────────────────────
     const webRole = new iam.Role(this, 'WebComputeRole', {
       description: 'LapSnap web server: Data API, presigned uploads, photo processing queue',
@@ -364,6 +456,7 @@ export class LapSnapStack extends Stack {
     rawPayloads.grantPut(webRole);
     this.photoQueue.grantSendMessages(webRole);
     this.importQueue.grantSendMessages(webRole);
+    this.solveQueue.grantSendMessages(webRole);
 
     // ── Sign-in: Cognito managed login (OIDC code flow + PKCE from the web server) ────────
     const userPool = new cognito.UserPool(this, 'Users', {
@@ -421,6 +514,8 @@ export class LapSnapStack extends Stack {
     output('PhotoQueueUrl', this.photoQueue.queueUrl);
     output('ProcessPhotoFunctionName', processFn.functionName);
     output('WebComputeRoleArn', webRole.roleArn);
+    output('TaggingQueueUrl', this.taggingQueue.queueUrl);
+    output('SolveQueueUrl', this.solveQueue.queueUrl);
     output('CognitoIssuer', userPool.userPoolProviderUrl);
     output('CognitoClientId', webClient.userPoolClientId);
     output('CognitoDomain', loginDomain.baseUrl());

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describeClockOffset,
   formatCaptureTime,
   disciplineLabel,
   formatDuration,
@@ -93,5 +94,15 @@ describe('formatCaptureTime', () => {
     expect(formatCaptureTime(at)).toBe('10:12:33');
     expect(formatCaptureTime(at, 'America/Vancouver')).toBe('07:12:33');
     expect(formatCaptureTime(null)).toBe('No capture time');
+  });
+});
+
+describe('describeClockOffset', () => {
+  it('says how far off and which way the camera clock was', () => {
+    expect(describeClockOffset(3_620_000)).toBe('1:00:20 slow');
+    expect(describeClockOffset(-45_000)).toBe('0:45 fast');
+    expect(describeClockOffset(-754_000)).toBe('12:34 fast');
+    expect(describeClockOffset(200)).toBe('Correct');
+    expect(describeClockOffset(null)).toBe('Not solved yet');
   });
 });

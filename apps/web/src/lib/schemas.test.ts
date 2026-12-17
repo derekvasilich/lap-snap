@@ -6,6 +6,7 @@ import {
   formToObject,
   gallerySchema,
   importSchema,
+  parseClockOffset,
   parseDollars,
   profileSchema,
   rejected,
@@ -154,5 +155,24 @@ describe('rejected', () => {
     expect(rejected(form, { slug: 'That address is taken' }).fieldErrors).toEqual({
       slug: 'That address is taken',
     });
+  });
+});
+
+describe('parseClockOffset', () => {
+  it('reads how far off a camera clock was', () => {
+    expect(parseClockOffset('slow', '1:00:00')).toBe(3_600_000);
+    expect(parseClockOffset('fast', '1:00:20')).toBe(-3_620_000);
+    expect(parseClockOffset('slow', ' 2:30 ')).toBe(150_000);
+    expect(parseClockOffset('fast', '45')).toBe(-45_000);
+    expect(parseClockOffset('slow', '0')).toBe(0);
+  });
+
+  it('rejects nonsense', () => {
+    expect(parseClockOffset('sideways', '1:00')).toBeNull();
+    expect(parseClockOffset('slow', '')).toBeNull();
+    expect(parseClockOffset('slow', '1:75')).toBeNull();
+    expect(parseClockOffset('slow', '1:2:3:4')).toBeNull();
+    expect(parseClockOffset('slow', 'abc')).toBeNull();
+    expect(parseClockOffset('slow', '15:00:00')).toBeNull();
   });
 });

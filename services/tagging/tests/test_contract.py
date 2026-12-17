@@ -1,0 +1,265 @@
+"""Contract test: the tagging pipeline against a database migrated by Drizzle (the TypeScript
+schema is the source of truth) and seeded with real imported results (2025 Hardwood O-Cup).
+
+A simulated photographer stands 35% of the way round the lap with a camera clock that is an
+hour and 20 seconds slow, photographing the Category A Men on every lap. Plate reads come from
+a fake reader; everything else (roster constraint, clock solve, race placement, bursts, tag
+rules) runs for real.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from lapsnap_tagging.db import PsycopgDatabase
+from lapsnap_tagging.pipeline import TextRead, solve_gallery, tag_photo
+
+pytestmark = pytest.mark.integration
+
+REPO = Path(__file__).resolve().parents[3]
+EVENT = "2025-hardwood-cross-o-cup-p-b-trek"
+RACE = "Category A Men (17+)"
+CAMERA_SLOW_MS = 3_600_000 + 20_000
+SPOT_LAG = 0.35
+TORONTO = ZoneInfo("America/Toronto")
+
+
+@pytest.fixture(scope="module")
+def db() -> Iterator[PsycopgDatabase]:
+    from testcontainers.postgres import PostgresContainer
+
+    with PostgresContainer("pgvector/pgvector:pg17", driver=None) as pg:
+        url = pg.get_connection_url()
+        env = {**os.environ, "DATABASE_URL": url}
+        for script in ("db:migrate", "db:seed"):
+            subprocess.run(
+                ["npm", "run", script], cwd=REPO, env=env, check=True, capture_output=True
+            )
+        database = PsycopgDatabase(url)
+        yield database
+        database.close()
+
+
+class FakeStore:
+    def get_original(self, key: str) -> bytes:
+        return key.encode()
+
+
+class FakeReader:
+    def __init__(self, reads: dict[str, list[TextRead]]) -> None:
+        self.reads = reads
+
+    def read(self, image: bytes) -> list[TextRead]:
+        return self.reads.get(image.decode(), [])
+
+
+def wall_clock(ms: float) -> str:
+    """Camera wall-clock string (no zone) for a true instant, with the camera's slow clock."""
+    local = datetime.fromtimestamp((ms - CAMERA_SLOW_MS) / 1000, UTC).astimezone(TORONTO)
+    return local.replace(tzinfo=None).isoformat(timespec="milliseconds")
+
+
+@pytest.fixture(scope="module")
+def scenario(db: PsycopgDatabase) -> dict[str, object]:
+    [user] = db.fetch(
+        """insert into users (cognito_sub, email) values ('tag-test', 'tag@example.com')
+           returning id::text as id"""
+    )
+    [gallery] = db.fetch(
+        """insert into galleries (photographer_id, event_id, single_price_cents)
+           select CAST(:u AS uuid), id, 1500 from events where slug = :slug
+           returning id::text as id""",
+        {"u": user["id"], "slug": EVENT},
+    )
+    riders = db.fetch(
+        """select rp.id::text as id, rp.bib, rp.final_place,
+                  CAST(extract(epoch from r.actual_start_at) * 1000 AS float8) as start_ms,
+                  array_agg(CAST(extract(epoch from x.passing_at) * 1000 AS float8)
+                            order by x.lap_number) as lines
+           from race_participants rp join races r on r.id = rp.race_id
+           join events e on e.id = r.event_id
+           join passings x on x.participant_id = rp.id
+           where e.slug = :slug and r.name = :race and x.passing_at is not null
+           group by rp.id, rp.bib, rp.final_place, r.actual_start_at
+           order by rp.final_place nulls last limit 12""",
+        {"slug": EVENT, "race": RACE},
+    )
+    photos: list[dict[str, object]] = []
+    reads: dict[str, list[TextRead]] = {}
+    n = 0
+    for rider in riders:
+        bounds = [rider["start_ms"], *rider["lines"]]
+        for lap in range(1, len(bounds)):
+            true_ms = bounds[lap - 1] + SPOT_LAG * (bounds[lap] - bounds[lap - 1])
+            for frame in range(2 if lap == 2 else 1):  # a two-frame burst on lap 2
+                n += 1
+                key = f"originals/{gallery['id']}/{n}.jpg"
+                photos.append(
+                    {
+                        "key": key,
+                        "raw": wall_clock(true_ms + frame * 300),
+                        "rider": rider["id"],
+                        "bib": rider["bib"],
+                        "lap": lap,
+                        "true_ms": true_ms + frame * 300,
+                        "frame": frame,
+                    }
+                )
+                if frame == 0:
+                    reads[key] = [
+                        TextRead(rider["bib"], 0.97, (0.4, 0.4, 0.06, 0.05)),
+                        TextRead("TREK", 0.99, (0.1, 0.9, 0.1, 0.05)),
+                        TextRead("2025", 0.95, (0.8, 0.1, 0.1, 0.05)),
+                    ]
+    inserted = db.fetch(
+        """insert into photos (gallery_id, original_key, sha256, captured_at_raw,
+                               captured_at_corrected, camera_model, status)
+           select CAST(:g AS uuid), p.key, md5(p.key) || md5(p.key), CAST(p.raw AS timestamp),
+                  CAST(p.raw AS timestamp) at time zone 'America/Toronto', 'Canon EOS R6', 'ready'
+           from jsonb_to_recordset(CAST(:rows AS jsonb)) as p(key text, raw text)
+           returning id::text as id, original_key""",
+        {
+            "g": gallery["id"],
+            "rows": __import__("json").dumps([{"key": p["key"], "raw": p["raw"]} for p in photos]),
+        },
+    )
+    ids = {r["original_key"]: r["id"] for r in inserted}
+    for p in photos:
+        p["id"] = ids[p["key"]]
+    return {"gallery": gallery["id"], "user": user["id"], "photos": photos, "reads": reads}
+
+
+def test_reads_plates_solves_the_clock_and_places_photos_on_laps(
+    db: PsycopgDatabase, scenario: dict[str, object]
+) -> None:
+    gallery = str(scenario["gallery"])
+    photos: list[dict[str, object]] = scenario["photos"]  # type: ignore[assignment]
+    reader = FakeReader(scenario["reads"])  # type: ignore[arg-type]
+    read_photos = [p for p in photos if p["frame"] == 0]
+    for p in photos:
+        tag_photo(db, FakeStore(), reader, str(p["id"]))
+
+    # Before solving: plate reads are only 'possible' (timing hasn't confirmed them).
+    states = db.fetch(
+        """select t.state::text as s, count(*) as n from photo_tags t
+           join photos p on p.id = t.photo_id where p.gallery_id = CAST(:g AS uuid) group by 1""",
+        {"g": gallery},
+    )
+    assert states == [{"s": "possible", "n": len(read_photos)}]
+    assert db.fetch(
+        """select count(*) as n from detected_riders d join photos p on p.id = d.photo_id
+           where p.gallery_id = CAST(:g AS uuid)""",
+        {"g": gallery},
+    )[0]["n"] == len(read_photos)
+
+    result = solve_gallery(db, gallery)
+    [solution] = result.cameras.values()
+    assert solution is not None
+    assert solution.offset_ms == pytest.approx(CAMERA_SLOW_MS, abs=10_000)
+    assert solution.n_matches >= 0.9 * len(read_photos)
+
+    [offset] = db.fetch("select camera_serial, offset_ms, n_matches from camera_clock_offsets")
+    assert offset["camera_serial"] == "Canon EOS R6"
+    assert offset["offset_ms"] == pytest.approx(CAMERA_SLOW_MS, abs=10_000)
+    [spot] = db.fetch("select spot_lag_fraction as f from photo_spots where auto_detected")
+    assert spot["f"] == pytest.approx(SPOT_LAG, abs=0.05)
+
+    corrected = {
+        r["id"]: r["ms"]
+        for r in db.fetch(
+            """select id::text as id,
+                      CAST(extract(epoch from captured_at_corrected) * 1000 AS float8) as ms
+               from photos where gallery_id = CAST(:g AS uuid)""",
+            {"g": gallery},
+        )
+    }
+    assert all(abs(corrected[p["id"]] - p["true_ms"]) < 10_000 for p in photos)  # type: ignore[operator]
+
+    tags = {
+        (r["photo_id"], r["participant_id"]): r
+        for r in db.fetch(
+            """select photo_id::text as photo_id, participant_id::text as participant_id,
+                      source::text as source, state::text as state, lap_number,
+                      position_at_capture from photo_tags t
+               join photos p on p.id = t.photo_id where p.gallery_id = CAST(:g AS uuid)""",
+            {"g": gallery},
+        )
+    }
+    for p in read_photos:
+        tag = tags[(p["id"], p["rider"])]
+        assert tag["source"] == "ocr"
+        assert tag["state"] == "auto"
+        assert tag["lap_number"] == p["lap"]
+        assert (tag["position_at_capture"] is None) == (p["lap"] == 1)
+    # The unread second frame of each lap-2 burst gets the rider as a 'possible' burst tag.
+    for p in photos:
+        if p["frame"] == 1:
+            tag = tags[(p["id"], p["rider"])]
+            assert (tag["source"], tag["state"], tag["lap_number"]) == ("burst", "possible", 2)
+    # Banner text never becomes a tag; every plate read names the photographed rider.
+    riders = {p["rider"] for p in photos}
+    assert all(t["participant_id"] in riders for t in tags.values())
+    by_id = {p["id"]: p for p in photos}
+    assert all(
+        t["participant_id"] == by_id[t["photo_id"]]["rider"]
+        for t in tags.values()
+        if t["source"] == "ocr"
+    )
+
+
+def test_respects_photographer_decisions_and_is_idempotent(
+    db: PsycopgDatabase, scenario: dict[str, object]
+) -> None:
+    gallery = str(scenario["gallery"])
+    photos: list[dict[str, object]] = scenario["photos"]  # type: ignore[assignment]
+    reader = FakeReader(scenario["reads"])  # type: ignore[arg-type]
+    first, second = photos[0], photos[3]
+
+    # The photographer rejects one read and confirms another by hand.
+    db.execute(
+        """update photo_tags set state = 'rejected' where photo_id = CAST(:p AS uuid)""",
+        {"p": first["id"]},
+    )
+    db.execute(
+        """update photo_tags set source = 'manual', state = 'confirmed', lap_number = null
+           where photo_id = CAST(:p AS uuid)""",
+        {"p": second["id"]},
+    )
+    tag_photo(db, FakeStore(), reader, str(first["id"]))
+    tag_photo(db, FakeStore(), reader, str(second["id"]))
+    solve_gallery(db, gallery)
+    # Nothing changed since: a second solve writes nothing new.
+    again = solve_gallery(db, gallery)
+    assert again.photos_corrected == 0
+
+    [rejected] = db.fetch(
+        "select state::text as s from photo_tags where photo_id = CAST(:p AS uuid)",
+        {"p": first["id"]},
+    )
+    assert rejected["s"] == "rejected"
+    [manual] = db.fetch(
+        """select source::text as source, state::text as state, lap_number from photo_tags
+           where photo_id = CAST(:p AS uuid)""",
+        {"p": second["id"]},
+    )
+    # Kept as the photographer's tag, but re-placed in the race with the corrected time.
+    assert manual == {"source": "manual", "state": "confirmed", "lap_number": second["lap"]}
+
+    # A manual clock override wins over the solver.
+    db.execute(
+        """insert into camera_clock_offsets (gallery_id, camera_serial, offset_ms, manual_override)
+           values (CAST(:g AS uuid), 'Canon EOS R6', 0, true)""",
+        {"g": gallery},
+    )
+    overridden = solve_gallery(db, gallery)
+    assert overridden.cameras == {"Canon EOS R6": None}
+    assert overridden.photos_corrected == len(photos)
+    rows = db.fetch("select manual_override from camera_clock_offsets")
+    assert rows == [{"manual_override": True}]

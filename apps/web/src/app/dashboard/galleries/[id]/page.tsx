@@ -4,17 +4,24 @@ import { notFound } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
 import { getDb } from '@/lib/db';
 import {
+  describeClockOffset,
   formatCaptureTime,
   formatGap,
   formatEventDate,
   GALLERY_STATE_LABELS,
   ordinal,
 } from '@/lib/format';
-import { listGalleryPhotos, photoStatusCounts, type GalleryPhotoTag } from '@/lib/gallery-photos';
+import {
+  listCameraClocks,
+  listGalleryPhotos,
+  photoStatusCounts,
+  type GalleryPhotoTag,
+} from '@/lib/gallery-photos';
 import { mediaUrl } from '@/lib/media';
 import { getMyGallery } from '@/lib/photographer';
 import { routes } from '@/lib/routes';
 import { GalleryForm } from '../gallery-forms';
+import { ClockPanel, type CameraClockView } from './clock-panel';
 import { PhotoGrid, type PhotoCardData } from './photo-grid';
 import { PublishForm } from './publish-form';
 import { Uploader } from './uploader';
@@ -36,10 +43,22 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
   const { gallery, event } = data;
   const db = getDb();
-  const [photos, counts] = await Promise.all([
+  const [photos, counts, cameraClocks] = await Promise.all([
     listGalleryPhotos(db, user.id, id),
     photoStatusCounts(db, user.id, id),
+    listCameraClocks(db, user.id, id),
   ]);
+  const clocks: CameraClockView[] = cameraClocks.map((c) => ({
+    camera: c.camera,
+    photos: c.photos,
+    summary: describeClockOffset(c.offsetMs),
+    detail: c.manual
+      ? 'set by you'
+      : c.offsetMs === null
+        ? null
+        : `from ${c.matches} plate reads, ±${((c.residualMs ?? 0) / 1000).toFixed(1)} s`,
+    manual: c.manual,
+  }));
   const cards: PhotoCardData[] = photos.map((p) => ({
     id: p.id,
     status: p.status,
@@ -51,11 +70,16 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
       label: `#${t.bib} ${t.fullName}`,
       detail: tagDetail(t),
       source: t.source,
+      state: t.state,
     })),
   }));
   const total = Object.values(counts).reduce((a, b) => a + b, 0) - (counts.deleted ?? 0);
   const pending = (counts.uploaded ?? 0) + (counts.processing ?? 0);
   const untagged = photos.filter((p) => p.tags.length === 0).length;
+  const toReview = photos.reduce(
+    (n, p) => n + p.tags.filter((t) => t.state === 'possible').length,
+    0,
+  );
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
@@ -80,6 +104,11 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-xl font-bold">Photos</h2>
               <p className="text-sm text-zinc-500">
+                {toReview > 0 && (
+                  <span className="mr-3 font-semibold text-amber-700">
+                    {toReview} tag{toReview === 1 ? '' : 's'} to review (✓ to confirm)
+                  </span>
+                )}
                 {untagged > 0
                   ? `${untagged} untagged: type the plate number to tag a rider`
                   : 'Every photo is tagged'}
@@ -109,6 +138,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
           )}
         </dl>
         <PublishForm galleryId={gallery.id} published={gallery.state === 'published'} />
+        <ClockPanel galleryId={gallery.id} clocks={clocks} />
         <h2 className="font-bold">Settings</h2>
         <GalleryForm
           galleryId={gallery.id}

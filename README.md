@@ -13,7 +13,7 @@ The full product and build plan is in [LapSnapBuild.md](LapSnapBuild.md).
 | `apps/web` | Next.js app: events, race results with photo counts, Rider Race Story, photo pages, search; photographer dashboard (galleries, direct-to-S3 uploads, plate tagging, publishing) |
 | `services/ingest` | TypeScript Lambdas: import results (Zone4, racetiming.ca, CrossMgr) into the database with race context; migrations |
 | `services/media` | TypeScript Lambda: process uploaded photos (EXIF capture time + camera, watermarked previews and thumbnails with sharp) |
-| `services/tagging` | Python: photo tagging + timing solver _(coming)_ |
+| `services/tagging` | Python (uv): plate reading (RapidOCR / PP-OCR ONNX on CPU), roster constraint, burst sharing, camera clock + spot-lag solver, race placement; Lambda container |
 | `infra` | AWS CDK: Aurora Serverless v2 + Data API, S3, CloudFront, SQS, Lambdas (checked by cdk-nag) |
 
 ## Getting started
@@ -41,6 +41,12 @@ Try the Rider Race Story: http://localhost:3000/events/2025-hardwood-cross-o-cup
 
 Uploading photos: sign in, create a gallery, and drop JPEGs on it. The browser uploads straight to storage (presigned multipart PUTs, 8 MB parts, 3 files at a time); locally each photo is processed right away in the web server, in AWS the `ProcessPhoto` Lambda picks it up from the photo queue. Type a plate number under a photo to tag the rider: LapSnap places the photo on the lap they were riding, with their position and gap. Publish the gallery to put tagged photos in the results and Race Stories.
 
+Automatic tagging: in AWS every processed photo goes to plate reading, then the gallery is solved: each camera's clock offset and the photographer's spot on the lap are worked out from the plate reads against the timing data, every photo's capture time is corrected and each tag is placed on the lap the rider was riding. Plate reads that the timing confirms are published automatically; the rest show as "possible" for the photographer to confirm (✓) or reject (×). Locally, run it by hand after uploading (needs [uv](https://docs.astral.sh/uv/)):
+
+```sh
+npm run tag -- <gallery-id>     # read plates in every photo, then solve the gallery
+```
+
 Photographer sign-in: locally, "Photographer sign in" uses an email-only development login (no password). In AWS it goes through Cognito managed login; set `SESSION_SECRET`, `APP_URL` and the `COGNITO_*` values from the stack outputs (see `.env.example`).
 
 ## Changing the database schema
@@ -55,6 +61,7 @@ CI fails if the schema changes without a committed migration.
 
 ```sh
 npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:integration
+cd services/tagging && uv run ruff check . && uv run pyright && uv run pytest -m "" --cov
 ```
 
 ## Deploying (AWS CDK)
@@ -68,7 +75,7 @@ npx cdk deploy -c stage=dev
 npx cdk deploy -c stage=prod -c webOrigins=https://your.domain
 ```
 
-Migrations run automatically during each deploy. For the web app (Amplify Hosting), use the `WebComputeRoleArn` output as the SSR compute role and set `ORIGINALS_BUCKET`, `DERIVATIVES_BUCKET`, `PHOTO_QUEUE_URL` and `NEXT_PUBLIC_MEDIA_BASE_URL` (`https://` + `DerivativesCdnDomain`) from the stack outputs. To import results, send a message to the import queue (or invoke the `ImportResults` function directly):
+Migrations run automatically during each deploy. For the web app (Amplify Hosting), use the `WebComputeRoleArn` output as the SSR compute role and set `ORIGINALS_BUCKET`, `DERIVATIVES_BUCKET`, `PHOTO_QUEUE_URL`, `SOLVE_QUEUE_URL` and `NEXT_PUBLIC_MEDIA_BASE_URL` (`https://` + `DerivativesCdnDomain`) from the stack outputs. To import results, send a message to the import queue (or invoke the `ImportResults` function directly):
 
 ```json
 { "url": "https://zone4.ca/race/2025-10-05/31a1c7c6/results" }

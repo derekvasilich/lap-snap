@@ -1,0 +1,66 @@
+[project]
+name = "lapsnap-tagging"
+version = "0.1.0"
+description = "LapSnap photo tagging: plate OCR, roster constraint, burst voting, timing solver"
+requires-python = ">=3.12"
+dependencies = [
+    "boto3>=1.45.2",
+    "numpy>=2.5.5",
+    "opencv-python-headless>=5.0.0.93,<5.1",
+    "pillow>=13.0.0",
+    "psycopg[binary]>=3.3.10",
+    "pydantic>=2.14.4",
+    "rapidocr-onnxruntime>=1.4.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.400",
+    "pytest>=8.4",
+    "pytest-cov>=6.2",
+    "ruff>=0.12",
+    "testcontainers[postgres]>=4.10",
+]
+
+[project.scripts]
+lapsnap-tag = "lapsnap_tagging.cli:main"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "BLE"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+reportMissingTypeStubs = false
+reportUnknownMemberType = false
+reportUnknownVariableType = false
+reportUnknownArgumentType = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: needs Docker (Postgres migrated by Drizzle)"]
+addopts = "-m 'not integration'"
+
+[tool.coverage.run]
+source = ["lapsnap_tagging"]
+omit = ["*/cli.py", "*/ocr.py"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+
+[tool.uv]
+# RapidOCR asks for opencv-python (GUI build, needs libGL, no wheel everywhere); the headless
+# build provides the same cv2 module and runs on Lambda.
+override-dependencies = ["opencv-python; sys_platform == 'never'"]
+# Never compile OpenCV from source (hours); 5.1 only has macOS 15 wheels.
+no-build-package = ["opencv-python-headless", "opencv-python"]

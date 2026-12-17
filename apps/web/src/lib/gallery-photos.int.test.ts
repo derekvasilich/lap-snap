@@ -6,17 +6,22 @@ import {
   galleries,
   orderItems,
   orders,
+  cameraClockOffsets,
   passings,
   photos,
   photoTags,
   raceParticipants,
   races,
+  trainingLabels,
   type AnyDatabase,
 } from '@lapsnap/db';
 import { startTestDatabase, type TestDatabase } from '@lapsnap/db/testing';
 import { DEMO, seedDemo } from '../test/seed';
 import {
+  confirmTag,
   deletePhoto,
+  listCameraClocks,
+  setClockOverride,
   listGalleryPhotos,
   photoStatusCounts,
   removeTag,
@@ -109,7 +114,11 @@ describe('manual plate tagging', () => {
     const [l1, l2] = lapLines;
     const photoId = await addPhoto(midway(l1!.passingAt, l2!.passingAt));
     const result = await tagPhotoByBib(db, owner, photoId, ` ${rider.bib} `);
-    expect(result).toEqual({ ok: true, value: { fullName: rider.fullName, lapNumber: 2 } });
+    expect(result).toEqual({
+      ok: true,
+      value: { fullName: rider.fullName, lapNumber: 2, galleryId },
+    });
+    expect(await db.$count(trainingLabels, eq(trainingLabels.photoId, photoId))).toBe(1);
 
     const [tag] = await db.select().from(photoTags).where(eq(photoTags.photoId, photoId));
     expect(tag).toMatchObject({
@@ -164,9 +173,9 @@ describe('manual plate tagging', () => {
     const photoId = await addPhoto(null);
     await tagPhotoByBib(db, owner, photoId, rider.bib);
     const [tag] = await db.select().from(photoTags).where(eq(photoTags.photoId, photoId));
-    expect(await removeTag(db, stranger, tag!.id)).toBe(false);
-    expect(await removeTag(db, owner, 'nope')).toBe(false);
-    expect(await removeTag(db, owner, tag!.id)).toBe(true);
+    expect(await removeTag(db, stranger, tag!.id)).toBeNull();
+    expect(await removeTag(db, owner, 'nope')).toBeNull();
+    expect(await removeTag(db, owner, tag!.id)).toBe(galleryId);
     expect(await db.$count(photoTags, eq(photoTags.photoId, photoId))).toBe(0);
   });
 });
@@ -280,5 +289,135 @@ describe('deleting photos', () => {
       false,
     );
     expect(await deletePhoto(db, owner, photoId)).toBeNull();
+  });
+});
+
+describe('reviewing machine tags', () => {
+  async function machineTag(state: 'auto' | 'possible') {
+    const photoId = await addPhoto(null);
+    const [participant] = await db
+      .select({ id: raceParticipants.id })
+      .from(raceParticipants)
+      .where(eq(raceParticipants.bib, rider.bib));
+    const [tag] = await db
+      .insert(photoTags)
+      .values({ photoId, participantId: participant!.id, source: 'ocr', confidence: 0.7, state })
+      .returning({ id: photoTags.id });
+    return { photoId, tagId: tag!.id };
+  }
+
+  it('confirms a plate read and records it as a training example', async () => {
+    const { photoId, tagId } = await machineTag('possible');
+    expect(await confirmTag(db, stranger, tagId)).toBeNull();
+    expect(await confirmTag(db, owner, 'nope')).toBeNull();
+    expect(await confirmTag(db, owner, tagId)).toBe(galleryId);
+    const [tag] = await db.select().from(photoTags).where(eq(photoTags.id, tagId));
+    expect(tag).toMatchObject({ state: 'confirmed', source: 'ocr', createdBy: owner });
+    const [label] = await db
+      .select()
+      .from(trainingLabels)
+      .where(eq(trainingLabels.photoId, photoId));
+    expect(label).toMatchObject({ bib: rider.bib, labelSource: 'manual' });
+  });
+
+  it('rejects (not deletes) a machine tag so tagging never brings it back', async () => {
+    const { photoId, tagId } = await machineTag('auto');
+    expect(await removeTag(db, owner, tagId)).toBe(galleryId);
+    const [tag] = await db.select().from(photoTags).where(eq(photoTags.id, tagId));
+    expect(tag!.state).toBe('rejected');
+    const listed = await listGalleryPhotos(db, owner, galleryId);
+    expect(listed.find((p) => p.id === photoId)!.tags).toEqual([]);
+  });
+});
+
+describe('camera clocks', () => {
+  it('lists cameras with solved offsets and takes manual overrides', async () => {
+    const shooter = await upsertUser(db, {
+      sub: 'gp-clock',
+      email: 'clock@example.com',
+      name: null,
+    });
+    const [ev] = await db.select().from(events).where(eq(events.slug, DEMO.zone4EventSlug));
+    const [g] = await db
+      .insert(galleries)
+      .values({ photographerId: shooter, eventId: ev!.id, singlePriceCents: 1000 })
+      .returning({ id: galleries.id });
+    const gid = g!.id;
+    const at = new Date('2025-10-05T13:40:00');
+    await db.insert(photos).values([
+      {
+        galleryId: gid,
+        originalKey: 'k1',
+        sha256: 'c1'.repeat(32),
+        capturedAtRaw: at,
+        cameraSerial: 'SN1',
+        cameraModel: 'Canon EOS R6',
+      },
+      {
+        galleryId: gid,
+        originalKey: 'k2',
+        sha256: 'c2'.repeat(32),
+        capturedAtRaw: at,
+        cameraSerial: 'SN1',
+      },
+      {
+        galleryId: gid,
+        originalKey: 'k3',
+        sha256: 'c3'.repeat(32),
+        capturedAtRaw: at,
+        cameraModel: 'NIKON Z 6_2',
+      },
+      {
+        galleryId: gid,
+        originalKey: 'k4',
+        sha256: 'c4'.repeat(32),
+        capturedAtRaw: null,
+        cameraModel: 'Phone',
+      },
+    ]);
+    await db.insert(cameraClockOffsets).values({
+      galleryId: gid,
+      cameraSerial: 'SN1',
+      offsetMs: 3_620_000,
+      residualMs: 300,
+      nMatches: 42,
+    });
+
+    expect(await listCameraClocks(db, owner, gid)).toEqual([]);
+    expect(await listCameraClocks(db, shooter, 'bad')).toEqual([]);
+    expect(await listCameraClocks(db, shooter, gid)).toEqual([
+      {
+        camera: 'SN1',
+        photos: 2,
+        offsetMs: 3_620_000,
+        residualMs: 300,
+        matches: 42,
+        manual: false,
+      },
+      {
+        camera: 'NIKON Z 6_2',
+        photos: 1,
+        offsetMs: null,
+        residualMs: null,
+        matches: 0,
+        manual: false,
+      },
+    ]);
+
+    expect(await setClockOverride(db, owner, gid, 'SN1', 0)).toBe(false);
+    expect(await setClockOverride(db, shooter, gid, 'Nope', 0)).toBe(false);
+    expect(await setClockOverride(db, shooter, gid, 'NIKON Z 6_2', -3_600_000)).toBe(true);
+    expect(await setClockOverride(db, shooter, gid, 'SN1', 60_000)).toBe(true);
+    const clocks = await listCameraClocks(db, shooter, gid);
+    expect(clocks.map((c) => [c.camera, c.offsetMs, c.manual])).toEqual([
+      ['SN1', 60_000, true],
+      ['NIKON Z 6_2', -3_600_000, true],
+    ]);
+    // Back to automatic: the solver's offset shows again.
+    expect(await setClockOverride(db, shooter, gid, 'SN1', null)).toBe(true);
+    expect((await listCameraClocks(db, shooter, gid))[0]).toMatchObject({
+      offsetMs: 3_620_000,
+      manual: false,
+    });
   });
 });

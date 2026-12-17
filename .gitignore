@@ -12,3 +12,5 @@ cdk.out/
 __pycache__/
 .venv/
 .pytest_cache/
+.coverage
+.ruff_cache/

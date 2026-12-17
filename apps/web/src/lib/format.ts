@@ -116,3 +116,16 @@ export function formatCaptureTime(at: Date | null, timeZone = 'America/Toronto')
     hourCycle: 'h23',
   }).format(at);
 }
+
+/** A camera clock correction for people: +3_620_000 → "1:00:20 slow"; -45_000 → "0:45 fast". */
+export function describeClockOffset(offsetMs: number | null): string {
+  if (offsetMs === null) return 'Not solved yet';
+  const s = Math.round(Math.abs(offsetMs) / 1000);
+  if (s === 0) return 'Correct';
+  const h = Math.floor(s / 3600);
+  const m = Math.floor(s / 60) % 60;
+  const sec = String(s % 60).padStart(2, '0');
+  const amount = h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+  // The correction is added to camera time: positive means the camera was behind.
+  return `${amount} ${offsetMs > 0 ? 'slow' : 'fast'}`;
+}

@@ -1,14 +1,31 @@
 'use client';
 
 import { useActionState, useTransition } from 'react';
-import { deletePhotoAction, removeTagAction, tagPhotoAction, type TagState } from './photo-actions';
+import {
+  confirmTagAction,
+  deletePhotoAction,
+  removeTagAction,
+  tagPhotoAction,
+  type TagState,
+} from './photo-actions';
 
 export interface PhotoCardTag {
   id: string;
   label: string;
   detail: string | null;
   source: string;
+  /** auto: public, machine-tagged · possible: needs review · confirmed: by the photographer */
+  state: string;
 }
+
+const SOURCE_LABELS: Record<string, string> = {
+  manual: 'Tagged by you',
+  ocr: 'Plate read',
+  burst: 'Same burst as a plate read',
+  reid: 'Matched by kit',
+  timing: 'Matched by timing',
+  racer_confirmed: 'Confirmed by the racer',
+};
 
 export interface PhotoCardData {
   id: string;
@@ -93,15 +110,37 @@ function PhotoCard({ photo }: { photo: PhotoCardData }) {
           <span className="truncate pl-2">{photo.filename}</span>
         </p>
         {photo.tags.length > 0 && (
-          <ul className="flex flex-wrap gap-1">
+          <ul className="space-y-1">
             {photo.tags.map((tag) => (
               <li
                 key={tag.id}
-                className="flex items-center gap-1 rounded-full bg-zinc-100 py-0.5 pl-2 pr-1 text-xs"
-                title={tag.source === 'manual' ? 'Tagged by you' : `Tagged by ${tag.source}`}
+                data-state={tag.state}
+                className={`flex w-full items-center gap-1 rounded-lg py-1 pl-2 pr-1 text-xs ${
+                  tag.state === 'possible'
+                    ? 'border border-dashed border-amber-500 bg-amber-50'
+                    : 'bg-zinc-100'
+                }`}
+                title={`${SOURCE_LABELS[tag.source] ?? tag.source}${
+                  tag.state === 'possible' ? ' · not public until you confirm' : ''
+                }`}
               >
-                <span className="font-semibold">{tag.label}</span>
-                {tag.detail && <span className="text-zinc-500">{tag.detail}</span>}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">
+                    {tag.state === 'possible' && '? '}
+                    {tag.label}
+                  </span>
+                  {tag.detail && <span className="block text-zinc-500">{tag.detail}</span>}
+                </span>
+                {tag.state !== 'confirmed' && (
+                  <button
+                    type="button"
+                    aria-label={`Confirm ${tag.label}`}
+                    onClick={() => startTransition(() => confirmTagAction(tag.id))}
+                    className="px-1 text-zinc-400 hover:text-emerald-600"
+                  >
+                    ✓
+                  </button>
+                )}
                 <button
                   type="button"
                   aria-label={`Remove ${tag.label}`}

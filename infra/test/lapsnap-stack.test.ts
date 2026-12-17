@@ -175,6 +175,41 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
     });
   });
 
+  it('tags photos in a Python container and solves galleries one at a time (FIFO)', () => {
+    template.hasResourceProperties('AWS::SQS::Queue', {
+      FifoQueue: true,
+      FifoThroughputLimit: 'perMessageGroupId',
+      DeduplicationScope: 'messageGroup',
+      RedrivePolicy: Match.objectLike({ maxReceiveCount: 3 }),
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      PackageType: 'Image',
+      Architectures: ['arm64'],
+      MemorySize: 3008,
+      ImageConfig: { Command: ['lapsnap_tagging.handler.tagging_handler'] },
+      Environment: {
+        Variables: Match.objectLike({
+          SOLVE_QUEUE_URL: Match.anyValue(),
+          ORIGINALS_BUCKET: Match.anyValue(),
+          DB_CLUSTER_ARN: Match.anyValue(),
+        }),
+      },
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      ImageConfig: { Command: ['lapsnap_tagging.handler.solve_handler'] },
+    });
+    template.hasResourceProperties('AWS::Lambda::EventSourceMapping', {
+      FunctionResponseTypes: ['ReportBatchItemFailures'],
+      ScalingConfig: { MaximumConcurrency: 20 },
+    });
+    // Processed photos are handed to plate reading.
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      MemorySize: 2048,
+      Environment: { Variables: Match.objectLike({ TAGGING_QUEUE_URL: Match.anyValue() }) },
+    });
+    template.hasOutput('SolveQueueUrl', Match.anyValue());
+  });
+
   it('gives the web server a compute role for uploads and the photo queue', () => {
     template.hasResourceProperties('AWS::IAM::Role', {
       AssumeRolePolicyDocument: Match.objectLike({
