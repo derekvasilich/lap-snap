@@ -12,7 +12,7 @@ from lapsnap_tagging.burst import Frame, group_bursts, share_reads
 from lapsnap_tagging.context import NO_CONTEXT, Passing, TagContext, choose_race, context_at
 from lapsnap_tagging.db import DataApiDatabase, as_json, data_api_parameter, to_psycopg
 from lapsnap_tagging.ocr import RapidOcrReader, prepare
-from lapsnap_tagging.pipeline import base_ms, tag_state
+from lapsnap_tagging.pipeline import TextRead, base_ms, pick_reads, same_spot, tag_state
 from lapsnap_tagging.roster import NEAR_MATCH_FACTOR, BibMatch, match_bib, normalize
 
 ROSTER = frozenset({"7", "33", "133", "214", "1001"})
@@ -35,6 +35,15 @@ ROSTER = frozenset({"7", "33", "133", "214", "1001"})
         ("12345", None),
         ("", None),
         ("S5", "55"),
+        ("20g", "209"),
+        # Letters alone are never a plate (watermarks, logos, jersey text).
+        ("S", None),
+        ("SI", None),
+        ("SII", None),
+        ("I", None),
+        ("G", None),
+        ("T", None),
+        ("OO", None),
     ],
 )
 def test_normalize(text: str, expected: str | None) -> None:
@@ -163,6 +172,33 @@ def test_data_api_parameters_and_rows() -> None:
     assert as_json([{"a": 1}]) == '[{"a":1}]'
 
 
+# ── One rider per spot ──────────────────────────────────────────────────────────────────────
+
+
+def test_same_spot() -> None:
+    plate = (0.368, 0.310, 0.043, 0.018)
+    assert same_spot(plate, (0.381, 0.314, 0.016, 0.009))  # "2" inside "122"
+    assert same_spot(plate, plate)
+    assert not same_spot(plate, (0.40, 0.32, 0.04, 0.02))  # overlaps under half
+    assert not same_spot(plate, (0.86, 0.37, 0.02, 0.01))  # elsewhere
+    assert not same_spot(plate, (0.40, 0.31, 0.0, 0.0))  # degenerate
+
+
+def test_pick_reads_keeps_the_most_confident_rider_per_spot() -> None:
+    def read(text: str, box: tuple[float, float, float, float]) -> TextRead:
+        return TextRead(text, 0.9, box)
+
+    plate = (0.694, 0.320, 0.026, 0.017)
+    r209 = read("20g", (0.700, 0.324, 0.015, 0.009))  # whole-photo read, inside the plate
+    r204 = read("204", plate)  # zoomed read of the same plate
+    r517 = read("517", (0.862, 0.376, 0.021, 0.008))  # another rider
+    r517b = read("517", (0.863, 0.377, 0.020, 0.008))
+    picked = pick_reads(
+        [("p209", r209, 0.89), ("p204", r204, 0.997), ("p517", r517, 0.9), ("p517", r517b, 0.98)]
+    )
+    assert picked == {"p204": (r204, 0.997), "p517": (r517b, 0.98)}
+
+
 # ── OCR wrapper ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -185,10 +221,10 @@ def test_prepare_rotates_downscales_and_converts_to_bgr() -> None:
 def test_reader_normalizes_boxes() -> None:
     class Engine:
         def __call__(self, _pixels: Any) -> tuple[list[Any], float]:
-            return [[[[100, 50], [300, 50], [300, 150], [100, 150]], "33", 0.97]], 0.1
+            return [[[[100, 50], [300, 50], [300, 150], [100, 150]], "TREK", 0.97]], 0.1
 
-    [read] = RapidOcrReader(Engine()).read(jpeg(1000, 500))
-    assert read.text == "33"
+    [read] = RapidOcrReader(Engine()).read(jpeg(1000, 500))  # no digit: no zoomed read
+    assert read.text == "TREK"
     assert read.score == 0.97
     assert read.box == pytest.approx((0.1, 0.1, 0.2, 0.2))
 
@@ -197,6 +233,53 @@ def test_reader_normalizes_boxes() -> None:
             return None, 0.0
 
     assert RapidOcrReader(Empty()).read(jpeg(10, 10)) == []
+
+
+def test_reader_zooms_in_on_number_like_reads() -> None:
+    """A small number read partially ("26") is re-read from an enlarged crop ("266")."""
+    calls: list[tuple[int, int]] = []
+
+    class Engine:
+        def __call__(self, pixels: Any) -> tuple[list[Any], float]:
+            h, w = pixels.shape[:2]
+            calls.append((w, h))
+            if (w, h) == (1000, 2000):  # the whole photo
+                return [
+                    [[[400, 700], [440, 700], [440, 730], [400, 730]], "26", 0.8],
+                    [[[100, 100], [300, 100], [300, 140], [100, 140]], "SHIMANO", 0.9],
+                ], 0.1
+            # The crop: 40 px read + 40 px margin each side = 120 px square, enlarged 3x.
+            return [[[[120, 135], [240, 135], [240, 225], [120, 225]], "266", 0.99]], 0.1
+
+    reads = RapidOcrReader(Engine()).read(jpeg(1000, 2000))
+    assert calls == [(1000, 2000), (360, 360)]  # only the read with a digit is zoomed
+    assert [r.text for r in reads] == ["26", "SHIMANO", "266"]
+    # Crop starts at (360, 655); crop pixel (120, 135) / 3 → photo (400, 700).
+    assert reads[2].box == pytest.approx((0.4, 0.35, 0.04, 0.015))
+
+
+def test_zoom_region_is_clamped_and_capped() -> None:
+    from lapsnap_tagging.ocr import ZOOM_MAX_READS, zoom_region
+
+    assert zoom_region((0.4, 0.35, 0.04, 0.015), 1000, 2000) == (360, 655, 480, 775)
+    assert zoom_region((0.0, 0.0, 0.1, 0.1), 100, 100) == (0, 0, 20, 20)
+    assert zoom_region((0.95, 0.95, 0.05, 0.05), 100, 100) == (90, 90, 100, 100)
+
+    calls: list[int] = []
+
+    class Busy:
+        def __call__(self, pixels: Any) -> tuple[list[Any] | None, float]:
+            calls.append(pixels.shape[1])
+            if len(calls) > 1:
+                return None, 0.0
+            return [
+                [[[10 * i, 10], [10 * i + 8, 10], [10 * i + 8, 18], [10 * i, 18]], "1", 0.9]
+                for i in range(1, 40)
+            ], 0.1
+
+    reads = RapidOcrReader(Busy()).read(jpeg(500, 100))
+    assert len(reads) == 39
+    assert len(calls) == 1 + ZOOM_MAX_READS
 
 
 # ── Lambda handler ──────────────────────────────────────────────────────────────────────────
@@ -293,3 +376,61 @@ def test_s3_store_reads_the_original() -> None:
             return {"Body": Body()}
 
     assert handler_mod.S3OriginalStore(S3(), "originals").get_original("k") == b"jpeg"
+
+
+# ── CLI debug table ─────────────────────────────────────────────────────────────────────────
+
+
+def test_photo_metadata_table_shows_exif_and_flags_gaps() -> None:
+    from lapsnap_tagging.cli import photo_metadata_table
+
+    rows = [
+        {
+            "file": "DSC_0001.JPG",
+            "captured_at_raw": "2025-10-05 10:12:33.450",
+            "captured_at_offset": "-04:00",
+            "camera_model": "Nikon Z 8",
+            "camera_serial": "3012345",
+            "width": 8256,
+            "height": 5504,
+        },
+        {
+            "file": "IMG_2041.HEIC",
+            "captured_at_raw": "2025-10-05 10:15:02.000",
+            "captured_at_offset": None,
+            "camera_model": "iPhone 16 Pro",
+            "camera_serial": None,
+            "width": 4032,
+            "height": 3024,
+        },
+        {
+            "file": "image000000.jpg",
+            "captured_at_raw": None,
+            "captured_at_offset": None,
+            "camera_model": None,
+            "camera_serial": None,
+            "width": 423,
+            "height": 564,
+        },
+    ]
+    lines = photo_metadata_table(rows).splitlines()
+    assert lines[0].split() == ["File", "Capture", "time", "Camera", "/", "serial", "Size"]
+    assert "2025-10-05 10:12:33.450 -04:00" in lines[1]
+    assert "Nikon Z 8 / 3012345" in lines[1]
+    assert "8256x5504" in lines[1]
+    assert "iPhone 16 Pro / —" in lines[2]
+    assert lines[3].split() == ["image000000.jpg", "—", "—", "423x564"]
+    assert lines[4:] == [
+        "3 photo(s)",
+        "1 without a capture time: they can't be placed on the race timeline",
+        "1 without a camera model or serial: grouped as one unknown camera",
+    ]
+    # Columns line up.
+    assert lines[0].index("Camera") == lines[1].index("Nikon") == lines[2].index("iPhone")
+    assert lines[0].index("Size") == lines[1].index("8256") == lines[3].index("423")
+
+
+def test_photo_metadata_table_empty_gallery() -> None:
+    from lapsnap_tagging.cli import photo_metadata_table
+
+    assert photo_metadata_table([]).splitlines()[-1] == "0 photo(s)"

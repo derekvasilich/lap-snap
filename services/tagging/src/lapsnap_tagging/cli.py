@@ -2,6 +2,7 @@
 
     uv run lapsnap-tag <gallery-id>            read plates in every ready photo, then solve
     uv run lapsnap-tag <gallery-id> --solve    only re-solve clocks and race placement
+    uv run lapsnap-tag <gallery-id> --debug    first list each photo's capture time, camera, size
 
 Reads DATABASE_URL, S3_ENDPOINT, ORIGINALS_BUCKET and AWS_* like the web app (.env at the
 repo root is loaded if present).
@@ -11,9 +12,10 @@ from __future__ import annotations
 
 import argparse
 import os
+from collections.abc import Sequence
 from pathlib import Path
 
-from .db import PsycopgDatabase
+from .db import Database, PsycopgDatabase, Row
 from .handler import S3OriginalStore
 from .pipeline import DEFAULT_TIME_ZONE, solve_gallery, tag_photo
 
@@ -28,16 +30,62 @@ def load_env_file(path: Path) -> None:
             os.environ.setdefault(key.strip(), value.strip())
 
 
+PHOTO_METADATA_SQL = """
+    select coalesce(original_filename, id::text) as file,
+           to_char(captured_at_raw, 'YYYY-MM-DD HH24:MI:SS.MS') as captured_at_raw,
+           captured_at_offset, camera_model, camera_serial, width, height
+    from photos where gallery_id = CAST(:g AS uuid) and status in ('ready', 'hidden')
+    order by captured_at_raw nulls last, original_filename"""
+
+
+def photo_metadata_table(rows: Sequence[Row]) -> str:
+    """The EXIF the tagger works from, one photo per line, then a summary of what's missing."""
+    header = ("File", "Capture time", "Camera / serial", "Size")
+    lines: list[tuple[str, str, str, str]] = []
+    no_time = no_camera = 0
+    for r in rows:
+        captured = r["captured_at_raw"]
+        if captured and r["captured_at_offset"]:
+            captured = f"{captured} {r['captured_at_offset']}"
+        no_time += not captured
+        model, serial = r["camera_model"], r["camera_serial"]
+        no_camera += not (model or serial)
+        camera = f"{model or '—'} / {serial or '—'}" if model or serial else "—"
+        size = f"{r['width']}x{r['height']}" if r["width"] and r["height"] else "—"
+        lines.append((str(r["file"]), captured or "—", camera, size))
+    widths = [max(len(row[i]) for row in [header, *lines]) for i in range(len(header))]
+    out = [
+        "  ".join(cell.ljust(w) for cell, w in zip(row, widths, strict=True)).rstrip()
+        for row in [header, *lines]
+    ]
+    out.append(f"{len(rows)} photo(s)")
+    if no_time:
+        out.append(f"{no_time} without a capture time: they can't be placed on the race timeline")
+    if no_camera:
+        out.append(f"{no_camera} without a camera model or serial: grouped as one unknown camera")
+    return "\n".join(out)
+
+
+def print_photo_metadata(db: Database, gallery_id: str) -> None:
+    print(photo_metadata_table(db.fetch(PHOTO_METADATA_SQL, {"g": gallery_id})))
+    print()
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="lapsnap-tag", description=__doc__)
     parser.add_argument("gallery_id")
     parser.add_argument("--solve", action="store_true", help="skip plate reading")
+    parser.add_argument(
+        "--debug", action="store_true", help="list each photo's capture time, camera and size"
+    )
     args = parser.parse_args(argv)
     load_env_file(Path(__file__).resolve().parents[4] / ".env")
 
     import boto3
 
     db = PsycopgDatabase(os.environ["DATABASE_URL"])
+    if args.debug:
+        print_photo_metadata(db, args.gallery_id)
     if not args.solve:
         from .ocr import RapidOcrReader
 

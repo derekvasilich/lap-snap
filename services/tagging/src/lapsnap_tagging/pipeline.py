@@ -207,6 +207,29 @@ def _tag_row(
     }
 
 
+def same_spot(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
+    """True if two read boxes cover mostly the same place: the overlap is over half of the
+    smaller box (e.g. a partial "2" inside "122", or the whole-photo and zoomed reads of one
+    number)."""
+    w = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
+    h = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+    if w <= 0 or h <= 0:
+        return False
+    smaller = min(a[2] * a[3], b[2] * b[3])
+    return smaller > 0 and w * h > 0.5 * smaller
+
+
+def pick_reads(candidates: list[tuple[str, TextRead, float]]) -> dict[str, tuple[TextRead, float]]:
+    """(participant id, read, confidence) candidates → the best read per rider, where one spot
+    on the photo names at most one rider: the most confident match there wins."""
+    best: dict[str, tuple[TextRead, float]] = {}
+    for pid, read, conf in sorted(candidates, key=lambda c: -c[2]):
+        if pid in best or any(same_spot(read.box, r.box) for r, _ in best.values()):
+            continue
+        best[pid] = (read, conf)
+    return best
+
+
 def tag_photo(db: Database, store: OriginalStore, reader: PlateReader, photo_id: str) -> int:
     """Read plates in one photo. Returns the number of riders tagged; re-running replaces the
     previous reads."""
@@ -217,15 +240,14 @@ def tag_photo(db: Database, store: OriginalStore, reader: PlateReader, photo_id:
     roster = timing.bibs()
     at_ms = photo["corrected_ms"]
 
-    best: dict[str, tuple[TextRead, float]] = {}
+    candidates: list[tuple[str, TextRead, float]] = []
     for read in reader.read(store.get_original(photo["original_key"])):
         match = match_bib(read.text, read.score, roster)
         if match is None:
             continue
         rider = timing.participant_for(match.bib, at_ms)
-        pid = rider["participant_id"]
-        if pid not in best or match.confidence > best[pid][1]:
-            best[pid] = (read, match.confidence)
+        candidates.append((rider["participant_id"], read, match.confidence))
+    best = pick_reads(candidates)
 
     db.execute(
         """delete from photo_tags where photo_id = CAST(:id AS uuid) and source = 'ocr'

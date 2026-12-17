@@ -46,8 +46,16 @@ class BibMatch:
 
 
 def normalize(text: str) -> str | None:
-    """Plate-number candidate from an OCR string, or None if it can't be one."""
-    cleaned = re.sub(r"[\s.\-_,:'\"#]", "", text).translate(_LOOKALIKES)
+    """Plate-number candidate from an OCR string, or None if it can't be one.
+
+    At least one character must already be a digit: look-alike letters only repair a read
+    that is mostly number. Otherwise any lone "S", "I" or "T" in a watermark, sponsor logo or
+    jersey would become plate 5, 1 or 7.
+    """
+    stripped_text = re.sub(r"[\s.\-_,:'\"#]", "", text)
+    if not any(c.isdigit() for c in stripped_text):
+        return None
+    cleaned = stripped_text.translate(_LOOKALIKES)
     if not _NUMBER.match(cleaned):
         return None
     stripped = cleaned.lstrip("0")
