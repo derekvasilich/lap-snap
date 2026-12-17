@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { AddToCart } from '@/components/cart-buttons';
+import { readCart } from '@/lib/cart';
 import { getPhoto } from '@/lib/data';
 import { getDb } from '@/lib/db';
 import { formatEventDate, formatGap, formatPrice, ordinal } from '@/lib/format';
@@ -20,6 +22,7 @@ export default async function PhotoPage({ params }: Props) {
   const photo = await getPhoto(getDb(), (await params).id);
   if (!photo) notFound();
   const src = mediaUrl(photo.previewKey);
+  const inCart = new Set(await readCart());
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
@@ -66,14 +69,20 @@ export default async function PhotoPage({ params }: Props) {
 
         <div className="rounded-xl border border-zinc-200 bg-white p-4">
           <div className="text-3xl font-black">{formatPrice(photo.priceCents, photo.currency)}</div>
+          {photo.packages.length > 0 && (
+            <p className="mt-1 text-sm font-semibold text-emerald-700">
+              {photo.packages
+                .map((p) => `${p.photoCount} for ${formatPrice(p.priceCents, photo.currency)}`)
+                .join(' · ')}{' '}
+              <span className="font-normal text-zinc-500">
+                (any of {photo.photographerName}&apos;s photos from this race)
+              </span>
+            </p>
+          )}
           <p className="mt-1 text-sm text-zinc-500">Full-resolution download, no watermark.</p>
-          <button
-            type="button"
-            disabled
-            className="mt-4 w-full rounded-lg bg-brand py-3 font-semibold text-white opacity-60"
-          >
-            Checkout coming soon
-          </button>
+          <div className="mt-4">
+            <AddToCart photoIds={[photo.id]} inCart={inCart} label="Add to cart" />
+          </div>
         </div>
 
         <p className="text-sm text-zinc-600">

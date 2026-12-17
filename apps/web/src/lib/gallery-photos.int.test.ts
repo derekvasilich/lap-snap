@@ -268,6 +268,7 @@ describe('deleting photos', () => {
       .insert(orders)
       .values({
         buyerEmail: 'buyer@example.com',
+        downloadToken: 'sold-photo-test-token',
         paymentProvider: 'stripe',
         currency: 'CAD',
         subtotalCents: 1500,

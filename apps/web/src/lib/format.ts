@@ -136,3 +136,9 @@ export function describeClockOffset(offsetMs: number | null): string {
   // The correction is added to camera time: positive means the camera was behind.
   return `${amount} ${offsetMs > 0 ? 'slow' : 'fast'}`;
 }
+
+/** 187_400_000 → "187 MB"; 950_000 → "0.9 MB". */
+export function formatMegabytes(bytes: number): string {
+  const mb = bytes / 1_000_000;
+  return `${mb < 10 ? mb.toFixed(1) : Math.round(mb).toString()} MB`;
+}

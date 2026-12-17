@@ -94,6 +94,8 @@ export const orders = pgTable(
     }),
     /** Photographers the buyer agreed to share their email with. */
     sharedEmailWith: uuid('shared_email_with').array().notNull().default([]),
+    /** Secret in the buyer's download link (they don't need an account). */
+    downloadToken: text('download_token').notNull().unique(),
     createdAt: createdAt(),
     paidAt: timestamp('paid_at', { withTimezone: true }),
   },

@@ -49,7 +49,9 @@ await s3.send(
     CORSConfiguration: {
       CORSRules: [
         {
-          AllowedMethods: ['PUT'],
+          // PUT: browser uploads. GET: buyers' browsers fetch bought originals (Save to Photos,
+          // and Download all, which zips them in the browser).
+          AllowedMethods: ['PUT', 'GET'],
           AllowedOrigins: ['http://localhost:3000', 'http://localhost:3100'],
           AllowedHeaders: ['*'],
           ExposeHeaders: ['ETag'],

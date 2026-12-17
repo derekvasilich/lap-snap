@@ -68,10 +68,16 @@ export function s3UploadStore(
         throw err;
       }
     },
-    presignGet(key) {
-      return presign(client, new GetObjectCommand({ Bucket: bucket, Key: key }), {
-        expiresIn: GET_URL_TTL_S,
+    presignGet(key, downloadName, expiresIn = GET_URL_TTL_S) {
+      const disposition = downloadName
+        ? `attachment; filename="${downloadName.replace(/[^\w.-]/g, '_')}"`
+        : undefined;
+      const command = new GetObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        ResponseContentDisposition: disposition,
       });
+      return presign(client, command, { expiresIn });
     },
     async remove(keys) {
       if (keys.length === 0) return;

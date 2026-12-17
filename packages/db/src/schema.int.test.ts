@@ -163,12 +163,13 @@ describe('photographer balance ledger', () => {
       .returning();
     const [schedule] = await db
       .insert(feeSchedules)
-      .values({ version: 1, pctBps: 800, fixedCents: 99, effectiveFrom: '2027-01-01' })
+      .values({ version: 98, pctBps: 800, fixedCents: 99, effectiveFrom: '2027-01-01' })
       .returning();
     const [order] = await db
       .insert(orders)
       .values({
         buyerEmail: 'racer@example.com',
+        downloadToken: 'schema-test-token',
         paymentProvider: 'stripe',
         currency: 'CAD',
         subtotalCents: 1000,

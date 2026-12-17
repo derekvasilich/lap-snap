@@ -167,7 +167,9 @@ export class LapSnapStack extends Stack {
     const originals = bucket('Originals', {
       cors: [
         {
-          allowedMethods: [s3.HttpMethods.PUT],
+          // PUT: browser uploads. GET: buyers' browsers fetch bought originals (Save to Photos,
+          // and Download all, which zips them in the browser).
+          allowedMethods: [s3.HttpMethods.PUT, s3.HttpMethods.GET],
           allowedOrigins: props.webOrigins,
           allowedHeaders: ['*'],
           exposedHeaders: ['ETag'],

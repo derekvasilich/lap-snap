@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { AddToCart } from '@/components/cart-buttons';
 import { PhotoTile } from '@/components/photo-tile';
+import { readCart } from '@/lib/cart';
 import { getRiderStory, type StoryLap, type StoryPhoto } from '@/lib/data';
 import { getDb } from '@/lib/db';
 import {
@@ -114,6 +116,13 @@ export default async function RiderStoryPage({ params }: Props) {
     starters,
     leaderLaps,
   } = story;
+  const allPhotoIds = [
+    ...beforeStart,
+    ...laps.flatMap((lap) => lap.photos),
+    ...afterFinish,
+    ...fromTheRace,
+  ].map((p) => p.id);
+  const inCart = new Set(await readCart());
   const momentsByLap = new Map<number, string[]>();
   for (const m of moments) {
     if (m.lapNumber == null) continue;
@@ -148,6 +157,15 @@ export default async function RiderStoryPage({ params }: Props) {
           <Stat label="Laps" value={String(rider.lapsCompleted ?? laps.length)} />
           <Stat label="Photos" value={String(story.photoCount)} />
         </dl>
+        {allPhotoIds.length > 1 && (
+          <div className="mt-6 max-w-xs">
+            <AddToCart
+              photoIds={allPhotoIds}
+              inCart={inCart}
+              label={`Add all ${allPhotoIds.length} photos to cart`}
+            />
+          </div>
+        )}
       </header>
 
       <PhotoSection

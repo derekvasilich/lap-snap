@@ -123,6 +123,8 @@ export const orderItemKind = pgEnum('order_item_kind', [
   'photo',
   'whole_race_bundle',
   'one_per_lap_bundle',
+  /** A gallery package deal ("5 for $35"); its photos are in order_item_photos. */
+  'package',
 ]);
 
 export const ledgerEntryType = pgEnum('ledger_entry_type', [

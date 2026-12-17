@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { SearchBox } from '@/components/search-box';
 import { getCurrentUser } from '@/lib/auth/session';
+import { readCart } from '@/lib/cart';
 import './globals.css';
 
 // Every page reads live results and photos from the database.
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
+  const cartCount = (await readCart()).length;
   return (
     <html lang="en-CA">
       <body className="flex min-h-screen flex-col">
@@ -32,6 +34,17 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <div className="ml-auto w-full max-w-xs">
               <SearchBox placeholder="Plate # or name" compact />
             </div>
+            <Link
+              href="/cart"
+              className="whitespace-nowrap text-sm font-medium text-zinc-700 hover:text-ink"
+            >
+              Cart
+              {cartCount > 0 && (
+                <span className="tabular ml-1 rounded-full bg-brand px-2 py-0.5 text-xs text-white">
+                  {cartCount}
+                </span>
+              )}
+            </Link>
             {user ? (
               <div className="flex items-center gap-3 text-sm font-medium">
                 <Link href="/dashboard" className="text-zinc-700 hover:text-ink">

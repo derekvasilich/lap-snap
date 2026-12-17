@@ -7,6 +7,7 @@ import {
   formatDuration,
   formatEventDate,
   formatGap,
+  formatMegabytes,
   formatPrice,
   ordinal,
   resultLabel,
@@ -81,6 +82,8 @@ describe('dates, prices, disciplines', () => {
   });
   it('formats prices', () => {
     expect(formatPrice(1099)).toBe('$10.99');
+    expect(formatMegabytes(187_400_000)).toBe('187 MB');
+    expect(formatMegabytes(950_000)).toBe('0.9 MB');
   });
   it('labels disciplines', () => {
     expect(disciplineLabel('cx')).toBe('Cyclocross');

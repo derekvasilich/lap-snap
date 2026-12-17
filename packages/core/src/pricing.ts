@@ -172,3 +172,44 @@ export function describePrices(
       .map((p) => `${p.photoCount} for ${formatCents(p.priceCents)}`),
   ].join(' · ');
 }
+
+export interface PricedItem {
+  kind: 'package' | 'photo';
+  listPriceCents: number;
+  /** The photos this item pays for. A package can hold fewer than its size (free photos left). */
+  photoIds: string[];
+  /** For packages: the package size. */
+  packageSize?: number;
+}
+
+/**
+ * Turn a price into order items: one per package used and one per single photo, with the
+ * photos each one pays for. The items' prices always add up to `breakdown.totalCents`.
+ */
+export function allocatePhotos(
+  photoIds: readonly string[],
+  breakdown: PriceBreakdown,
+  singlePriceCents: number,
+): PricedItem[] {
+  if (photoIds.length !== breakdown.photoCount) {
+    throw new RangeError(`priced ${breakdown.photoCount} photos, got ${photoIds.length}`);
+  }
+  const items: PricedItem[] = photoIds.slice(0, breakdown.singles).map((id) => ({
+    kind: 'photo',
+    listPriceCents: singlePriceCents,
+    photoIds: [id],
+  }));
+  let next = breakdown.singles;
+  for (const pkg of breakdown.packages) {
+    for (let t = 0; t < pkg.times; t++) {
+      items.push({
+        kind: 'package',
+        listPriceCents: pkg.priceCents,
+        photoIds: photoIds.slice(next, next + pkg.photoCount),
+        packageSize: pkg.photoCount,
+      });
+      next += pkg.photoCount;
+    }
+  }
+  return items;
+}

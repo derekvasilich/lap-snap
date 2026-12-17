@@ -106,12 +106,12 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
     }
   });
 
-  it('allows browser uploads to the originals bucket only from the web app', () => {
+  it('allows browser uploads and downloads on the originals bucket only from the web app', () => {
     template.hasResourceProperties('AWS::S3::Bucket', {
       CorsConfiguration: {
         CorsRules: [
           Match.objectLike({
-            AllowedMethods: ['PUT'],
+            AllowedMethods: ['PUT', 'GET'],
             AllowedOrigins: ['https://lapsnap.example'],
           }),
         ],

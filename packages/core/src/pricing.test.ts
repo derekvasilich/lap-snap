@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { checkPackages, describePrices, priceGalleryPhotos, type GalleryPrices } from './pricing';
+import {
+  allocatePhotos,
+  checkPackages,
+  describePrices,
+  priceGalleryPhotos,
+  type GalleryPrices,
+} from './pricing';
 
 // The photographer's real prices: $9 each or 5 for $35.
 const NINE_OR_FIVE_FOR_35: GalleryPrices = {
@@ -169,5 +175,58 @@ describe('describePrices', () => {
         dollars,
       ),
     ).toBe('$9 each · 5 for $35 · 10 for $60');
+  });
+});
+
+describe('allocatePhotos', () => {
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
+
+  it('puts 7 photos into a 5-pack and 2 singles', () => {
+    const items = allocatePhotos(ids(7), priceGalleryPhotos(7, NINE_OR_FIVE_FOR_35), 900);
+    expect(items).toEqual([
+      { kind: 'photo', listPriceCents: 900, photoIds: ['p0'] },
+      { kind: 'photo', listPriceCents: 900, photoIds: ['p1'] },
+      {
+        kind: 'package',
+        listPriceCents: 3500,
+        photoIds: ['p2', 'p3', 'p4', 'p5', 'p6'],
+        packageSize: 5,
+      },
+    ]);
+  });
+
+  it('leaves the free spot empty in a package for 4 photos', () => {
+    expect(allocatePhotos(ids(4), priceGalleryPhotos(4, NINE_OR_FIVE_FOR_35), 900)).toEqual([
+      { kind: 'package', listPriceCents: 3500, photoIds: ids(4), packageSize: 5 },
+    ]);
+  });
+
+  it('refuses a price for a different number of photos', () => {
+    expect(() => allocatePhotos(ids(3), priceGalleryPhotos(4, NINE_OR_FIVE_FOR_35), 900)).toThrow(
+      RangeError,
+    );
+  });
+
+  it('pays for every photo exactly once and adds up to the price', () => {
+    const pkg = fc.record({
+      photoCount: fc.integer({ min: 2, max: 12 }),
+      priceCents: fc.integer({ min: 1, max: 10_000 }),
+    });
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 2000 }),
+        fc.array(pkg, { maxLength: 3 }),
+        fc.integer({ min: 0, max: 40 }),
+        (single, packages, n) => {
+          const breakdown = priceGalleryPhotos(n, { singlePriceCents: single, packages });
+          const items = allocatePhotos(ids(n), breakdown, single);
+          expect(items.reduce((s, i) => s + i.listPriceCents, 0)).toBe(breakdown.totalCents);
+          expect(items.flatMap((i) => i.photoIds)).toEqual(ids(n));
+          for (const item of items) {
+            expect(item.photoIds.length).toBeLessThanOrEqual(item.packageSize ?? 1);
+          }
+        },
+      ),
+    );
   });
 });

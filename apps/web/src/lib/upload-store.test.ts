@@ -40,6 +40,7 @@ describe('s3UploadStore', () => {
     expect(await store.createMultipart('k', 'image/jpeg')).toBe('u1');
     expect(await store.presignPart('k', 'u1', 2)).toBe('https://signed');
     expect(await store.presignGet('k')).toBe('https://signed');
+    expect(await store.presignGet('k', 'my "photo".jpg')).toBe('https://signed');
     await store.complete('k', 'u1', [{ partNumber: 1, etag: '"e"' }]);
     await store.abort('k', 'u1');
     expect(await store.size('k')).toBe(42);
@@ -58,6 +59,17 @@ describe('s3UploadStore', () => {
       expect.objectContaining({
         constructor: expect.objectContaining({ name: 'GetObjectCommand' }),
         input: { Bucket: 'originals', Key: 'k' },
+      }),
+      { expiresIn: GET_URL_TTL_S },
+    );
+    expect(presign).toHaveBeenCalledWith(
+      client,
+      expect.objectContaining({
+        input: {
+          Bucket: 'originals',
+          Key: 'k',
+          ResponseContentDisposition: 'attachment; filename="my__photo_.jpg"',
+        },
       }),
       { expiresIn: GET_URL_TTL_S },
     );
