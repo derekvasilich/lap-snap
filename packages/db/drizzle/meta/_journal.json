@@ -64,6 +64,13 @@
       "when": 1797537762949,
       "tag": "0008_order_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797546056532,
+      "tag": "0009_gallery_cover",
+      "breakpoints": true
     }
   ]
 }

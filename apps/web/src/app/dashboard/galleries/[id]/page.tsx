@@ -18,11 +18,13 @@ import {
   type GalleryPhotoTag,
 } from '@/lib/gallery-photos';
 import { mediaUrl } from '@/lib/media';
-import { getGalleryRaceIds, getMyGallery, listEventWaves } from '@/lib/photographer';
+import { getGalleryRaceIds, getMyGallery, getProfile, listEventWaves } from '@/lib/photographer';
+import { galleryCovers } from '@/lib/public-gallery';
 import { routes } from '@/lib/routes';
 import { GalleryForm } from '../gallery-forms';
 import { ClockPanel, type CameraClockView } from './clock-panel';
 import { PhotoGrid, type PhotoCardData } from './photo-grid';
+import { PublicLink } from './public-link';
 import { PublishForm } from './publish-form';
 import { Uploader } from './uploader';
 
@@ -43,13 +45,16 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
   const { gallery, event } = data;
   const db = getDb();
-  const [photos, counts, cameraClocks, waves, raceIds] = await Promise.all([
+  const [photos, counts, cameraClocks, waves, raceIds, covers, profile] = await Promise.all([
     listGalleryPhotos(db, user.id, id),
     photoStatusCounts(db, user.id, id),
     listCameraClocks(db, user.id, id),
     listEventWaves(db, gallery.eventId),
     getGalleryRaceIds(db, gallery.id),
+    galleryCovers(db, [gallery.id]),
+    getProfile(db, user.id),
   ]);
+  const coverPhotoId = covers.get(gallery.id)?.photoId ?? null;
   const clocks: CameraClockView[] = cameraClocks.map((c) => ({
     camera: c.camera,
     photos: c.photos,
@@ -116,7 +121,14 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
                   : 'Every photo is tagged'}
               </p>
             </div>
-            <PhotoGrid photos={cards} />
+            <PhotoGrid
+              photos={cards}
+              cover={{
+                galleryId: gallery.id,
+                photoId: coverPhotoId,
+                chosen: coverPhotoId !== null && coverPhotoId === gallery.coverPhotoId,
+              }}
+            />
           </section>
         ) : (
           <p className="text-sm text-zinc-500">No photos yet.</p>
@@ -140,6 +152,9 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
           )}
         </dl>
         <PublishForm galleryId={gallery.id} published={gallery.state === 'published'} />
+        {gallery.state === 'published' && profile && (
+          <PublicLink path={routes.gallery(profile.slug, event.slug)} />
+        )}
         <ClockPanel galleryId={gallery.id} clocks={clocks} />
         <h2 className="font-bold">Settings</h2>
         <GalleryForm

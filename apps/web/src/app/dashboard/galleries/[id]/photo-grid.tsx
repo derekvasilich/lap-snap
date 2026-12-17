@@ -10,9 +10,11 @@ import {
   type TransitionStartFunction,
 } from 'react';
 import {
+  clearCoverAction,
   confirmTagAction,
   deletePhotoAction,
   removeTagAction,
+  setCoverAction,
   tagPhotoAction,
   type TagState,
 } from './photo-actions';
@@ -138,7 +140,24 @@ function TagList({
   );
 }
 
-function PhotoCard({ photo, onOpen }: { photo: PhotoCardData; onOpen: () => void }) {
+/** The gallery's cover: shown on the photographer's page, the event page and link previews. */
+export interface CoverInfo {
+  galleryId: string;
+  /** The current cover (chosen, or picked automatically), if any. */
+  photoId: string | null;
+  /** True when the photographer picked it; false when it's the automatic choice. */
+  chosen: boolean;
+}
+
+function PhotoCard({
+  photo,
+  isCover,
+  onOpen,
+}: {
+  photo: PhotoCardData;
+  isCover: boolean;
+  onOpen: () => void;
+}) {
   const [pending, startTransition] = useTransition();
   return (
     <li
@@ -165,6 +184,11 @@ function PhotoCard({ photo, onOpen }: { photo: PhotoCardData; onOpen: () => void
           <div className="flex h-full items-center justify-center text-xs text-zinc-500">
             {STATUS_LABELS[photo.status] ?? photo.status}
           </div>
+        )}
+        {isCover && (
+          <span className="pointer-events-none absolute left-1 top-1 rounded bg-brand px-1.5 text-xs font-semibold leading-5 text-white">
+            ★ Cover
+          </span>
         )}
         <button
           type="button"
@@ -245,11 +269,13 @@ function isTyping(target: EventTarget | null): boolean {
 function Lightbox({
   photos,
   index,
+  cover,
   onIndex,
   onClose,
 }: {
   photos: PhotoCardData[];
   index: number;
+  cover: CoverInfo;
   onIndex: (index: number) => void;
   onClose: () => void;
 }) {
@@ -287,6 +313,30 @@ function Lightbox({
           </span>
           <span className="min-w-0 flex-1 truncate">{photo.filename}</span>
           <span className="tabular text-zinc-400">{photo.capturedAt}</span>
+          {cover.photoId === photo.id ? (
+            <span className="flex items-center gap-2 text-amber-300">
+              ★ Cover
+              {cover.chosen && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => startTransition(() => clearCoverAction(cover.galleryId))}
+                  className="rounded px-2 py-0.5 text-xs text-zinc-300 underline hover:text-white"
+                >
+                  Use automatic cover
+                </button>
+              )}
+            </span>
+          ) : (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => startTransition(() => setCoverAction(photo.id))}
+              className="rounded border border-white/30 px-2 py-0.5 text-xs hover:bg-white/10"
+            >
+              Set as cover
+            </button>
+          )}
           <button
             type="button"
             aria-label="Close"
@@ -334,7 +384,7 @@ function Lightbox({
   );
 }
 
-export function PhotoGrid({ photos }: { photos: PhotoCardData[] }) {
+export function PhotoGrid({ photos, cover }: { photos: PhotoCardData[]; cover: CoverInfo }) {
   const [openId, setOpenId] = useState<string | null>(null);
   // Only processed photos have an original to show.
   const viewable = photos.filter((p) => p.thumbUrl);
@@ -343,13 +393,19 @@ export function PhotoGrid({ photos }: { photos: PhotoCardData[] }) {
     <>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         {photos.map((photo) => (
-          <PhotoCard key={photo.id} photo={photo} onOpen={() => setOpenId(photo.id)} />
+          <PhotoCard
+            key={photo.id}
+            photo={photo}
+            isCover={photo.id === cover.photoId}
+            onOpen={() => setOpenId(photo.id)}
+          />
         ))}
       </ul>
       {openIndex >= 0 && (
         <Lightbox
           photos={viewable}
           index={openIndex}
+          cover={cover}
           onIndex={(i) => setOpenId(viewable[i]!.id)}
           onClose={() => setOpenId(null)}
         />

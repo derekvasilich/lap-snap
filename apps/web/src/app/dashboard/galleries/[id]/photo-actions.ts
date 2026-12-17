@@ -4,10 +4,12 @@ import { refresh } from 'next/cache';
 import { requireUser } from '@/lib/auth/session';
 import { getDb } from '@/lib/db';
 import {
+  clearGalleryCover,
   confirmTag,
   deletePhoto,
   removeTag,
   setClockOverride,
+  setGalleryCover,
   setGalleryPublished,
   tagPhotoByBib,
 } from '@/lib/gallery-photos';
@@ -106,4 +108,16 @@ export async function publishAction(_prev: PublishState, form: FormData): Promis
   if (!result.ok) return { error: result.message };
   refresh();
   return {};
+}
+
+export async function setCoverAction(photoId: string): Promise<void> {
+  const user = await requireUser();
+  await setGalleryCover(getDb(), user.id, photoId);
+  refresh();
+}
+
+export async function clearCoverAction(galleryId: string): Promise<void> {
+  const user = await requireUser();
+  await clearGalleryCover(getDb(), user.id, galleryId);
+  refresh();
 }

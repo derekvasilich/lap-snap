@@ -19,6 +19,7 @@ import {
   riderOptouts,
   type AnyDatabase,
 } from '@lapsnap/db';
+import { listEventGalleries } from './public-gallery';
 
 /** SQL condition: this photo tag is publicly visible. Requires photo_tags, photos, galleries joined. */
 const visibleTag = and(
@@ -119,18 +120,8 @@ export async function getEvent(db: AnyDatabase, slug: string) {
     .from(races)
     .where(eq(races.eventId, event.id))
     .orderBy(asc(races.sortOrder), asc(races.name));
-  const photographers = await db
-    .select({ slug: photographerProfiles.slug, displayName: photographerProfiles.displayName })
-    .from(galleries)
-    .innerJoin(photographerProfiles, eq(photographerProfiles.userId, galleries.photographerId))
-    .where(
-      and(
-        eq(galleries.eventId, event.id),
-        eq(galleries.state, 'published'),
-        eq(galleries.hubVisibility, true),
-      ),
-    )
-    .orderBy(asc(photographerProfiles.displayName));
+  // Galleries on the shared event page (Photographer Protections: hub visibility on).
+  const photographers = await listEventGalleries(db, event.id);
   return { event, races: raceList, photographers };
 }
 
@@ -407,6 +398,7 @@ export async function getPhoto(db: AnyDatabase, id: string) {
       width: photos.width,
       height: photos.height,
       capturedAt: photos.capturedAtCorrected,
+      galleryTitle: galleries.title,
       priceCents: galleries.singlePriceCents,
       packages: galleries.packages,
       currency: galleries.currency,

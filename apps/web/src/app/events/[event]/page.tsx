@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ExternalLink } from '@/components/external-link';
 import { SearchBox } from '@/components/search-box';
 import { getEvent } from '@/lib/data';
 import { getDb } from '@/lib/db';
 import { disciplineLabel, formatEventDate } from '@/lib/format';
+import { mediaUrl } from '@/lib/media';
 import { routes } from '@/lib/routes';
 
 type Props = { params: Promise<{ event: string }> };
@@ -33,9 +35,9 @@ export default async function EventPage({ params }: Props) {
           {event.sourceUrl && (
             <>
               {' · '}
-              <a href={event.sourceUrl} className="underline hover:text-ink" rel="noopener">
+              <ExternalLink href={event.sourceUrl} className="underline hover:text-ink">
                 Official results
-              </a>
+              </ExternalLink>
             </>
           )}
         </p>
@@ -43,9 +45,14 @@ export default async function EventPage({ params }: Props) {
           <p className="mt-2 text-sm text-zinc-600">
             Photos by{' '}
             {photographers.map((p, i) => (
-              <span key={p.slug}>
+              <span key={p.photographerSlug}>
                 {i > 0 && ', '}
-                <span className="font-medium text-ink">{p.displayName}</span>
+                <Link
+                  href={routes.gallery(p.photographerSlug, event.slug)}
+                  className="font-medium text-ink hover:text-brand"
+                >
+                  {p.photographerName}
+                </Link>
               </span>
             ))}
           </p>
@@ -54,6 +61,39 @@ export default async function EventPage({ params }: Props) {
           <SearchBox placeholder="Find yourself: plate # or name" event={event.slug} compact />
         </div>
       </header>
+
+      {photographers.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-xl font-bold">Galleries</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {photographers.map((g) => {
+              const cover = mediaUrl(g.cover?.thumbKey);
+              return (
+                <Link
+                  key={g.id}
+                  href={routes.gallery(g.photographerSlug, event.slug)}
+                  className="group block overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm hover:border-brand"
+                >
+                  <div className="aspect-[3/2] overflow-hidden bg-zinc-200">
+                    {cover && (
+                      <img
+                        src={cover}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover transition group-hover:scale-105"
+                      />
+                    )}
+                  </div>
+                  <div className="p-3">
+                    <div className="font-bold">📷 {g.photographerName}</div>
+                    <div className="text-sm text-zinc-500">{g.photoCount} photos</div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <section>
         <h2 className="mb-3 text-xl font-bold">Races</h2>

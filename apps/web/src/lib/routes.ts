@@ -10,6 +10,9 @@ export const routes = {
     `/events/${seg(event)}/${seg(race)}/${seg(bib)}`,
   photo: (id: string) => `/photos/${seg(id)}`,
   photographer: (slug: string) => `/p/${seg(slug)}`,
+  /** A photographer's gallery for one event: only their photos. */
+  gallery: (photographer: string, event: string, q?: string) =>
+    `/p/${seg(photographer)}/${seg(event)}${q ? `?q=${seg(q)}` : ''}`,
   search: (q: string, event?: string) =>
     `/search?q=${seg(q)}${event ? `&event=${seg(event)}` : ''}`,
 };

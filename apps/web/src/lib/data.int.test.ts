@@ -61,7 +61,11 @@ describe('events', () => {
     expect(catA.photoCount).toBeGreaterThan(0);
     expect(catA.riderCount).toBeGreaterThan(0);
     expect(event!.photographers).toEqual([
-      { slug: DEMO.photographerSlug, displayName: 'Demo Photographer' },
+      expect.objectContaining({
+        photographerSlug: DEMO.photographerSlug,
+        photographerName: 'Demo Photographer',
+        photoCount: 92,
+      }),
     ]);
     expect(await getEvent(db, 'nope')).toBeNull();
   });

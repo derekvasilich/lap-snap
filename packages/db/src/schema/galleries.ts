@@ -14,6 +14,7 @@ import {
   unique,
   uuid,
   vector,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { users, type WatermarkConfig } from './identity';
 import { events, raceMoments, raceParticipants, races } from './results';
@@ -42,6 +43,10 @@ export const galleries = pgTable(
     /** Up to 3 "5 for $35" deals; any photos in the gallery count. See core/pricing.ts. */
     packages: jsonb('packages').$type<GalleryPackage[]>().notNull().default([]),
     watermark: jsonb('watermark').$type<WatermarkConfig>(),
+    /** Chosen cover photo; when unset (or the photo is gone) the most-tagged photo is used. */
+    coverPhotoId: uuid('cover_photo_id').references((): AnyPgColumn => photos.id, {
+      onDelete: 'set null',
+    }),
     /** Photographer Protections: appear in the shared event hub / results / Race Stories. */
     hubVisibility: boolean('hub_visibility').notNull().default(true),
     /** Photographer Protections: include photos in bundles spanning several photographers. */

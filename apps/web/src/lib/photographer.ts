@@ -4,6 +4,7 @@
  */
 import { and, asc, desc, eq, like, or, sql } from 'drizzle-orm';
 import { slugify, uniqueSlug } from '@lapsnap/core';
+import { listPhotographerGalleries } from './public-gallery';
 import {
   events,
   galleries,
@@ -86,20 +87,7 @@ export async function getPublicProfile(db: AnyDatabase, slug: string) {
     .from(photographerProfiles)
     .where(eq(photographerProfiles.slug, slug));
   if (!profile) return null;
-  const published = await db
-    .select({
-      eventSlug: events.slug,
-      eventName: events.name,
-      startsOn: events.startsOn,
-      locationName: events.locationName,
-      discipline: events.discipline,
-      title: galleries.title,
-      photoCount: photoCount(),
-    })
-    .from(galleries)
-    .innerJoin(events, eq(events.id, galleries.eventId))
-    .where(and(eq(galleries.photographerId, profile.userId), eq(galleries.state, 'published')))
-    .orderBy(desc(events.startsOn));
+  const published = await listPhotographerGalleries(db, profile.userId);
   return { profile, galleries: published };
 }
 
@@ -147,42 +135,7 @@ export async function getEventForGallery(db: AnyDatabase, slug: string) {
 
 // ── "Which waves did you shoot?" ───────────────────────────────────────────────────────────
 
-/** One choice: a start wave with its categories, or a single race when results have no waves. */
-export interface WaveOption {
-  label: string;
-  /** The categories in the wave, when it has more than one. */
-  detail: string | null;
-  raceIds: string[];
-}
-
-export async function listEventWaves(db: AnyDatabase, eventId: string): Promise<WaveOption[]> {
-  const rows = await db
-    .select({ id: races.id, name: races.name, wave: races.wave })
-    .from(races)
-    .where(eq(races.eventId, eventId))
-    .orderBy(asc(races.sortOrder), asc(races.name));
-  const waves = new Map<string, { names: string[]; raceIds: string[] }>();
-  const single: WaveOption[] = [];
-  for (const r of rows) {
-    const wave = r.wave?.trim();
-    if (!wave) {
-      single.push({ label: r.name, detail: null, raceIds: [r.id] });
-      continue;
-    }
-    const entry = waves.get(wave) ?? { names: [], raceIds: [] };
-    entry.names.push(r.name);
-    entry.raceIds.push(r.id);
-    waves.set(wave, entry);
-  }
-  const byWave = [...waves.entries()]
-    .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
-    .map(([label, { names, raceIds }]) => ({
-      label,
-      detail: [...names].sort((a, b) => a.localeCompare(b)).join(', '),
-      raceIds,
-    }));
-  return [...byWave, ...single];
-}
+export { listEventWaves, type WaveOption } from './waves';
 
 /** The races a gallery is limited to; empty means the whole event. */
 export async function getGalleryRaceIds(db: AnyDatabase, galleryId: string): Promise<string[]> {

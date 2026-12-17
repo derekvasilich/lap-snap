@@ -23,6 +23,7 @@ export function PhotoTile({
   return (
     <Link
       href={routes.photo(id)}
+      data-photo-id={id}
       className="group relative block aspect-[3/2] overflow-hidden rounded-lg bg-zinc-200"
     >
       {src ? (

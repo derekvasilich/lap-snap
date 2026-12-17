@@ -494,6 +494,42 @@ export async function deletePhoto(
   return { original: photo.originalKey, derivatives };
 }
 
+// ── Cover photo ────────────────────────────────────────────────────────────────────────────
+
+/** Make one of my processed photos the gallery's cover. False if it isn't mine or isn't ready. */
+export async function setGalleryCover(
+  db: AnyDatabase,
+  userId: string,
+  photoId: string,
+): Promise<boolean> {
+  const photo = await ownedPhoto(db, userId, photoId);
+  if (!photo) return false;
+  const updated = await db
+    .update(galleries)
+    .set({ coverPhotoId: photo.id })
+    .where(
+      and(
+        eq(galleries.id, photo.galleryId),
+        sql`exists (select 1 from ${photos} p where p.id = ${photo.id} and p.status = 'ready')`,
+      ),
+    )
+    .returning({ id: galleries.id });
+  return updated.length > 0;
+}
+
+/** Go back to the automatic cover (the photo with the most riders tagged). */
+export async function clearGalleryCover(
+  db: AnyDatabase,
+  userId: string,
+  galleryId: string,
+): Promise<void> {
+  if (!isUuid(galleryId)) return;
+  await db
+    .update(galleries)
+    .set({ coverPhotoId: null })
+    .where(and(eq(galleries.id, galleryId), eq(galleries.photographerId, userId)));
+}
+
 // ── Publishing ─────────────────────────────────────────────────────────────────────────────
 
 export async function setGalleryPublished(
