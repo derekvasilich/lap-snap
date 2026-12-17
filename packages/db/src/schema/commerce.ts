@@ -96,6 +96,10 @@ export const orders = pgTable(
     sharedEmailWith: uuid('shared_email_with').array().notNull().default([]),
     /** Secret in the buyer's download link (they don't need an account). */
     downloadToken: text('download_token').notNull().unique(),
+    /** When the order confirmation email (with the download link) went out. Sent once. */
+    confirmationSentAt: timestamp('confirmation_sent_at', { withTimezone: true }),
+    /** Last "Lost your link?" email for this buyer: limits how often it can be re-sent. */
+    linksResentAt: timestamp('links_resent_at', { withTimezone: true }),
     createdAt: createdAt(),
     paidAt: timestamp('paid_at', { withTimezone: true }),
   },

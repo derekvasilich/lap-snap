@@ -18,7 +18,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:integration": "npm run test:integration --workspaces --if-present",
-    "db:up": "docker compose up -d --wait postgres s3 && tsx scripts/local-s3-setup.ts",
+    "db:up": "docker compose up -d --wait postgres s3 mailpit && tsx scripts/local-s3-setup.ts",
     "db:down": "docker compose down",
     "db:migrate": "npm run migrate -w @lapsnap/db",
     "db:generate": "npm run generate -w @lapsnap/db",

@@ -265,3 +265,23 @@ it('requires web origins', () => {
       }),
   ).toThrow(/webOrigins is required/);
 });
+
+it('sends buyer emails from the SES-verified domain, when one is given', () => {
+  const outdir = mkdtempSync(join(tmpdir(), 'lapsnap-cdk-'));
+  const stack = new LapSnapStack(new App({ outdir, context: cdkJson.context }), 'WithEmail', {
+    stage: 'dev',
+    webOrigins: ['https://lapsnap.example'],
+    emailDomain: 'lapsnap.example',
+    env: { account: '123456789012', region: 'ca-central-1' },
+  });
+  const template = Template.fromStack(stack);
+  template.hasResourceProperties('AWS::SES::EmailIdentity', { EmailIdentity: 'lapsnap.example' });
+  template.hasResourceProperties('AWS::IAM::Policy', {
+    PolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({ Action: Match.arrayWith(['ses:SendEmail']) }),
+      ]),
+    },
+  });
+  template.hasOutput('EmailDkimRecord1', Match.anyValue());
+});

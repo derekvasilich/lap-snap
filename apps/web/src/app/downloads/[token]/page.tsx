@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { fulfilCheckout, getOrderDownloads } from '@/lib/checkout';
 import { getDb } from '@/lib/db';
+import { confirmPaidOrderQuietly } from '@/lib/mail';
 import { formatMegabytes, formatPrice } from '@/lib/format';
 import { mediaUrl } from '@/lib/media';
 import { getStripe, toPaidCheckout } from '@/lib/stripe';
@@ -24,7 +25,9 @@ async function loadOrder(token: string) {
     // Paid on Stripe but the webhook hasn't landed yet: ask Stripe directly.
     const stripe = getStripe();
     const session = stripe && (await stripe.checkout.sessions.retrieve(order.providerPaymentId));
-    if (session && (await fulfilCheckout(db, toPaidCheckout(session)))) {
+    const paid = session && (await fulfilCheckout(db, toPaidCheckout(session)));
+    if (paid) {
+      await confirmPaidOrderQuietly(paid.orderId);
       order = await getOrderDownloads(db, token);
     }
   }
@@ -76,7 +79,8 @@ export default async function DownloadsPage({ params }: Props) {
         <h1 className="text-2xl font-black">Your photos are ready</h1>
         <p className="text-zinc-600">
           Paid {formatPrice(order.totalCents, order.currency)} · receipt from Stripe to{' '}
-          {order.buyerEmail}. Bookmark this page: it&apos;s your link to download them again.
+          {order.buyerEmail}. We&apos;ve emailed you this page&apos;s link so you can come back for
+          them any time.
         </p>
       </header>
 

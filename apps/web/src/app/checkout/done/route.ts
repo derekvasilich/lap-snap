@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { writeCart } from '@/lib/cart';
 import { downloadTokenForPayment, fulfilCheckout } from '@/lib/checkout';
 import { getDb } from '@/lib/db';
+import { confirmPaidOrderQuietly } from '@/lib/mail';
 import { getStripe, toPaidCheckout } from '@/lib/stripe';
 
 /**
@@ -18,7 +19,8 @@ export async function GET(request: NextRequest) {
   const token = await downloadTokenForPayment(db, sessionId);
   if (!token) return NextResponse.redirect(new URL('/cart', request.url));
   const session = await stripe.checkout.sessions.retrieve(sessionId);
-  await fulfilCheckout(db, toPaidCheckout(session));
+  const paid = await fulfilCheckout(db, toPaidCheckout(session));
+  if (paid) await confirmPaidOrderQuietly(paid.orderId);
   await writeCart([]);
   return NextResponse.redirect(new URL(`/downloads/${token}`, request.url), 303);
 }

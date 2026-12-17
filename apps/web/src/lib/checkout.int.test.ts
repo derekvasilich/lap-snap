@@ -24,6 +24,8 @@ import {
   purchasedOriginals,
   quoteCart,
 } from './checkout';
+import type { EmailMessage, Mailer } from './email/mailer';
+import { LINKS_RESEND_INTERVAL_MS, resendOrderLinks, sendOrderConfirmation } from './order-emails';
 
 let testDb: TestDatabase;
 let db: AnyDatabase;
@@ -168,5 +170,60 @@ describe('checkout', () => {
     expect(await fulfilCheckout(db, { id: 'cs_unknown', paid: true })).toBeNull();
     expect(await purchasedOriginals(db, 'x'.repeat(32))).toBeNull();
     expect(await purchasedOriginals(db, 'bad')).toBeNull();
+  });
+});
+
+describe('buyer emails', () => {
+  const urls = { appUrl: 'https://lapsnap.example' };
+  const sent: EmailMessage[] = [];
+  const mailer: Mailer = { send: async (m) => void sent.push(m) };
+
+  async function paidOrder(email: string, photoCount: number, payment: string) {
+    const quote = (await quoteCart(db, photoIds.slice(0, photoCount), 'ON'))!;
+    const order = await createOrder(db, quote, email);
+    await attachPayment(db, order.id, payment);
+    await fulfilCheckout(db, { id: payment, paid: true });
+    return order;
+  }
+
+  it('sends the confirmation once, with the download link', async () => {
+    sent.length = 0;
+    const order = await paidOrder('emails@example.com', 3, 'cs_test_email1');
+    expect(await sendOrderConfirmation(db, mailer, order.id, urls)).toBe(true);
+    expect(await sendOrderConfirmation(db, mailer, order.id, urls)).toBe(false);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ to: 'emails@example.com' });
+    expect(sent[0]!.text).toContain(`https://lapsnap.example/downloads/${order.downloadToken}`);
+    expect(sent[0]!.text).toContain('3 photos by Demo Photographer');
+  });
+
+  it('tries again later when sending fails, and never emails unpaid orders', async () => {
+    const order = await paidOrder('flaky@example.com', 1, 'cs_test_email2');
+    const broken: Mailer = { send: async () => Promise.reject(new Error('SES down')) };
+    await expect(sendOrderConfirmation(db, broken, order.id, urls)).rejects.toThrow('SES down');
+    expect(await sendOrderConfirmation(db, mailer, order.id, urls)).toBe(true);
+
+    const quote = (await quoteCart(db, photoIds.slice(0, 1), 'ON'))!;
+    const unpaid = await createOrder(db, quote, 'unpaid@example.com');
+    expect(await sendOrderConfirmation(db, mailer, unpaid.id, urls)).toBe(false);
+  });
+
+  it('re-sends every paid link for an address, at most once per interval', async () => {
+    sent.length = 0;
+    const first = await paidOrder('again@example.com', 2, 'cs_test_email3');
+    const second = await paidOrder('again@example.com', 1, 'cs_test_email4');
+    const now = new Date();
+    // Email addresses match whatever the capitalization.
+    expect(await resendOrderLinks(db, mailer, 'Again@Example.com', urls, now)).toBe('sent');
+    expect(sent).toHaveLength(1);
+    for (const token of [first.downloadToken, second.downloadToken]) {
+      expect(sent[0]!.text).toContain(`https://lapsnap.example/downloads/${token}`);
+    }
+    expect(await resendOrderLinks(db, mailer, 'again@example.com', urls, now)).toBe('too-soon');
+    const later = new Date(now.getTime() + LINKS_RESEND_INTERVAL_MS + 1000);
+    expect(await resendOrderLinks(db, mailer, 'again@example.com', urls, later)).toBe('sent');
+    expect(sent).toHaveLength(2);
+    expect(await resendOrderLinks(db, mailer, 'nobody@example.com', urls, later)).toBe('none');
+    expect(sent).toHaveLength(2);
   });
 });

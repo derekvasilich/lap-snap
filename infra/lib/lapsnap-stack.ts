@@ -26,6 +26,7 @@ import {
   aws_logs as logs,
   aws_rds as rds,
   aws_s3 as s3,
+  aws_ses as ses,
   aws_sqs as sqs,
   triggers,
   Validations,
@@ -39,6 +40,11 @@ export interface LapSnapStackProps extends StackProps {
   stage: Stage;
   /** Browser origins allowed to upload photos directly to S3 (presigned PUTs). */
   webOrigins: string[];
+  /**
+   * Domain buyer emails are sent from (e.g. lapsnap.ca). Creates the SES identity; add the DKIM
+   * records it outputs to DNS. Optional until the domain is decided.
+   */
+  emailDomain?: string;
 }
 
 export interface StageSettings {
@@ -459,6 +465,21 @@ export class LapSnapStack extends Stack {
     this.photoQueue.grantSendMessages(webRole);
     this.importQueue.grantSendMessages(webRole);
     this.solveQueue.grantSendMessages(webRole);
+
+    // ── Buyer emails (order confirmations, "lost your link") ──────────────────────────────
+    // A new SES account is in the sandbox (verified recipients only): request production
+    // access in the SES console before launch.
+    if (props.emailDomain) {
+      const identity = new ses.EmailIdentity(this, 'EmailDomain', {
+        identity: ses.Identity.domain(props.emailDomain),
+      });
+      identity.grantSendEmail(webRole);
+      identity.dkimRecords.forEach((record, i) => {
+        new CfnOutput(this, `EmailDkimRecord${i + 1}`, {
+          value: `${record.name} CNAME ${record.value}`,
+        });
+      });
+    }
 
     // ── Sign-in: Cognito managed login (OIDC code flow + PKCE from the web server) ────────
     const userPool = new cognito.UserPool(this, 'Users', {

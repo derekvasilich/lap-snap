@@ -57,6 +57,13 @@
       "when": 1797515664304,
       "tag": "0007_fee_and_tax_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797537762949,
+      "tag": "0008_order_emails",
+      "breakpoints": true
     }
   ]
 }

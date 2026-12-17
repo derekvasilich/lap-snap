@@ -71,6 +71,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <div className="mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 py-6">
             <span>© {new Date().getFullYear()} LapSnap</span>
             <span>Photos belong to their photographers.</span>
+            <Link href="/downloads" className="hover:text-ink">
+              Lost your download link?
+            </Link>
           </div>
         </footer>
       </body>

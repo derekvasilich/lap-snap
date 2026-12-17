@@ -1,6 +1,7 @@
 import type Stripe from 'stripe';
 import { fulfilCheckout } from '@/lib/checkout';
 import { getDb } from '@/lib/db';
+import { confirmPaidOrder } from '@/lib/mail';
 import { getStripe, toPaidCheckout } from '@/lib/stripe';
 
 const FULFIL_ON = new Set<string>([
@@ -24,7 +25,12 @@ export async function POST(request: Request) {
     return new Response('Bad signature', { status: 400 });
   }
   if (FULFIL_ON.has(event.type)) {
-    await fulfilCheckout(getDb(), toPaidCheckout(event.data.object as Stripe.Checkout.Session));
+    const paid = await fulfilCheckout(
+      getDb(),
+      toPaidCheckout(event.data.object as Stripe.Checkout.Session),
+    );
+    // If the email fails, this throws: Stripe retries the webhook and it's sent then.
+    if (paid) await confirmPaidOrder(paid.orderId);
   }
   return Response.json({ received: true });
 }
