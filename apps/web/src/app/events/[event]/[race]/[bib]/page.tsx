@@ -18,6 +18,7 @@ import {
 } from '@/lib/format';
 import { mediaUrl } from '@/lib/media';
 import { routes } from '@/lib/routes';
+import { teamSlug } from '@/lib/teams';
 
 type Props = { params: Promise<{ event: string; race: string; bib: string }> };
 
@@ -167,7 +168,18 @@ export default async function RiderStoryPage({ params }: Props) {
               #{rider.bib}
             </span>
           </div>
-          {rider.team && <p className="mt-1 text-zinc-300">{rider.team}</p>}
+          {teamSlug(rider.team) ? (
+            <p className="mt-1">
+              <Link
+                href={routes.team(event.slug, teamSlug(rider.team))}
+                className="text-zinc-300 hover:text-white"
+              >
+                {rider.team}
+              </Link>
+            </p>
+          ) : (
+            rider.team && <p className="mt-1 text-zinc-300">{rider.team}</p>
+          )}
           <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Stat
               label="Result"

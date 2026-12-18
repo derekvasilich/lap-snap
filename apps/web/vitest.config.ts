@@ -14,6 +14,7 @@ export default defineConfig({
         'src/lib/auth/session-token.ts',
         'src/lib/schemas.ts',
         'src/lib/tag-hints.ts',
+        'src/lib/teams.ts',
         'src/lib/upload-client.ts',
         'src/lib/upload-store.ts',
       ],

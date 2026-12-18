@@ -12,6 +12,7 @@ import { startTestDatabase, type TestDatabase } from '@lapsnap/db/testing';
 import { DEMO, seedDemo } from '../test/seed';
 import {
   getEvent,
+  getEventTeam,
   getPhoto,
   getRaceResults,
   getRiderStory,
@@ -83,6 +84,45 @@ describe('race results', () => {
       expect(riders.slice(firstNonFinisher).every((r) => r.finalPlace === null)).toBe(true);
     }
     expect(await getRaceResults(db, DEMO.zone4EventSlug, 'nope')).toBeNull();
+  });
+});
+
+describe('team results', () => {
+  it("gathers a team's riders from every race, whatever the spelling", async () => {
+    const event = await getEvent(db, DEMO.zone4EventSlug);
+    const [catA, other] = [
+      event!.races.find((r) => r.slug === catASlug)!,
+      event!.races.find((r) => r.slug !== catASlug && r.riderCount > 0)!,
+    ];
+    const raceId = async (slug: string) =>
+      (await db.select({ id: races.id }).from(races).where(eq(races.slug, slug)))[0]!.id;
+    const [otherRider] = await db
+      .select({ id: raceParticipants.id })
+      .from(raceParticipants)
+      .where(eq(raceParticipants.raceId, await raceId(other.slug)))
+      .limit(1);
+    await db
+      .update(raceParticipants)
+      .set({ team: "Bateman's Bike Co" })
+      .where(
+        and(eq(raceParticipants.raceId, await raceId(catA.slug)), eq(raceParticipants.bib, '33')),
+      );
+    await db
+      .update(raceParticipants)
+      .set({ team: 'BATEMANS BIKE CO' })
+      .where(eq(raceParticipants.id, otherRider!.id));
+
+    const team = await getEventTeam(db, DEMO.zone4EventSlug, 'batemans-bike-co');
+    expect(team!.team.riders).toBe(2);
+    expect(team!.races.map((r) => r.slug).sort()).toEqual([catA.slug, other.slug].sort());
+    const a = team!.races.find((r) => r.slug === catA.slug)!;
+    expect(a.leaderLaps).toBe(6);
+    expect(a.riders).toEqual([
+      expect.objectContaining({ bib: '33', finalPlace: 1, photoCount: 6 }),
+    ]);
+
+    expect(await getEventTeam(db, DEMO.zone4EventSlug, 'nobody')).toBeNull();
+    expect(await getEventTeam(db, 'no-such-event', 'batemans-bike-co')).toBeNull();
   });
 });
 

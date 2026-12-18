@@ -8,6 +8,8 @@ export const routes = {
   race: (event: string, race: string) => `/events/${seg(event)}/${seg(race)}`,
   rider: (event: string, race: string, bib: string) =>
     `/events/${seg(event)}/${seg(race)}/${seg(bib)}`,
+  /** One team's riders across every race of an event. */
+  team: (event: string, team: string) => `/events/${seg(event)}/teams/${seg(team)}`,
   photo: (id: string) => `/photos/${seg(id)}`,
   photographer: (slug: string) => `/p/${seg(slug)}`,
   /** A photographer's gallery for one event: only their photos. */

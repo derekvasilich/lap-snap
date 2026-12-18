@@ -20,6 +20,7 @@ import {
   type AnyDatabase,
 } from '@lapsnap/db';
 import { listEventGalleries } from './public-gallery';
+import { teamOptions, teamSlug } from './teams';
 
 /** SQL condition: this photo tag is publicly visible. Requires photo_tags, photos, galleries joined. */
 const visibleTag = and(
@@ -156,6 +157,87 @@ export async function getRaceResults(db: AnyDatabase, eventSlug: string, raceSlu
     );
   const leaderLaps = riders.find((r) => r.finalPlace === 1)?.lapsCompleted ?? null;
   return { ...race, riders, leaderLaps };
+}
+
+// ── Team results ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * One team's riders across every race (wave) of an event, race by race in event order.
+ * Spellings of the team name count as one team when their {@link teamSlug} matches.
+ */
+export async function getEventTeam(db: AnyDatabase, eventSlug: string, slug: string) {
+  const [event] = await db.select().from(events).where(eq(events.slug, eventSlug));
+  if (!event) return null;
+  // Team names are matched in code (accents, punctuation), so find the riders first, cheaply.
+  const named = await db
+    .select({ id: raceParticipants.id, team: raceParticipants.team })
+    .from(raceParticipants)
+    .innerJoin(races, eq(races.id, raceParticipants.raceId))
+    .where(and(eq(races.eventId, event.id), isNotNull(raceParticipants.team)));
+  const members = named.filter((r) => teamSlug(r.team) === slug);
+  if (!members.length) return null;
+  const riders = await db
+    .select({
+      raceSlug: races.slug,
+      raceName: races.name,
+      raceWave: races.wave,
+      raceStatus: races.status,
+      expectedLaps: races.expectedLaps,
+      bib: raceParticipants.bib,
+      fullName: raceParticipants.fullName,
+      team: raceParticipants.team,
+      status: raceParticipants.status,
+      finalPlace: raceParticipants.finalPlace,
+      totalTimeMs: raceParticipants.totalTimeMs,
+      lapsCompleted: raceParticipants.lapsCompleted,
+      gapToWinnerMs: raceParticipants.gapToWinnerMs,
+      photoCount: visiblePhotoCount(sql`rp.id = "race_participants"."id"`),
+      leaderLaps: sql<number | null>`(select l.laps_completed from ${raceParticipants} l
+        where l.race_id = "race_participants"."race_id" and l.final_place = 1 limit 1)`,
+    })
+    .from(raceParticipants)
+    .innerJoin(races, eq(races.id, raceParticipants.raceId))
+    .where(
+      inArray(
+        raceParticipants.id,
+        members.map((m) => m.id),
+      ),
+    )
+    .orderBy(
+      asc(races.sortOrder),
+      asc(races.name),
+      sql`${raceParticipants.finalPlace} asc nulls last`,
+      STATUS_ORDER,
+      desc(raceParticipants.lapsCompleted),
+      asc(raceParticipants.bib),
+    );
+  const raceList: {
+    slug: string;
+    name: string;
+    wave: string | null;
+    status: string;
+    expectedLaps: number | null;
+    leaderLaps: number | null;
+    riders: typeof riders;
+  }[] = [];
+  for (const r of riders) {
+    let race = raceList.at(-1);
+    if (race?.slug !== r.raceSlug) {
+      race = {
+        slug: r.raceSlug,
+        name: r.raceName,
+        wave: r.raceWave,
+        status: r.raceStatus,
+        expectedLaps: r.expectedLaps,
+        leaderLaps: r.leaderLaps,
+        riders: [],
+      };
+      raceList.push(race);
+    }
+    race.riders.push(r);
+  }
+  const team = teamOptions(riders)[0]!;
+  return { event, team, races: raceList };
 }
 
 async function findRace(db: AnyDatabase, eventSlug: string, raceSlug: string) {
