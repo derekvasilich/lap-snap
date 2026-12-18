@@ -32,6 +32,8 @@ _LOOKALIKES = str.maketrans(
         "T": "7",
     }
 )
+# Look-alikes that read as more than one digit: a "T" on a plate is a serifed 1 as often as a 7.
+_AMBIGUOUS = {"T": "71"}
 _NUMBER = re.compile(r"^\d{1,4}$")
 
 # Confidence multiplier for a read that needed one edit to match the roster.
@@ -62,6 +64,21 @@ def normalize(text: str) -> str | None:
     return stripped or None
 
 
+def readings(text: str) -> list[str]:
+    """Every plate number an OCR string could be: one, unless it has an ambiguous look-alike
+    ("44T" → 447 or 441). The first is ``normalize``'s."""
+    first = normalize(text)
+    if first is None:
+        return []
+    out = [first]
+    for letter, digits in _AMBIGUOUS.items():
+        for digit in digits[1:]:
+            alt = normalize(text.replace(letter, digit))
+            if alt is not None and alt not in out:
+                out.append(alt)
+    return out
+
+
 def _one_edit(a: str, b: str) -> bool:
     """True if a and b differ by exactly one substitution, insertion or deletion."""
     if a == b or abs(len(a) - len(b)) > 1:
@@ -75,19 +92,25 @@ def _one_edit(a: str, b: str) -> bool:
 def match_bib(
     text: str, score: float, roster: frozenset[str], elsewhere: frozenset[str] = frozenset()
 ) -> BibMatch | None:
-    """Match one OCR read against the roster's plate numbers.
+    """Match one OCR read against the roster's plate numbers. A read that could be two
+    plates in the roster (an ambiguous look-alike) matches neither.
 
     ``elsewhere``: plates at the event that the roster leaves out (races outside the gallery's
     waves). A read of one of those is that rider, not shot here, so it never near-matches a
     similar plate in the roster.
     """
-    bib = normalize(text)
-    if bib is None:
+    options = readings(text)
+    if not options:
         return None
-    if bib in roster:
-        return BibMatch(bib, score, exact=True)
-    if bib in elsewhere:
+    exact = [b for b in options if b in roster]
+    others = [b for b in options if b in elsewhere]
+    if len(exact) + len(others) > 1:  # "44T" with both 441 and 447 racing: name nobody
         return None
+    if exact:
+        return BibMatch(exact[0], score, exact=True)
+    if others:
+        return None
+    bib = options[0]
     near = [r for r in roster if _one_edit(bib, r)]
     if len(near) == 1 and len(bib) >= 2:
         return BibMatch(near[0], score * NEAR_MATCH_FACTOR, exact=False)

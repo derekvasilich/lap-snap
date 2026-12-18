@@ -467,3 +467,51 @@ def test_kit_matching_suggests_riders_seen_elsewhere_in_the_gallery(
     )
     assert solve_gallery(db, g).kit_tags == 0
     assert (photo[0], y["id"], "confirmed", True) in kit_tags()
+
+
+def test_untimed_photos_publish_confident_exact_reads(
+    db: PsycopgDatabase, scenario: dict[str, object]
+) -> None:
+    """Photos with no capture time (e.g. saved from social media) have nothing to check a read
+    against, so a confident exact plate read goes public on its own; a weak one still waits."""
+    photos: list[dict[str, object]] = scenario["photos"]  # type: ignore[assignment]
+    [user] = db.fetch(
+        """insert into users (cognito_sub, email) values ('tag-untimed', 'untimed@example.com')
+           returning id::text as id"""
+    )
+    [gallery] = db.fetch(
+        """insert into galleries (photographer_id, event_id, single_price_cents)
+           select CAST(:u AS uuid), event_id, 1500 from galleries where id = CAST(:g AS uuid)
+           returning id::text as id""",
+        {"u": user["id"], "g": scenario["gallery"]},
+    )
+    sure, unsure = photos[0], photos[-1]
+    reads: dict[str, list[TextRead]] = {}
+    ids: dict[str, str] = {}
+    for name, rider, conf in (("sure", sure, 0.97), ("unsure", unsure, 0.6)):
+        key = f"originals/{gallery['id']}/{name}.jpg"
+        reads[key] = [TextRead(str(rider["bib"]), conf, (0.4, 0.4, 0.06, 0.05))]
+        [row] = db.fetch(
+            """insert into photos (gallery_id, original_key, sha256, status)
+               values (CAST(:g AS uuid), :k, md5(:k) || md5(:k), 'ready')
+               returning id::text as id""",
+            {"g": gallery["id"], "k": key},
+        )
+        ids[name] = row["id"]
+    reader = FakeReader(reads)
+
+    def state(name: str) -> object:
+        return db.fetch(
+            "select state::text as s from photo_tags where photo_id = CAST(:p AS uuid)",
+            {"p": ids[name]},
+        )[0]["s"]
+
+    unread = """select count(*) as n from photos
+                where gallery_id = CAST(:g AS uuid) and plates_read_at is null"""
+    assert db.fetch(unread, {"g": gallery["id"]})[0]["n"] == 2
+    for photo_id in ids.values():
+        tag_photo(db, FakeStore(), reader, photo_id)
+    assert db.fetch(unread, {"g": gallery["id"]})[0]["n"] == 0  # the page's progress line
+    assert (state("sure"), state("unsure")) == ("auto", "possible")
+    solve_gallery(db, gallery["id"])  # the solve keeps them that way
+    assert (state("sure"), state("unsure")) == ("auto", "possible")

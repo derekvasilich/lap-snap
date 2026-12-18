@@ -12,7 +12,8 @@ roster constraint keeps the best match.
 Every rider kit matching finds gets a third look (``read_chests``): their upper body, at full
 resolution and enlarged. That finds plates the whole frame missed (8 more riders on the
 Christie Cross benchmark) and reads jersey text ("MIDWEEK", "GCC Guelph Cycling Club") for the
-reviewer.
+reviewer. Each shoulder/sleeve also gets its own crop: plates pinned there sit at the edge of
+the rider's box, which the chest crop trims (3 more riders on the benchmark).
 """
 
 from __future__ import annotations
@@ -46,6 +47,10 @@ CHEST_TOP = 0.08
 CHEST_BOTTOM = 0.55
 CHEST_LONG_EDGE = 6000
 CHEST_MAX_EDGE = 1000
+# Plates pinned on a shoulder or sleeve sit at the edge of the rider's box, outside the chest
+# crop: each side also gets a narrow crop (this fraction of the box's width), which is small
+# enough to be enlarged the full amount (a wider chest crop loses other plates to less zoom).
+SLEEVE_WIDTH = 0.3
 
 
 def prepare(image: bytes, long_edge: int = OCR_LONG_EDGE) -> Pixels:
@@ -73,6 +78,17 @@ def chest_region(box: Box, width: int, height: int) -> tuple[int, int, int, int]
     left, right = int((x + CHEST_SIDE * w) * width), int((x + (1 - CHEST_SIDE) * w) * width)
     top, bottom = int((y + CHEST_TOP * h) * height), int((y + CHEST_BOTTOM * h) * height)
     return max(0, left), max(0, top), min(width, right), min(height, bottom)
+
+
+def sleeve_regions(box: Box, width: int, height: int) -> list[tuple[int, int, int, int]]:
+    """Pixel crops of a rider's left and right shoulder/sleeve, at chest height."""
+    x, y, w, h = box
+    top, bottom = int((y + CHEST_TOP * h) * height), int((y + CHEST_BOTTOM * h) * height)
+    edges = [(x, x + SLEEVE_WIDTH * w), (x + (1 - SLEEVE_WIDTH) * w, x + w)]
+    return [
+        (max(0, int(a * width)), max(0, top), min(width, int(b * width)), min(height, bottom))
+        for a, b in edges
+    ]
 
 
 def _to_read(
@@ -143,5 +159,12 @@ class RapidOcrReader:
         pixels = prepare(image, CHEST_LONG_EDGE)
         h, w = pixels.shape[:2]
         return [
-            self._read_crop(pixels, chest_region(box, w, h), 3, CHEST_MAX_EDGE) for box in riders
+            self._read_crop(pixels, chest_region(box, w, h), 3, CHEST_MAX_EDGE)
+            + [
+                read
+                for region in sleeve_regions(box, w, h)
+                for read in self._read_crop(pixels, region, 3, CHEST_MAX_EDGE)
+                if read.text.isdigit()  # only numbers: the chest crop has the jersey text
+            ]
+            for box in riders
         ]

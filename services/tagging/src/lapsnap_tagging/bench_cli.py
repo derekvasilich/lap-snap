@@ -53,7 +53,7 @@ BENCHMARKS = SERVICE / "benchmarks"
 CACHE = SERVICE / ".cache" / "reads"
 FIGURES = SERVICE / ".cache" / "figures"
 MODELS = SERVICE / ".cache" / "models"
-FIGURE_MODELS = "yolox_s-youtu_reid-v4"
+FIGURE_MODELS = "yolox_s-youtu_reid-v5"
 
 
 def reader_version() -> str:
@@ -213,6 +213,7 @@ def load_chests(
         ocr.CHEST_BOTTOM,
         ocr.CHEST_LONG_EDGE,
         ocr.CHEST_MAX_EDGE,
+        ocr.SLEEVE_WIDTH,
         CHEST_MIN_SCORE,
     )
     chest_version = (

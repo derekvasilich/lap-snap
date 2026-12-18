@@ -25,6 +25,7 @@ import {
   listGalleryPhotos,
   ownedOriginalKey,
   photoStatusCounts,
+  taggingProgress,
   removeTag,
   setGalleryPublished,
   tagPhotoByBib,
@@ -200,6 +201,25 @@ describe('gallery listing', () => {
     expect(await listGalleryPhotos(db, owner, 'bad')).toEqual([]);
     expect(await photoStatusCounts(db, owner, galleryId)).toEqual({ ready: seq });
     expect(await photoStatusCounts(db, owner, 'bad')).toEqual({});
+  });
+
+  it('counts photos read by the tagger and photos with no capture time', async () => {
+    const list = await listGalleryPhotos(db, owner, galleryId);
+    const untimed = list.filter((p) => !p.capturedAtCorrected).length;
+    expect(untimed).toBeGreaterThan(0);
+    await db.update(photos).set({ platesReadAt: new Date() }).where(eq(photos.id, list[0]!.id));
+    try {
+      expect(await taggingProgress(db, owner, galleryId)).toEqual({
+        photos: seq,
+        read: 1,
+        untimed,
+      });
+      const none = { photos: 0, read: 0, untimed: 0 };
+      expect(await taggingProgress(db, stranger, galleryId)).toEqual(none);
+      expect(await taggingProgress(db, owner, 'bad')).toEqual(none);
+    } finally {
+      await db.update(photos).set({ platesReadAt: null }).where(eq(photos.id, list[0]!.id));
+    }
   });
 });
 

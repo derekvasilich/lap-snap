@@ -39,7 +39,7 @@ describe('coalescingSolver', () => {
     const log = vi.fn();
     const solver = coalescingSolver(() => Promise.reject(new Error('uv missing')), log);
     await solver.request('a');
-    expect(log).toHaveBeenCalledWith('local gallery solve failed for a: Error: uv missing');
+    expect(log).toHaveBeenCalledWith('local tagging failed for a: Error: uv missing');
   });
 });
 
@@ -54,8 +54,8 @@ describe('localTaggingQueue', () => {
     expect(taggingDir(path.join(root, 'services'))).toBeNull();
   });
 
-  it('can be switched off, and never reads plates', async () => {
-    const queue = localTaggingQueue({ LOCAL_SOLVE: 'off' });
+  it('can be switched off', async () => {
+    const queue = localTaggingQueue({ LOCAL_TAGGING: 'off' });
     await expect(queue.requestSolve('g')).resolves.toBeUndefined();
     await expect(queue.photoProcessed('p')).resolves.toBeUndefined();
   });

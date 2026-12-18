@@ -4,6 +4,7 @@
  */
 import { SendMessageBatchCommand, type SQSClient } from '@aws-sdk/client-sqs';
 import { processPhoto, type ProcessDeps } from './process-photo';
+import type { TaggingQueue } from './tagging-queue';
 
 export interface PhotoQueue {
   enqueue(photoIds: string[]): Promise<void>;
@@ -31,11 +32,18 @@ export function sqsPhotoQueue(client: Pick<SQSClient, 'send'>, queueUrl: string)
   };
 }
 
-/** Local development: process immediately, one at a time. */
-export function inlinePhotoQueue(deps: ProcessDeps): PhotoQueue {
+/** Local development: process immediately, one at a time, then hand each processed photo to
+ *  tagging (as the process-photo Lambda does). */
+export function inlinePhotoQueue(
+  deps: ProcessDeps,
+  tagging?: Pick<TaggingQueue, 'photoProcessed'>,
+): PhotoQueue {
   return {
     async enqueue(photoIds) {
-      for (const photoId of photoIds) await processPhoto(deps, photoId);
+      for (const photoId of photoIds) {
+        const result = await processPhoto(deps, photoId);
+        if (result.status === 'processed') await tagging?.photoProcessed(photoId);
+      }
     },
   };
 }

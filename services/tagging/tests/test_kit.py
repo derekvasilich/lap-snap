@@ -43,6 +43,21 @@ def test_rider_boxes_join_people_with_the_bike_under_them() -> None:
     ]
 
 
+def test_rider_boxes_keep_a_rider_whose_bike_is_hidden_behind_anothers() -> None:
+    # Christie Cross: 441 rides behind 229; the detector merges both bikes into one box, which
+    # goes to 229. 441 is still a rider; the spectator by the tape (short, at the edge) isn't.
+    detections = [
+        det(PERSON, (0.010, 0.014, 0.786, 0.806), 0.76),  # 229
+        det(PERSON, (0.507, 0.158, 0.410, 0.443), 0.59),  # 441, no bike of their own
+        det(PERSON, (0.918, 0.353, 0.082, 0.168), 0.36),  # spectator
+        det(BICYCLE, (0.008, 0.370, 0.961, 0.617), 0.89),  # both bikes
+    ]
+    assert rider_boxes(detections) == [
+        pytest.approx((0.008, 0.014, 0.961, 0.973)),
+        (0.507, 0.158, 0.410, 0.443),
+    ]
+
+
 def test_kit_space_centres_and_normalizes() -> None:
     raw = np.array([[2.0, 0.0], [0.0, 2.0]])
     mean = feature_mean(raw)

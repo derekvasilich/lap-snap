@@ -830,6 +830,42 @@ export async function setGalleryPublished(
 }
 
 /** Status counts for the gallery sidebar. */
+export interface TaggingProgress {
+  /** Processed photos (ready or hidden). */
+  photos: number;
+  /** Of those, how many the tagger has read so far. */
+  read: number;
+  /** Of those, how many have no capture time (can't be placed on a lap). */
+  untimed: number;
+}
+
+/** How far plate reading has got, and how many photos it can't check against timing. */
+export async function taggingProgress(
+  db: AnyDatabase,
+  userId: string,
+  galleryId: string,
+): Promise<TaggingProgress> {
+  if (!isUuid(galleryId)) return { photos: 0, read: 0, untimed: 0 };
+  const [row] = await db
+    .select({
+      photos: sql<number>`count(*)`.mapWith(Number),
+      read: sql<number>`count(${photos.platesReadAt})`.mapWith(Number),
+      untimed: sql<number>`count(*) filter (where ${photos.capturedAtCorrected} is null)`.mapWith(
+        Number,
+      ),
+    })
+    .from(photos)
+    .innerJoin(galleries, eq(galleries.id, photos.galleryId))
+    .where(
+      and(
+        eq(photos.galleryId, galleryId),
+        eq(galleries.photographerId, userId),
+        sql`${photos.status} in ('ready', 'hidden')`,
+      ),
+    );
+  return row!;
+}
+
 export async function photoStatusCounts(db: AnyDatabase, userId: string, galleryId: string) {
   if (!isUuid(galleryId)) return {};
   const rows = await db

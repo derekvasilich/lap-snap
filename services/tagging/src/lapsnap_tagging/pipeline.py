@@ -8,7 +8,9 @@ them as detected riders + OCR tags.
 reads across bursts, and re-place every tag in the race (lap, position, gap, group).
 
 A plate read becomes a public ('auto') tag only when it is an exact roster match, confident, and
-agrees with the solved timing; everything else is 'possible' and waits for the photographer.
+agrees with the solved timing (or the photo has no capture time to check it against, e.g. a
+download from social media: then the photographer is told, and spot-checks them); everything
+else is 'possible' and waits for the photographer.
 Manual, racer-confirmed and rejected tags are never overwritten. Both steps are idempotent.
 """
 
@@ -214,10 +216,14 @@ class EventTiming:
         return out
 
 
-def tag_state(confidence: float, timing_agrees: bool) -> str:
-    """Public only when confident and confirmed by timing. Near-miss roster matches are scaled
-    below the threshold (NEAR_MATCH_FACTOR), so only exact plate reads can qualify."""
-    return "auto" if timing_agrees and confidence >= AUTO_MIN_CONFIDENCE else "possible"
+def tag_state(confidence: float, timing_agrees: bool, untimed: bool = False) -> str:
+    """Public only when confident and confirmed by timing, or confident on a photo with no
+    capture time (nothing to check it against: on Christie Cross, 57 of 57 such reads were
+    right). Near-miss roster matches are scaled below the threshold (NEAR_MATCH_FACTOR), so
+    only exact plate reads can qualify."""
+    return (
+        "auto" if (timing_agrees or untimed) and confidence >= AUTO_MIN_CONFIDENCE else "possible"
+    )
 
 
 _UPSERT_TAGS_SQL = """
@@ -340,6 +346,9 @@ def tag_photo(
         {"id": photo_id},
     )
     db.execute("delete from detected_riders where photo_id = CAST(:id AS uuid)", {"id": photo_id})
+    db.execute(
+        "update photos set plates_read_at = now() where id = CAST(:id AS uuid)", {"id": photo_id}
+    )
 
     # One detected rider per figure, holding the number-like reads on them; plate reads on
     # nobody we found get a detected rider of their own (the read's box).
@@ -405,7 +414,7 @@ def tag_photo(
                 pid,
                 "ocr",
                 conf,
-                tag_state(conf, timing_agrees=False),
+                tag_state(conf, timing_agrees=False, untimed=photo["captured_raw"] is None),
                 rider["race_id"],
                 timing.context(pid, at_ms),
                 detected_rider_id=detected_rider_id,
@@ -547,7 +556,11 @@ def solve_gallery(
             t["participant_id"],
             t["source"],
             t["confidence"],
-            tag_state(t["confidence"], key in agrees),
+            tag_state(
+                t["confidence"],
+                key in agrees,
+                untimed=t["source"] == "ocr" and bases.get(t["photo_id"]) is None,
+            ),
             rider["race_id"],
             timing.context(t["participant_id"], corrected[t["photo_id"]]),
         )

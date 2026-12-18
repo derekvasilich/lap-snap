@@ -16,6 +16,7 @@ import {
   listGalleryPhotos,
   missingRiders,
   photoStatusCounts,
+  taggingProgress,
   type GalleryPhotoTag,
 } from '@/lib/gallery-photos';
 import { mediaUrl } from '@/lib/media';
@@ -29,6 +30,7 @@ import { ClockPanel, type CameraClockView } from './clock-panel';
 import { PhotoGrid, type PhotoCardData } from './photo-grid';
 import { PublicLink } from './public-link';
 import { PublishForm } from './publish-form';
+import { ReadingProgress } from './reading-progress';
 import { Uploader } from './uploader';
 
 function tagDetail(tag: GalleryPhotoTag): string | null {
@@ -37,6 +39,47 @@ function tagDetail(tag: GalleryPhotoTag): string | null {
   if (tag.positionAtCapture) parts.push(ordinal(tag.positionAtCapture));
   if (tag.gapToLeaderMs) parts.push(formatGap(tag.gapToLeaderMs));
   return parts.join(' · ');
+}
+
+/** Photos without a capture time can't be placed on laps or checked against timing. Tells the
+ *  photographer what that costs and how to avoid it next time. */
+function NoCaptureTimes({ untimed, of }: { untimed: number; of: number }) {
+  const all = untimed === of;
+  return (
+    <section
+      role="note"
+      aria-label="Photos without capture times"
+      className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+    >
+      <h2 className="font-bold">
+        {all
+          ? 'None of these photos have a capture time'
+          : `${untimed} of ${of} photos have no capture time`}
+      </h2>
+      <p className="mt-1">
+        A capture time is the moment your camera took the photo, saved inside the file. LapSnap uses
+        it to put each photo on the right lap, show the rider’s position and gap, and check every
+        plate read against the timing.
+      </p>
+      <p className="mt-2">
+        Without it, {all ? 'these photos' : 'those photos'} aren’t on a lap, and confident plate
+        reads were published on the plate alone. Give them a quick look under{' '}
+        <span className="font-semibold">Not checked</span>.
+      </p>
+      <p className="mt-2 font-semibold">For a better result next time</p>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5">
+        <li>Upload the original JPEGs straight from your camera or card.</li>
+        <li>
+          Copies saved from Facebook, Instagram or messaging apps, and screenshots, have it
+          stripped.
+        </li>
+        <li>
+          Exporting from Lightroom or similar? Keep the metadata (in Lightroom: Metadata → All
+          Metadata).
+        </li>
+      </ul>
+    </section>
+  );
 }
 
 export const metadata: Metadata = { title: 'Gallery' };
@@ -48,7 +91,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
   const { gallery, event } = data;
   const db = getDb();
-  const [photos, counts, cameraClocks, waves, raceIds, covers, profile, roster, missing] =
+  const [photos, counts, cameraClocks, waves, raceIds, covers, profile, roster, missing, progress] =
     await Promise.all([
       listGalleryPhotos(db, user.id, id),
       photoStatusCounts(db, user.id, id),
@@ -59,6 +102,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
       getProfile(db, user.id),
       galleryRoster(db, gallery.id, gallery.eventId),
       missingRiders(db, user.id, gallery.id),
+      taggingProgress(db, user.id, gallery.id),
     ]);
   const coverPhotoId = covers.get(gallery.id)?.photoId ?? null;
   const clocks: CameraClockView[] = cameraClocks.map((c) => ({
@@ -119,6 +163,11 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
         </div>
 
         <Uploader galleryId={gallery.id} />
+
+        {progress.read < progress.photos && (
+          <ReadingProgress read={progress.read} of={progress.photos} />
+        )}
+        {progress.untimed > 0 && <NoCaptureTimes untimed={progress.untimed} of={progress.photos} />}
 
         {cards.length > 0 ? (
           <section aria-label="Photos" className="space-y-3">

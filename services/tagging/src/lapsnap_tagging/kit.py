@@ -48,6 +48,11 @@ MAX_UNTAGGED_TEAMMATES = 3
 MAX_CONFIDENCE = 0.85
 # Riders smaller than this (box height, fraction of the photo) are background.
 MIN_RIDER_HEIGHT = 0.12
+# A rider whose bike is hidden behind another's (the detector merges the two bikes into one box,
+# which goes to the front rider): a person over a bike box (this much of them overlapping it),
+# at least this tall relative to the tallest rider found (leaves out spectators by the tape).
+HIDDEN_BIKE_OVERLAP = 0.3
+HIDDEN_BIKE_MIN_HEIGHT = 0.5
 
 
 @dataclass(frozen=True)
@@ -81,7 +86,8 @@ def contains_point(box: Box, x: float, y: float) -> bool:
 
 def rider_boxes(detections: Sequence[Detection], plates: Sequence[Box] = ()) -> list[Box]:
     """Riders in a photo: each bicycle joined with the person over it, plus any other person
-    holding a plate read. Tiny (background) riders are left out."""
+    holding a plate read or riding a bike hidden behind another's. Tiny (background) riders
+    are left out."""
     people = sorted((d for d in detections if d.label == PERSON), key=lambda d: -d.score)
     bikes = sorted((d for d in detections if d.label == BICYCLE), key=lambda d: -d.score)
     used: set[int] = set()
@@ -99,10 +105,19 @@ def rider_boxes(detections: Sequence[Detection], plates: Sequence[Box] = ()) -> 
         if best is not None:
             used.add(best)
             riders.append(_union(people[best].box, bike.box))
+    tallest = max((people[i].box[3] for i in used), default=0.0)
     for i, person in enumerate(people):
         if i in used:
             continue
-        if any(contains_point(person.box, p[0] + p[2] / 2, p[1] + p[3] / 2) for p in plates):
+        holds_plate = any(
+            contains_point(person.box, p[0] + p[2] / 2, p[1] + p[3] / 2) for p in plates
+        )
+        on_hidden_bike = person.box[3] >= HIDDEN_BIKE_MIN_HEIGHT * tallest and any(
+            _intersection(person.box, bike.box) >= HIDDEN_BIKE_OVERLAP * _area(person.box)
+            and person.box[1] + person.box[3] / 2 < bike.box[1] + bike.box[3] / 2
+            for bike in bikes
+        )
+        if holds_plate or on_hidden_bike:
             used.add(i)
             riders.append(person.box)
     return [r for r in riders if r[3] >= MIN_RIDER_HEIGHT]

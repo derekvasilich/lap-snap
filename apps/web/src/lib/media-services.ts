@@ -21,8 +21,8 @@ interface MediaServices {
   /** Removes derivatives (public bucket) for deleted photos. */
   derivatives: UploadStore;
   queue: PhotoQueue;
-  /** Plate reading and gallery solves (Python tagging service). Locally, solves run in the
-   * background (local-tagging.ts) and plate reading runs by hand. */
+  /** Plate reading and gallery solves (Python tagging service). Locally, both run in the
+   * background (local-tagging.ts). */
   tagging: TaggingQueue;
 }
 
@@ -38,16 +38,17 @@ export function getMediaServices(): MediaServices {
   const s3 = createS3Client(config);
   const queueUrl = process.env.PHOTO_QUEUE_URL;
   const sqs = new SQSClient({});
+  const tagging =
+    process.env.SOLVE_QUEUE_URL || process.env.NODE_ENV === 'production'
+      ? sqsTaggingQueue(sqs, taggingQueueUrlsFromEnv())
+      : localTaggingQueue();
   services = {
     uploads: s3UploadStore(s3, config.originalsBucket),
     derivatives: s3UploadStore(s3, config.derivativesBucket),
     queue: queueUrl
       ? sqsPhotoQueue(sqs, queueUrl)
-      : inlinePhotoQueue({ db: getDb(), storage: s3PhotoStorage(s3, config) }),
-    tagging:
-      process.env.SOLVE_QUEUE_URL || process.env.NODE_ENV === 'production'
-        ? sqsTaggingQueue(sqs, taggingQueueUrlsFromEnv())
-        : localTaggingQueue(),
+      : inlinePhotoQueue({ db: getDb(), storage: s3PhotoStorage(s3, config) }, tagging),
+    tagging,
   };
   return services;
 }

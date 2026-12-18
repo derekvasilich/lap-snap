@@ -76,6 +76,9 @@ def test_near_match_never_reaches_auto_confidence() -> None:
     assert tag_state(0.95, timing_agrees=True) == "auto"
     assert tag_state(0.95, timing_agrees=False) == "possible"
     assert tag_state(0.6, timing_agrees=True) == "possible"
+    # No capture time: nothing to check against, so a confident exact read goes public alone.
+    assert tag_state(0.95, timing_agrees=False, untimed=True) == "auto"
+    assert tag_state(0.6, timing_agrees=False, untimed=True) == "possible"
 
 
 # ── Bursts ──────────────────────────────────────────────────────────────────────────────────
@@ -211,6 +214,20 @@ def test_a_plate_from_another_wave_never_near_matches() -> None:
     assert match_bib("2l7", 0.9, wave3, elsewhere=frozenset({"517"})) == BibMatch("217", 0.9, True)
 
 
+def test_a_t_on_a_plate_could_be_a_1_or_a_7() -> None:
+    from lapsnap_tagging.roster import readings
+
+    assert readings("44T") == ["447", "441"]
+    assert readings("TREK") == []
+    # Christie Cross: 441's plate read "44T" while 447 also raced; naming either is a guess.
+    both = frozenset({"441", "447"})
+    assert match_bib("44T", 0.93, both) is None
+    assert match_bib("44T", 0.93, frozenset({"441"}), elsewhere=frozenset({"447"})) is None
+    # Only one of them racing: that's who it is.
+    assert match_bib("44T", 0.93, frozenset({"441", "450"})) == BibMatch("441", 0.93, True)
+    assert match_bib("44T", 0.93, frozenset({"447"})) == BibMatch("447", 0.93, True)
+
+
 # ── One rider per spot ──────────────────────────────────────────────────────────────────────
 
 
@@ -342,10 +359,23 @@ def test_reader_reads_riders_chests() -> None:
     [[read], []] = reader.read_chests(
         jpeg(1000, 1000), [(0.2, 0.1, 0.4, 0.8), (0.0, 0.0, 0.001, 0.001)]
     )
-    assert calls == [(851, 1000)]  # the tiny rider is skipped
+    # The chest, then each sleeve (MIDWEEK isn't a number, so not kept from a sleeve); the tiny
+    # rider is skipped.
+    assert calls == [(851, 1000), (319, 1000), (319, 1000)]
     assert read.text == "MIDWEEK"
     assert read.box[:2] == pytest.approx((0.34, 0.264), abs=0.002)
     assert reader.read_chests(jpeg(10, 10), []) == []
+
+
+def test_sleeve_regions_cover_both_edges_of_the_rider_at_chest_height() -> None:
+    from lapsnap_tagging.ocr import sleeve_regions
+
+    # Plates pinned on a shoulder sit at the box's edge, which the chest crop trims off.
+    assert sleeve_regions((0.2, 0.1, 0.4, 0.8), 1000, 1000) == [
+        (200, 164, 320, 540),
+        (480, 164, 600, 540),
+    ]
+    assert sleeve_regions((-0.1, -0.1, 0.5, 0.5), 100, 100)[0][:2] == (0, 0)
 
 
 # ── Lambda handler ──────────────────────────────────────────────────────────────────────────

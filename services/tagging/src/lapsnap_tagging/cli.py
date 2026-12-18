@@ -3,6 +3,9 @@
     uv run lapsnap-tag <gallery-id>            read plates and kit in every ready photo, then solve
     uv run lapsnap-tag <gallery-id> --solve    only re-solve clocks and race placement
     uv run lapsnap-tag <gallery-id> --debug    first list each photo's capture time, camera, size
+    uv run lapsnap-tag --unread                read every photo not read yet (any gallery), then
+                                               solve the galleries they're in (the web app runs
+                                               this after uploads)
 
 Reads DATABASE_URL, S3_ENDPOINT, ORIGINALS_BUCKET and AWS_* like the web app (.env at the
 repo root is loaded if present).
@@ -73,12 +76,17 @@ def print_photo_metadata(db: Database, gallery_id: str) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="lapsnap-tag", description=__doc__)
-    parser.add_argument("gallery_id")
+    parser.add_argument("gallery_id", nargs="?")
     parser.add_argument("--solve", action="store_true", help="skip plate reading")
+    parser.add_argument(
+        "--unread", action="store_true", help="read new photos in every gallery, then solve them"
+    )
     parser.add_argument(
         "--debug", action="store_true", help="list each photo's capture time, camera and size"
     )
     args = parser.parse_args(argv)
+    if bool(args.gallery_id) == args.unread:
+        parser.error("give a gallery id, or --unread")
     load_env_file(Path(__file__).resolve().parents[4] / ".env")
 
     import boto3
@@ -86,6 +94,7 @@ def main(argv: list[str] | None = None) -> None:
     db = PsycopgDatabase(os.environ["DATABASE_URL"])
     if args.debug:
         print_photo_metadata(db, args.gallery_id)
+    galleries = [args.gallery_id] if args.gallery_id else []
     if not args.solve:
         from .kit import KitFinder
         from .ocr import RapidOcrReader
@@ -98,17 +107,30 @@ def main(argv: list[str] | None = None) -> None:
         store = S3OriginalStore(s3, os.environ.get("ORIGINALS_BUCKET", "lapsnap-originals"))
         reader = RapidOcrReader()
         finder = KitFinder(Path(__file__).resolve().parents[2] / ".cache" / "models")
-        photos = db.fetch(
-            """select id::text as id from photos where gallery_id = CAST(:g AS uuid)
-               and status in ('ready', 'hidden') order by captured_at_raw nulls last""",
-            {"g": args.gallery_id},
-        )
+        photos = db.fetch(UNREAD_SQL if args.unread else GALLERY_SQL, {"g": args.gallery_id})
         for i, p in enumerate(photos, 1):
             n = tag_photo(db, store, reader, p["id"], finder)
             print(f"[{i}/{len(photos)}] {p['id']}: {n} rider(s)")
-    result = solve_gallery(
-        db, args.gallery_id, os.environ.get("DEFAULT_TIME_ZONE", DEFAULT_TIME_ZONE)
-    )
+            if p["gallery_id"] not in galleries:
+                galleries.append(p["gallery_id"])
+    for gallery_id in galleries:
+        solve(db, gallery_id)
+    db.close()
+
+
+GALLERY_SQL = """
+    select id::text as id, gallery_id::text as gallery_id from photos
+    where gallery_id = CAST(:g AS uuid) and status in ('ready', 'hidden')
+    order by captured_at_raw nulls last"""
+
+UNREAD_SQL = """
+    select id::text as id, gallery_id::text as gallery_id from photos
+    where plates_read_at is null and status in ('ready', 'hidden')
+    order by created_at"""
+
+
+def solve(db: Database, gallery_id: str) -> None:
+    result = solve_gallery(db, gallery_id, os.environ.get("DEFAULT_TIME_ZONE", DEFAULT_TIME_ZONE))
     for camera, solution in result.cameras.items():
         if solution:
             print(
@@ -122,7 +144,6 @@ def main(argv: list[str] | None = None) -> None:
         f"{result.photos_corrected} capture times corrected, {result.burst_tags} burst tags, "
         f"{result.kit_tags} kit suggestions"
     )
-    db.close()
 
 
 if __name__ == "__main__":

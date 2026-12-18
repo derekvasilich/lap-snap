@@ -141,6 +141,8 @@ export const photos = pgTable(
     longitude: doublePrecision('longitude'),
     photoSpotId: uuid('photo_spot_id').references(() => photoSpots.id, { onDelete: 'set null' }),
     burstId: uuid('burst_id'),
+    /** When the tagger last read this photo's plates and riders (null: not read yet). */
+    platesReadAt: timestamp('plates_read_at', { withTimezone: true }),
     status: photoStatus('status').notNull().default('uploaded'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
