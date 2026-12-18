@@ -37,7 +37,7 @@ export interface TagHint {
   score: number;
 }
 
-// Words in team names that say nothing about the kit.
+// Words in team names that say nothing about the kit, in English and French.
 const TEAM_STOP_WORDS = new Set([
   'AND',
   'BIKE',
@@ -50,6 +50,13 @@ const TEAM_STOP_WORDS = new Set([
   'RACING',
   'TEAM',
   'THE',
+  'CYCLISME',
+  'CYCLISTE',
+  'DES',
+  'EQUIPE',
+  'LES',
+  'VELO',
+  'VELOS',
 ]);
 
 /** Kit similarity worth mentioning, and the score it's worth at 1.0. */
@@ -84,9 +91,11 @@ export function fitsPlate(read: string, bib: string): boolean {
   return read.length > 0 && i === read.length;
 }
 
-/** Words of 3+ letters, upper case. */
+/** Words of 3+ letters, upper case, accents dropped ("Vélo Québec" → VELO, QUEBEC). */
 export function words(text: string): string[] {
   return text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
     .toUpperCase()
     .split(/[^A-Z]+/)
     .filter((w) => w.length >= 3);

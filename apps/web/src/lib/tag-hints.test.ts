@@ -64,11 +64,18 @@ describe('helpers', () => {
     expect(teamWordOn(words('WILDIIROCK'), 'WILD ROCK OUTFITTERS')).toBe('WILD');
     expect(teamWordOn(words('HI MIDWEEK'), 'MIDWEEK CYCLING')).toBe('MIDWEEK');
     expect(teamWordOn(words('XGUELPHX'), 'GUELPH CYCLING CLUB')).toBe('GUELPH');
-    // A bike brand isn't a team: "VELO" only counts as a word or a word's start.
-    expect(teamWordOn(words('cervelo'), 'VELO COLOUR')).toBeNull();
+    // A short team word only counts as a word or a word's start, not inside another.
+    expect(teamWordOn(words('PROTREK'), 'TREK FACTORY')).toBeNull();
     // Words like "cycling" say nothing.
     expect(teamWordOn(words('CYCLING CLUB'), 'GUELPH CYCLING CLUB')).toBeNull();
     expect(teamWordOn(words('MIDWEEK'), null)).toBeNull();
+  });
+
+  it('matches French team names, accents or not', () => {
+    expect(words('Équipe Vélo Québec')).toEqual(['EQUIPE', 'VELO', 'QUEBEC']);
+    expect(teamWordOn(words('QUEBEC'), 'Équipe Vélo Québec')).toBe('QUEBEC');
+    expect(teamWordOn(words('Vélo Québec'), 'Club Cycliste de Lévis')).toBeNull();
+    expect(teamWordOn(words('LEVIS'), 'Club Cycliste de Lévis')).toBe('LEVIS');
   });
 
   it('learns distinctive words from confirmed photos', () => {
