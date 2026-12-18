@@ -167,28 +167,47 @@ describe('gallerySchema packages', () => {
 });
 
 describe('customEventSchema and importSchema', () => {
-  it('validates manual events', () => {
+  it('validates manual events, with the province or state', () => {
     expect(
       customEventSchema.parse({
         name: 'Tuesday Night Crit',
         startsOn: '2027-06-01',
         discipline: 'crit',
+        region: 'CA-BC',
       }),
-    ).toMatchObject({ name: 'Tuesday Night Crit', locationName: null });
+    ).toMatchObject({
+      name: 'Tuesday Night Crit',
+      locationName: null,
+      region: { country: 'CA', code: 'BC' },
+    });
     expect(
       customEventSchema.safeParse({ name: 'X', startsOn: 'June', discipline: 'x' }).success,
     ).toBe(false);
+    const noRegion = customEventSchema.safeParse({
+      name: 'Tuesday Night Crit',
+      startsOn: '2027-06-01',
+      discipline: 'crit',
+      region: 'CA-XX',
+    });
+    expect(noRegion.success).toBe(false);
   });
 
   it('validates imports', () => {
-    expect(importSchema.parse({ url: 'https://zone4.ca/race/x', eventDate: '' })).toEqual({
+    expect(
+      importSchema.parse({ url: 'https://zone4.ca/race/x', region: 'US-OH', eventDate: '' }),
+    ).toEqual({
       url: 'https://zone4.ca/race/x',
+      region: { country: 'US', code: 'OH' },
       eventDate: undefined,
     });
-    expect(importSchema.safeParse({ url: 'zone4', eventDate: '' }).success).toBe(false);
-    expect(importSchema.safeParse({ url: 'https://a.example', eventDate: 'May 5' }).success).toBe(
+    expect(importSchema.safeParse({ url: 'zone4', region: 'CA-ON', eventDate: '' }).success).toBe(
       false,
     );
+    expect(
+      importSchema.safeParse({ url: 'https://a.example', region: 'CA-ON', eventDate: 'May 5' })
+        .success,
+    ).toBe(false);
+    expect(importSchema.safeParse({ url: 'https://zone4.ca/race/x' }).success).toBe(false);
   });
 });
 

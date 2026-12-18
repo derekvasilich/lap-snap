@@ -1,5 +1,5 @@
 /** Form validation for the photographer dashboard. */
-import { checkPackages, MAX_PACKAGES, type PhotoPackage } from '@lapsnap/core';
+import { checkPackages, MAX_PACKAGES, regionByKey, type PhotoPackage } from '@lapsnap/core';
 import { z } from 'zod';
 
 export const DISCIPLINES = [
@@ -177,17 +177,28 @@ export const gallerySchema = z
   });
 export type GalleryInput = z.output<typeof gallerySchema>;
 
+/** A province or state from the region picker ("CA-ON") → { country, code }. */
+const regionField = z.string('Pick the province or state').transform((key, ctx) => {
+  const region = regionByKey(key);
+  if (!region) {
+    ctx.addIssue({ code: 'custom', message: 'Pick the province or state' });
+    return z.NEVER;
+  }
+  return { country: region.country, code: region.code };
+});
+
 export const customEventSchema = z.object({
   name: z.string().trim().min(3, 'At least 3 characters').max(120),
   startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick the race date'),
   locationName: optionalText(120),
-  region: optionalText(60),
+  region: regionField,
   discipline: z.enum(DISCIPLINES, 'Pick a discipline'),
 });
 export type CustomEventInput = z.output<typeof customEventSchema>;
 
 export const importSchema = z.object({
   url: z.string().trim().url('Paste the full results link'),
+  region: regionField,
   eventDate: z
     .string()
     .optional()

@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { EventCard } from '@/components/event-card';
 import { SearchBox } from '@/components/search-box';
-import { featuredShareCard, listEvents } from '@/lib/data';
+import { featuredShareCard, listEvents, type EventSummary } from '@/lib/data';
 import { getDb } from '@/lib/db';
+import { visitorRegion } from '@/lib/region';
 import { routes } from '@/lib/routes';
 
 const STEPS = [
@@ -22,8 +23,10 @@ const STEPS = [
 
 export default async function HomePage() {
   const db = getDb();
-  const [recent, featured] = await Promise.all([
-    listEvents(db, { limit: 6 }),
+  const { region } = await visitorRegion();
+  const [near, elsewhere, featured] = await Promise.all([
+    region ? listEvents(db, { region, withPhotos: true, limit: 6 }) : Promise.resolve([]),
+    listEvents(db, { notRegion: region, withPhotos: true, limit: 6 }),
     featuredShareCard(db),
   ]);
   const sample =
@@ -76,23 +79,16 @@ export default async function HomePage() {
         </ol>
       </section>
 
-      <section>
-        <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="text-2xl font-bold">Recent events</h2>
-          <Link href="/events" className="text-sm font-medium text-brand hover:underline">
-            All events →
-          </Link>
-        </div>
-        {recent.length === 0 ? (
-          <p className="text-zinc-500">No events yet.</p>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {recent.map((event) => (
-              <EventCard key={event.slug} event={event} />
-            ))}
-          </div>
-        )}
-      </section>
+      {region && (
+        <EventSection
+          title={`New photos in ${region.name}`}
+          events={near}
+          empty={`No photos from ${region.name} races yet. Shoot races there? `}
+        />
+      )}
+      {(elsewhere.length > 0 || !region) && (
+        <EventSection title={region ? 'Elsewhere' : 'New photos'} events={elsewhere} />
+      )}
 
       <section className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-6 sm:flex-row sm:items-center sm:p-8">
         <div>
@@ -109,5 +105,42 @@ export default async function HomePage() {
         </Link>
       </section>
     </div>
+  );
+}
+
+function EventSection({
+  title,
+  events,
+  empty,
+}: {
+  title: string;
+  events: EventSummary[];
+  empty?: string;
+}) {
+  return (
+    <section>
+      <div className="mb-4 flex items-baseline justify-between">
+        <h2 className="text-2xl font-bold">{title}</h2>
+        <Link href="/events" className="text-sm font-medium text-brand hover:underline">
+          All events →
+        </Link>
+      </div>
+      {events.length === 0 ? (
+        <p className="text-zinc-500">
+          {empty ?? 'No photos yet.'}
+          {empty && (
+            <Link href={routes.photographers()} className="text-brand hover:underline">
+              Sell them on LapSnap.
+            </Link>
+          )}
+        </p>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {events.map((event) => (
+            <EventCard key={event.slug} event={event} />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

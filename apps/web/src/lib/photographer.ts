@@ -3,7 +3,7 @@
  * Every gallery function takes the acting user's id and only touches that user's galleries.
  */
 import { and, asc, desc, eq, like, or, sql } from 'drizzle-orm';
-import { slugify, uniqueSlug } from '@lapsnap/core';
+import { findRegion, slugify, uniqueSlug } from '@lapsnap/core';
 import { listPhotographerGalleries } from './public-gallery';
 import {
   events,
@@ -281,7 +281,9 @@ export async function createCustomEvent(
       name: input.name,
       startsOn: input.startsOn,
       locationName: input.locationName,
-      region: input.region,
+      country: input.region.country,
+      region: input.region.code,
+      timeZone: findRegion(input.region.country, input.region.code)?.timeZone ?? null,
       discipline: input.discipline,
       sourcePlatform: 'custom',
       createdBy: userId,

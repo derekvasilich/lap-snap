@@ -153,7 +153,7 @@ describe('galleries', () => {
       name: 'O-Cup Test Round',
       startsOn: '2027-05-15',
       locationName: 'Duntroon',
-      region: 'ON',
+      region: { country: 'CA' as const, code: 'ON' },
       discipline: 'xc_mtb',
     });
     await db.update(events).set({ mediaAccreditationRequired: true }).where(eq(events.slug, slug));
@@ -187,7 +187,7 @@ describe('custom events and public profiles', () => {
       name: 'Tuesday Night Crit',
       startsOn: '2027-06-01',
       locationName: null,
-      region: null,
+      region: { country: 'US' as const, code: 'VT' },
       discipline: 'crit' as const,
     };
     expect(await createCustomEvent(db, user, input)).toBe('tuesday-night-crit-2027');
@@ -199,7 +199,13 @@ describe('custom events and public profiles', () => {
       .select()
       .from(events)
       .where(eq(events.slug, 'tuesday-night-crit-2027'));
-    expect(event).toMatchObject({ sourcePlatform: 'custom', createdBy: user });
+    expect(event).toMatchObject({
+      sourcePlatform: 'custom',
+      createdBy: user,
+      country: 'US',
+      region: 'VT',
+      timeZone: 'America/New_York',
+    });
   });
 
   it('shows only published galleries on the public profile', async () => {

@@ -17,6 +17,7 @@ export default defineConfig({
         'src/lib/teams.ts',
         'src/lib/public-url.ts',
         'src/lib/share-card.ts',
+        'src/lib/visitor-region.ts',
         'src/lib/upload-client.ts',
         'src/lib/upload-store.ts',
       ],

@@ -99,7 +99,10 @@ export async function importEventAction(_prev: FormState, form: FormData): Promi
       { db: getDb(), fetchImpl: createSafeFetch(), storeRawPayload: rawPayloadStore() },
       {
         url: parsed.data.url,
-        overrides: parsed.data.eventDate ? { eventDate: parsed.data.eventDate } : undefined,
+        overrides: {
+          region: parsed.data.region,
+          ...(parsed.data.eventDate && { eventDate: parsed.data.eventDate }),
+        },
       },
     );
     if (summaries.length === 0) {

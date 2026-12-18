@@ -5,21 +5,33 @@ import { SearchBox } from '@/components/search-box';
 import { listEvents, searchRiders } from '@/lib/data';
 import { getDb } from '@/lib/db';
 import { formatEventDate, resultLabel } from '@/lib/format';
+import { visitorRegion } from '@/lib/region';
 import { routes } from '@/lib/routes';
 
 export const metadata: Metadata = { title: 'Search' };
 
+const isPlate = (q: string) => /^[A-Za-z]?\d{1,5}[A-Za-z]?$/.test(q.trim());
+const yearAgo = () => new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
+
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; event?: string }>;
+  searchParams: Promise<{ q?: string; event?: string; older?: string }>;
 }) {
-  const { q = '', event } = await searchParams;
+  const { q = '', event, older } = await searchParams;
   const db = getDb();
-  const [riders, eventHits] = await Promise.all([
-    searchRiders(db, q, { eventSlug: event }),
+  const { region } = await visitorRegion();
+  // Plate numbers are reused every season, so a plate search sticks to the last 12 months
+  // unless asked for older races (or nothing recent matches).
+  const recentOnly = isPlate(q) && !event && older !== '1';
+  const search = (since?: string) => searchRiders(db, q, { eventSlug: event, region, since });
+  const [recent, eventHits] = await Promise.all([
+    search(recentOnly ? yearAgo() : undefined),
     event || !q.trim() ? Promise.resolve([]) : listEvents(db, { query: q, limit: 6 }),
   ]);
+  const fellBack = recentOnly && recent.length === 0;
+  const riders = fellBack ? await search() : recent;
+  const olderHref = `${routes.search(q)}&older=1`;
 
   return (
     <div className="space-y-8">
@@ -41,7 +53,17 @@ export default async function SearchPage({
 
       {riders.length > 0 && (
         <section>
-          <h2 className="mb-3 text-xl font-bold">Riders</h2>
+          <div className="mb-3 flex flex-wrap items-baseline gap-x-4">
+            <h2 className="text-xl font-bold">Riders</h2>
+            {recentOnly && !fellBack && (
+              <p className="text-sm text-zinc-500">
+                Plate numbers change each season, so this shows the last 12 months.{' '}
+                <Link href={olderHref} className="text-brand hover:underline">
+                  Show older races
+                </Link>
+              </p>
+            )}
+          </div>
           <ul className="divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-white">
             {riders.map((r) => (
               <li key={`${r.eventSlug}/${r.raceSlug}/${r.bib}`}>

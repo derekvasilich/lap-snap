@@ -113,6 +113,9 @@ describe('Zone4 import (absolute crossing times)', () => {
       warnings: [],
     });
     eventId = summary!.eventId;
+    // Zone4 publishes the province, so the race's time zone follows.
+    const [placed] = await db.select().from(events).where(eq(events.id, eventId));
+    expect(placed).toMatchObject({ country: 'CA', region: 'ON', timeZone: 'America/Toronto' });
 
     const raw = [...stored.values()].find((r) => r.platform === 'zone4')!;
     expect(stored.has(rawPayloadKey(raw, sha256(raw.body)))).toBe(true);
@@ -189,6 +192,9 @@ describe('racetiming.ca import (lap durations only, no start time)', () => {
       overrides: { eventDate: '2025-09-14' },
     });
     expect(summary!.status).toBe('imported');
+    // racetiming.ca doesn't say where the race is.
+    const [unplaced] = await db.select().from(events).where(eq(events.id, summary!.eventId));
+    expect(unplaced).toMatchObject({ region: null, timeZone: null });
     const race = await raceByName(summary!.eventId, 'Master Men 55+');
     expect(race).toMatchObject({ startSource: 'unknown', actualStartAt: null, wave: 'Wave 1' });
 
@@ -231,6 +237,8 @@ describe('CrossMgr import', () => {
     expect(summary).toMatchObject({ status: 'imported', races: 2, warnings: [] });
     const [event] = await db.select().from(events).where(eq(events.id, summary!.eventId));
     expect(event).toMatchObject({ slug: 'thrill-on-the-hill-2026', discipline: 'cx' });
+    // Placed from its location, "Akron, OH, USA".
+    expect(event).toMatchObject({ country: 'US', region: 'OH', timeZone: 'America/New_York' });
     const race = await raceByName(summary!.eventId, 'Men 1/2/3/4 (Men)');
     expect(race.actualStartAt?.getTime()).toBe(Date.UTC(2026, 9, 4, 15, 47));
     const laps = await riderPassings(race.id, '5');
@@ -287,6 +295,25 @@ describe('persistResults edge cases', () => {
 
   const persist = (results: NormalizedResults, hash: string) =>
     persistResults(db, { results, rawPayloadKey: `raw/csv/${hash}`, contentHash: hash });
+
+  it('takes where the race is from the photographer, filling it in only once', async () => {
+    const place = async (code: string) => {
+      const [summary] = await importResults(deps(), {
+        url: RACETIMING_URL,
+        force: true,
+        overrides: { eventDate: '2025-09-14', region: { country: 'CA', code } },
+      });
+      const [event] = await db.select().from(events).where(eq(events.id, summary!.eventId));
+      return event!;
+    };
+    expect(await place('ON')).toMatchObject({
+      country: 'CA',
+      region: 'ON',
+      timeZone: 'America/Toronto',
+    });
+    // Already known: a later import doesn't move it.
+    expect(await place('BC')).toMatchObject({ region: 'ON', timeZone: 'America/Toronto' });
+  });
 
   it('keeps riders who drop out of a later revision (photos may be tagged to them)', async () => {
     const first = await persist(base(), 'h1');

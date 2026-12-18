@@ -4,7 +4,9 @@ import type { ReactNode } from 'react';
 import { SearchBox } from '@/components/search-box';
 import { getCurrentUser } from '@/lib/auth/session';
 import { readCart } from '@/lib/cart';
+import { visitorRegion } from '@/lib/region';
 import { routes } from '@/lib/routes';
+import { RegionPicker } from '@/components/region-picker';
 import './globals.css';
 
 // Every page reads live results and photos from the database.
@@ -19,6 +21,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
   const cartCount = (await readCart()).length;
+  const region = await visitorRegion();
   return (
     <html lang="en-CA">
       <body className="flex min-h-screen flex-col">
@@ -32,9 +35,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 Events
               </Link>
             </nav>
-            {/* Phones: search gets its own full-width row under the logo. */}
-            <div className="order-last w-full sm:order-none sm:ml-auto sm:w-auto sm:max-w-xs sm:flex-1">
-              <SearchBox placeholder="Plate # or name" compact />
+            {/* Phones: region and search get their own full-width row under the logo. */}
+            <div className="order-last flex w-full items-center gap-2 sm:order-none sm:ml-auto sm:w-auto sm:max-w-md sm:flex-1">
+              <RegionPicker current={region.key} />
+              <div className="min-w-0 flex-1">
+                <SearchBox placeholder="Plate # or name" compact />
+              </div>
             </div>
             <div className="ml-auto flex items-center gap-4 text-sm font-medium text-zinc-700 sm:ml-0">
               <Link href="/cart" className="whitespace-nowrap hover:text-ink">

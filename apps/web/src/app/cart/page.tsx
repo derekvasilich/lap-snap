@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { readCart, readProvince } from '@/lib/cart';
-import { PROVINCES, quoteCart, type CartGroup } from '@/lib/checkout';
+import { findRegion } from '@lapsnap/core';
+import { readCart, visitorProvince } from '@/lib/cart';
+import { quoteCart, type CartGroup } from '@/lib/checkout';
 import { getDb } from '@/lib/db';
 import { formatPrice } from '@/lib/format';
 import { mediaUrl } from '@/lib/media';
 import { routes } from '@/lib/routes';
+import { visitorRegion } from '@/lib/region';
 import { paymentsEnabled } from '@/lib/stripe';
 import { removeFromCartAction } from './actions';
-import { CheckoutForm, ProvinceSelect } from './cart-forms';
+import { CheckoutForm } from './cart-forms';
 
 export const metadata: Metadata = { title: 'Your cart', robots: { index: false } };
 
@@ -103,7 +105,7 @@ function GalleryGroup({ group }: { group: CartGroup }) {
 }
 
 export default async function CartPage() {
-  const quote = await quoteCart(getDb(), await readCart(), await readProvince());
+  const quote = await quoteCart(getDb(), await readCart(), await visitorProvince());
   if (!quote) {
     return (
       <div className="mx-auto max-w-lg space-y-4 py-12 text-center">
@@ -119,6 +121,9 @@ export default async function CartPage() {
     );
   }
   const money = (cents: number) => formatPrice(cents, quote.currency);
+  // The nav's region sets the tax; a US state or "All regions" falls back to Ontario.
+  const taxFromRegion = (await visitorRegion()).region?.country === 'CA';
+  const provinceName = findRegion('CA', quote.province)?.name ?? quote.province;
   const { totals } = quote;
   const count = quote.groups.reduce((n, g) => n + g.photos.length, 0);
 
@@ -161,7 +166,11 @@ export default async function CartPage() {
             <dd>{money(totals.totalCents)}</dd>
           </div>
         </dl>
-        <ProvinceSelect province={quote.province} provinces={PROVINCES} />
+        <p className="text-xs text-zinc-500">
+          {taxFromRegion
+            ? `Tax for ${provinceName}, from your region at the top of the page.`
+            : `Tax for ${provinceName}. Live elsewhere in Canada? Pick your province at the top of the page.`}
+        </p>
         <CheckoutForm total={money(totals.totalCents)} enabled={paymentsEnabled()} />
       </aside>
     </div>

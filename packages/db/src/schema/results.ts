@@ -39,6 +39,8 @@ export const events = pgTable(
     locationName: text('location_name'),
     region: text('region'),
     country: char('country', { length: 2 }).notNull().default('CA'),
+    /** IANA zone the race is in, for results that publish local times without one. */
+    timeZone: text('time_zone'),
     latitude: doublePrecision('latitude'),
     longitude: doublePrecision('longitude'),
     discipline: discipline('discipline').notNull(),
@@ -57,6 +59,7 @@ export const events = pgTable(
     index('events_name_trgm_idx').using('gin', t.name.op('gin_trgm_ops')),
     index('events_location_trgm_idx').using('gin', t.locationName.op('gin_trgm_ops')),
     index('events_starts_on_idx').on(t.startsOn),
+    index('events_country_region_idx').on(t.country, t.region),
   ],
 );
 

@@ -11,6 +11,7 @@ import {
 import { startTestDatabase, type TestDatabase } from '@lapsnap/db/testing';
 import { DEMO, seedDemo } from '../test/seed';
 import {
+  eventYears,
   getEvent,
   getEventTeam,
   getPhoto,
@@ -54,6 +55,27 @@ describe('events', () => {
     expect((await listEvents(db, { query: 'hardwod' }))[0]!.slug).toBe(DEMO.zone4EventSlug);
     expect((await listEvents(db, { query: 'Akron' }))[0]!.slug).toBe('thrill-on-the-hill-2026');
     expect(await listEvents(db, { query: '100%_' })).toEqual([]);
+  });
+
+  it('filters by region, photos, discipline and year', async () => {
+    const slugs = async (filters: Parameters<typeof listEvents>[1]) =>
+      (await listEvents(db, filters)).map((e) => e.slug);
+    const ontario = { country: 'CA' as const, code: 'ON' };
+    // Zone4 says Ontario; CrossMgr's "Akron, OH, USA" is placed in Ohio; Christie Cross unknown.
+    expect(await slugs({ region: ontario })).toEqual([DEMO.zone4EventSlug]);
+    expect(await slugs({ region: { country: 'US', code: 'OH' } })).toEqual([
+      'thrill-on-the-hill-2026',
+    ]);
+    expect(await slugs({ notRegion: ontario })).toEqual([
+      'christie-cross-2026',
+      'thrill-on-the-hill-2026',
+    ]);
+    expect(await slugs({ withPhotos: true })).toEqual([DEMO.zone4EventSlug]);
+    expect(await slugs({ notRegion: ontario, withPhotos: true })).toEqual([]);
+    expect(await slugs({ discipline: 'cx', year: 2025 })).toEqual([DEMO.zone4EventSlug]);
+    expect(await slugs({ year: 2024 })).toEqual([]);
+    expect(await slugs({ discipline: 'not-a-discipline' })).toHaveLength(3);
+    expect(await eventYears(db)).toEqual([2026, 2025]);
   });
 
   it('returns an event with its races and photographers', async () => {
@@ -191,6 +213,9 @@ describe('search', () => {
     const hits = await searchRiders(db, typo, { eventSlug: DEMO.zone4EventSlug });
     expect(hits[0]!.fullName).toBe(name);
     expect(await searchRiders(db, '  ')).toEqual([]);
+    expect(await searchRiders(db, '33', { since: '2100-01-01' })).toEqual([]);
+    const placed = await searchRiders(db, '33', { region: { country: 'US', code: 'OH' } });
+    expect(placed[0]!.photoCount).toBeGreaterThan(0);
   });
 });
 

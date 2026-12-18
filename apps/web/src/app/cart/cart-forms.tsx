@@ -3,41 +3,7 @@ import { useActionState } from 'react';
 import Link from 'next/link';
 import { Field, FormMessage, inputClass, SubmitButton, valueOf } from '@/components/form';
 import type { FormState } from '@/lib/schemas';
-import { checkoutAction, setProvinceAction } from './actions';
-
-/** Tax depends on the buyer's province; changing it re-prices the cart. */
-export function ProvinceSelect({
-  province,
-  provinces,
-}: {
-  province: string;
-  provinces: readonly (readonly [string, string])[];
-}) {
-  return (
-    <form action={setProvinceAction}>
-      <label className="flex items-center justify-between gap-2 text-sm text-zinc-600">
-        <span>Your province</span>
-        <select
-          name="province"
-          defaultValue={province}
-          onChange={(e) => e.currentTarget.form?.requestSubmit()}
-          className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm text-ink"
-        >
-          {provinces.map(([code, name]) => (
-            <option key={code} value={code}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <noscript>
-        <button type="submit" className="mt-1 text-sm text-brand underline">
-          Update tax
-        </button>
-      </noscript>
-    </form>
-  );
-}
+import { checkoutAction } from './actions';
 
 export function CheckoutForm({ total, enabled }: { total: string; enabled: boolean }) {
   const [state, action] = useActionState<FormState, FormData>(checkoutAction, {});

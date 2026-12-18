@@ -8,6 +8,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
 import {
   detectedRiders,
+  discipline as discipline_,
   events,
   galleries,
   passings,
@@ -22,6 +23,7 @@ import {
   type BoundingBox,
 } from '@lapsnap/db';
 import { listEventGalleries } from './public-gallery';
+import type { Region } from '@lapsnap/core';
 import { teamOptions, teamSlug } from './teams';
 
 /** SQL condition: this photo tag is publicly visible. Requires photo_tags, photos, galleries joined. */
@@ -56,42 +58,85 @@ export interface EventSummary {
   name: string;
   startsOn: string;
   locationName: string | null;
+  country: string;
+  region: string | null;
   discipline: string;
   photoCount: number;
 }
 
+export interface EventFilters {
+  query?: string;
+  limit?: number;
+  /** Only events in this province or state. */
+  region?: Pick<Region, 'country' | 'code'> | null;
+  /** Leave out this province or state ("elsewhere"). */
+  notRegion?: Pick<Region, 'country' | 'code'> | null;
+  /** Only events with photos on the shared event pages. */
+  withPhotos?: boolean;
+  discipline?: string;
+  year?: number;
+}
+
+const inRegion = (r: Pick<Region, 'country' | 'code'>) =>
+  and(eq(events.country, r.country), eq(events.region, r.code))!;
+
 export async function listEvents(
   db: AnyDatabase,
-  { query, limit = 24 }: { query?: string; limit?: number } = {},
+  { query, limit = 24, region, notRegion, withPhotos, discipline, year }: EventFilters = {},
 ): Promise<EventSummary[]> {
   const q = query?.trim();
-  const base = db
+  const photoCount = sql<number>`(
+    select count(*) from ${photos} p
+    join ${galleries} g on g.id = p.gallery_id
+    where g.event_id = "events"."id" and g.state = 'published' and g.hub_visibility and p.status = 'ready'
+  )`.mapWith(Number);
+  const like = q ? `%${escapeLike(q)}%` : '';
+  const where = and(
+    q
+      ? or(
+          sql`word_similarity(${q}, ${events.name}) > 0.3`,
+          sql`${events.name} ilike ${like}`,
+          sql`${events.locationName} ilike ${like}`,
+          sql`${events.series} ilike ${like}`,
+        )
+      : undefined,
+    region ? inRegion(region) : undefined,
+    notRegion ? sql`(not (${inRegion(notRegion)}) or ${events.region} is null)` : undefined,
+    withPhotos ? sql`${photoCount} > 0` : undefined,
+    discipline && (discipline_.enumValues as readonly string[]).includes(discipline)
+      ? eq(events.discipline, discipline as (typeof discipline_.enumValues)[number])
+      : undefined,
+    year ? sql`extract(year from ${events.startsOn}) = ${year}` : undefined,
+  );
+  return db
     .select({
       slug: events.slug,
       name: events.name,
       startsOn: events.startsOn,
       locationName: events.locationName,
+      country: events.country,
+      region: events.region,
       discipline: events.discipline,
-      photoCount: sql<number>`(
-        select count(*) from ${photos} p
-        join ${galleries} g on g.id = p.gallery_id
-        where g.event_id = "events"."id" and g.state = 'published' and g.hub_visibility and p.status = 'ready'
-      )`.mapWith(Number),
+      photoCount,
+    })
+    .from(events)
+    .where(where)
+    .orderBy(
+      ...(q ? [desc(sql`word_similarity(${q}, ${events.name})`)] : []),
+      desc(events.startsOn),
+      asc(events.name),
+    )
+    .limit(limit);
+}
+
+/** Years that have events, newest first (for the events page's year filter). */
+export async function eventYears(db: AnyDatabase): Promise<number[]> {
+  const rows = await db
+    .selectDistinct({
+      year: sql<number>`extract(year from ${events.startsOn})::int`.mapWith(Number),
     })
     .from(events);
-  if (!q) return base.orderBy(desc(events.startsOn), asc(events.name)).limit(limit);
-  const like = `%${escapeLike(q)}%`;
-  return base
-    .where(
-      or(
-        sql`word_similarity(${q}, ${events.name}) > 0.3`,
-        sql`${events.name} ilike ${like}`,
-        sql`${events.locationName} ilike ${like}`,
-        sql`${events.series} ilike ${like}`,
-      ),
-    )
-    .orderBy(desc(sql`word_similarity(${q}, ${events.name})`), desc(events.startsOn))
-    .limit(limit);
+  return rows.map((r) => r.year).sort((a, b) => b - a);
 }
 
 export interface RaceSummary {
@@ -433,7 +478,19 @@ export interface RiderHit {
 export async function searchRiders(
   db: AnyDatabase,
   query: string,
-  { limit = 50, eventSlug }: { limit?: number; eventSlug?: string } = {},
+  {
+    limit = 50,
+    eventSlug,
+    region,
+    since,
+  }: {
+    limit?: number;
+    eventSlug?: string;
+    /** Riders from races in this province or state come first. */
+    region?: Pick<Region, 'country' | 'code'> | null;
+    /** Only races on or after this date (YYYY-MM-DD). */
+    since?: string;
+  } = {},
 ): Promise<RiderHit[]> {
   const q = query.trim();
   if (!q) return [];
@@ -462,8 +519,17 @@ export async function searchRiders(
     .from(raceParticipants)
     .innerJoin(races, eq(races.id, raceParticipants.raceId))
     .innerJoin(events, eq(events.id, races.eventId))
-    .where(and(match, eventSlug ? eq(events.slug, eventSlug) : undefined))
+    .where(
+      and(
+        match,
+        eventSlug ? eq(events.slug, eventSlug) : undefined,
+        since ? sql`${events.startsOn} >= ${since}` : undefined,
+      ),
+    )
     .orderBy(
+      // Riders with photos first, then the visitor's region, then the newest races.
+      desc(sql`${visiblePhotoCount(sql`rp.id = "race_participants"."id"`)} > 0`),
+      ...(region ? [desc(sql`${inRegion(region)}`)] : []),
       desc(events.startsOn),
       isBib ? asc(races.sortOrder) : desc(sql`word_similarity(${q}, ${raceParticipants.fullName})`),
       asc(raceParticipants.fullName),

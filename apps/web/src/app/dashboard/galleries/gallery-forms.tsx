@@ -9,6 +9,7 @@ import {
   SubmitButton,
   valueOf,
 } from '@/components/form';
+import { RegionOptions } from '@/components/region-options';
 import { disciplineLabel } from '@/lib/format';
 import { MAX_PACKAGES, type PhotoPackage } from '@lapsnap/core';
 import type { WaveOption } from '@/lib/photographer';
@@ -239,7 +240,23 @@ export function GalleryForm({
   );
 }
 
-export function ImportForm() {
+function RegionField({ state, defaultRegion }: { state: FormState; defaultRegion: string }) {
+  return (
+    <Field label="Province / state" name="region" state={state}>
+      <select
+        id="region"
+        name="region"
+        required
+        defaultValue={valueOf(state, 'region', defaultRegion)}
+        className={`${inputClass} max-w-64`}
+      >
+        <RegionOptions />
+      </select>
+    </Field>
+  );
+}
+
+export function ImportForm({ defaultRegion }: { defaultRegion: string }) {
   const [state, action] = useActionState<FormState, FormData>(importEventAction, {});
   // Most sources publish the race date (racetiming.ca's comes from its event list), so the
   // date field only appears when an import comes back asking for it.
@@ -262,6 +279,7 @@ export function ImportForm() {
           className={inputClass}
         />
       </Field>
+      <RegionField state={state} defaultRegion={defaultRegion} />
       {askForDate && (
         <Field label="Race date" name="eventDate" state={state}>
           <input
@@ -279,7 +297,7 @@ export function ImportForm() {
   );
 }
 
-export function CustomEventForm() {
+export function CustomEventForm({ defaultRegion }: { defaultRegion: string }) {
   const [state, action] = useActionState<FormState, FormData>(createEventAction, {});
   return (
     <form action={action} className="max-w-2xl space-y-4">
@@ -330,14 +348,7 @@ export function CustomEventForm() {
             className={inputClass}
           />
         </Field>
-        <Field label="Province / state" name="region" state={state}>
-          <input
-            id="region"
-            name="region"
-            defaultValue={valueOf(state, 'region', '')}
-            className={inputClass}
-          />
-        </Field>
+        <RegionField state={state} defaultRegion={defaultRegion} />
       </div>
       <SubmitButton>Create event</SubmitButton>
     </form>
