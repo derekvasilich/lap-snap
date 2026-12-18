@@ -113,7 +113,7 @@ export async function listMyGalleries(db: AnyDatabase, userId: string) {
     .from(galleries)
     .innerJoin(events, eq(events.id, galleries.eventId))
     .where(eq(galleries.photographerId, userId))
-    .orderBy(desc(events.startsOn), asc(events.name));
+    .orderBy(desc(events.startsOn), asc(events.name), asc(galleries.createdAt));
 }
 
 export async function getEventForGallery(db: AnyDatabase, slug: string) {
@@ -180,6 +180,29 @@ function galleryValues(input: GalleryInput) {
   };
 }
 
+/** The gallery's URL slug: its title's, or the event's when untitled; "-2", "-3"… when the
+ *  photographer already has a gallery there (other than `exceptId`, the one being renamed). */
+export async function gallerySlug(
+  db: AnyDatabase,
+  userId: string,
+  title: string | null | undefined,
+  eventSlug: string,
+  exceptId?: string,
+): Promise<string> {
+  const base = title?.trim() ? slugify(title) : eventSlug;
+  const taken = await db
+    .select({ slug: galleries.slug })
+    .from(galleries)
+    .where(
+      and(
+        eq(galleries.photographerId, userId),
+        or(eq(galleries.slug, base), like(galleries.slug, `${base}-%`)),
+        exceptId ? sql`${galleries.id} <> ${exceptId}` : undefined,
+      ),
+    );
+  return uniqueSlug(base, new Set(taken.map((t) => t.slug)));
+}
+
 function checkAccreditation(
   event: { mediaAccreditationRequired: boolean },
   input: GalleryInput,
@@ -206,18 +229,15 @@ export async function createGallery(
   if (rejected) return rejected;
   const [row] = await db
     .insert(galleries)
-    .values({ photographerId: userId, eventId: event.id, ...galleryValues(input) })
-    .onConflictDoNothing()
+    .values({
+      photographerId: userId,
+      eventId: event.id,
+      slug: await gallerySlug(db, userId, input.title, event.slug),
+      ...galleryValues(input),
+    })
     .returning({ id: galleries.id });
-  if (row) {
-    await saveGalleryRaces(db, row.id, event.id, input.waves);
-    return { ok: true, value: row.id };
-  }
-  const [existing] = await db
-    .select({ id: galleries.id })
-    .from(galleries)
-    .where(and(eq(galleries.photographerId, userId), eq(galleries.eventId, event.id)));
-  return { ok: true, value: existing!.id };
+  await saveGalleryRaces(db, row!.id, event.id, input.waves);
+  return { ok: true, value: row!.id };
 }
 
 export async function getMyGallery(db: AnyDatabase, userId: string, galleryId: string) {
@@ -251,9 +271,14 @@ export async function updateGallery(
   if (!current) return { ok: false, field: 'form', message: 'Gallery not found' };
   const rejected = checkAccreditation(current.event, input);
   if (rejected) return rejected;
+  // The URL follows the title until the gallery is first published; then links are out there.
+  const slug =
+    current.gallery.publishedAt === null && (input.title ?? null) !== current.gallery.title
+      ? await gallerySlug(db, userId, input.title, current.event.slug, galleryId)
+      : current.gallery.slug;
   await db
     .update(galleries)
-    .set(galleryValues(input))
+    .set({ ...galleryValues(input), slug })
     .where(and(eq(galleries.id, galleryId), eq(galleries.photographerId, userId)));
   if (input.wavesShown) {
     await saveGalleryRaces(db, galleryId, current.gallery.eventId, input.waves);

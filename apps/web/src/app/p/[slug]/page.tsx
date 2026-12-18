@@ -63,8 +63,8 @@ export default async function PhotographerPage({ params }: Props) {
               const cover = mediaUrl(g.cover?.thumbKey);
               return (
                 <Link
-                  key={g.eventSlug}
-                  href={routes.gallery(profile.slug, g.eventSlug)}
+                  key={g.id}
+                  href={routes.gallery(profile.slug, g.slug)}
                   className="group block overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm hover:border-brand"
                 >
                   <div className="aspect-[3/2] overflow-hidden bg-zinc-200">

@@ -221,7 +221,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
           checklist={{ unchecked, needTag, missing: missing.length, processing: pending }}
         />
         {gallery.state === 'published' && profile && (
-          <PublicLink path={routes.gallery(profile.slug, event.slug)} />
+          <PublicLink path={routes.gallery(profile.slug, gallery.slug)} />
         )}
         {missing.length > 0 && (
           <details className="rounded-xl border border-zinc-200 bg-white p-4">

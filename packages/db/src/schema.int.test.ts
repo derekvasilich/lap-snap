@@ -121,7 +121,7 @@ describe('re-identification embeddings (pgvector)', () => {
       .returning();
     const [gallery] = await db
       .insert(galleries)
-      .values({ photographerId: user!.id, eventId: ev!.id, singlePriceCents: 1000 })
+      .values({ photographerId: user!.id, eventId: ev!.id, slug: 'g', singlePriceCents: 1000 })
       .returning();
     const [photo] = await db
       .insert(photos)

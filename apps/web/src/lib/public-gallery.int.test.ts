@@ -82,6 +82,7 @@ beforeAll(async () => {
     .values({
       photographerId: owner,
       eventId,
+      slug: EVENT,
       singlePriceCents: 900,
       state: 'published',
       publishedAt: new Date(),
@@ -164,6 +165,37 @@ describe('the gallery page', () => {
     const hidden = riders[2]!;
     const optedOut = await getPhotographerGallery(db, SLUG, EVENT, hidden.bib);
     expect(optedOut!.search!.photos).toEqual([]);
+  });
+
+  it("finds each of a photographer's galleries at an event by its own address", async () => {
+    const [youth] = await db
+      .insert(galleries)
+      .values({
+        photographerId: owner,
+        eventId,
+        slug: 'youth-waves',
+        title: 'Youth waves',
+        singlePriceCents: 900,
+        state: 'published',
+        publishedAt: new Date(),
+      })
+      .returning({ id: galleries.id });
+    try {
+      expect((await getPhotographerGallery(db, SLUG, 'youth-waves'))!.gallery).toMatchObject({
+        id: youth!.id,
+        slug: 'youth-waves',
+        title: 'Youth waves',
+        eventSlug: EVENT,
+      });
+      expect((await getPhotographerGallery(db, SLUG, EVENT))!.gallery.id).toBe(galleryId);
+      expect((await listEventGalleries(db, eventId)).map((g) => [g.slug, g.title])).toEqual([
+        [EVENT, null],
+        ['youth-waves', 'Youth waves'],
+      ]);
+      expect(await listPhotographerGalleries(db, owner)).toHaveLength(2);
+    } finally {
+      await db.delete(galleries).where(eq(galleries.id, youth!.id));
+    }
   });
 
   it('lists the gallery on the profile and the event, unless it is unlisted or a draft', async () => {

@@ -98,28 +98,55 @@ describe('galleries', () => {
     await saveProfile(db, owner, profile('gallery-owner'));
   });
 
-  it('creates one gallery per event and returns the existing one on repeat', async () => {
+  const slugOf = async (id: string) => (await getMyGallery(db, owner, id))!.gallery.slug;
+  let youthId: string;
+
+  it('creates several galleries per event, each with its own address', async () => {
     const first = await createGallery(db, owner, DEMO.zone4EventSlug, gallery());
     expect(first.ok).toBe(true);
     galleryId = (first as { value: string }).value;
-    const again = await createGallery(db, owner, DEMO.zone4EventSlug, gallery('20'));
-    expect(again).toEqual({ ok: true, value: galleryId });
+    // Untitled: the event's address. Titled: the title's.
+    expect(await slugOf(galleryId)).toBe(DEMO.zone4EventSlug);
+    const youth = await createGallery(
+      db,
+      owner,
+      DEMO.zone4EventSlug,
+      gallery('10', { title: 'Youth waves' }),
+    );
+    youthId = (youth as { value: string }).value;
+    expect(youthId).not.toBe(galleryId);
+    expect(await slugOf(youthId)).toBe('youth-waves');
+    const third = await createGallery(db, owner, DEMO.zone4EventSlug, gallery('20'));
+    expect(await slugOf((third as { value: string }).value)).toBe(`${DEMO.zone4EventSlug}-2`);
     await expect(createGallery(db, owner, 'no-such-event', gallery())).resolves.toMatchObject({
       ok: false,
       message: 'Event not found',
     });
   });
 
+  it('moves the address with the title until the gallery is first published', async () => {
+    await updateGallery(db, owner, youthId, gallery('10', { title: 'Kids races' }));
+    expect(await slugOf(youthId)).toBe('kids-races');
+    // Saving other settings (same title) keeps it; so does renaming to its own address.
+    await updateGallery(db, owner, galleryId, gallery('15'));
+    expect(await slugOf(galleryId)).toBe(DEMO.zone4EventSlug);
+    await db.update(galleries).set({ publishedAt: new Date() }).where(eq(galleries.id, youthId));
+    await updateGallery(db, owner, youthId, gallery('10', { title: 'U15 and U17' }));
+    expect(await slugOf(youthId)).toBe('kids-races'); // links are out there now
+    expect((await getMyGallery(db, owner, youthId))!.gallery.title).toBe('U15 and U17');
+  });
+
   it('lists only my galleries, with event details', async () => {
     const mine = await listMyGalleries(db, owner);
-    expect(mine).toEqual([
+    expect(mine).toHaveLength(3);
+    expect(mine[0]).toEqual(
       expect.objectContaining({
         id: galleryId,
         state: 'draft',
         eventSlug: DEMO.zone4EventSlug,
         photoCount: 0,
       }),
-    ]);
+    );
     expect(await listMyGalleries(db, stranger)).toEqual([]);
   });
 

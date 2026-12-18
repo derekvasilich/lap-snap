@@ -146,12 +146,13 @@ export interface GalleryPhoto {
 export async function getPhotographerGallery(
   db: AnyDatabase,
   photographerSlug: string,
-  eventSlug: string,
+  gallerySlug: string,
   q = '',
 ) {
   const [gallery] = await db
     .select({
       id: galleries.id,
+      slug: galleries.slug,
       title: galleries.title,
       singlePriceCents: galleries.singlePriceCents,
       packages: galleries.packages,
@@ -171,7 +172,7 @@ export async function getPhotographerGallery(
     .where(
       and(
         eq(photographerProfiles.slug, photographerSlug),
-        eq(events.slug, eventSlug),
+        eq(galleries.slug, gallerySlug),
         eq(galleries.state, 'published'),
         isNotNull(galleries.publishedAt),
       ),
@@ -256,6 +257,7 @@ export async function listPhotographerGalleries(db: AnyDatabase, photographerId:
   const rows = await db
     .select({
       id: galleries.id,
+      slug: galleries.slug,
       title: galleries.title,
       eventSlug: events.slug,
       eventName: events.name,
@@ -289,6 +291,8 @@ export async function listEventGalleries(db: AnyDatabase, eventId: string) {
   const rows = await db
     .select({
       id: galleries.id,
+      slug: galleries.slug,
+      title: galleries.title,
       photographerSlug: photographerProfiles.slug,
       photographerName: photographerProfiles.displayName,
       photoCount:
@@ -306,7 +310,7 @@ export async function listEventGalleries(db: AnyDatabase, eventId: string) {
         eq(galleries.hubVisibility, true),
       ),
     )
-    .orderBy(asc(photographerProfiles.displayName));
+    .orderBy(asc(photographerProfiles.displayName), asc(galleries.createdAt));
   const covers = await galleryCovers(
     db,
     rows.map((r) => r.id),

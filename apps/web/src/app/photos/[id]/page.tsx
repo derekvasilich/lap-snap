@@ -115,7 +115,7 @@ export default async function PhotoPage({ params }: Props) {
           <p className="mt-1">
             Gallery:{' '}
             <Link
-              href={routes.gallery(photo.photographerSlug, photo.eventSlug)}
+              href={routes.gallery(photo.photographerSlug, photo.gallerySlug)}
               className="font-semibold text-ink hover:text-brand"
             >
               {photo.galleryTitle ?? photo.eventName}

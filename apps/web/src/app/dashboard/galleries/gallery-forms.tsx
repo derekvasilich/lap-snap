@@ -160,7 +160,7 @@ export function GalleryForm({
         label="Gallery title (optional)"
         name="title"
         state={state}
-        hint="e.g. The run-up, lap 2"
+        hint="e.g. Youth waves, or The run-up. Also its web address, until you publish."
       >
         <input
           id="title"

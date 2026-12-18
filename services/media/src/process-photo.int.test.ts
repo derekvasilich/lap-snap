@@ -52,7 +52,7 @@ beforeAll(async () => {
     .returning();
   const [gallery] = await db
     .insert(galleries)
-    .values({ photographerId: user!.id, eventId: event!.id, singlePriceCents: 1200 })
+    .values({ photographerId: user!.id, eventId: event!.id, slug: 'g', singlePriceCents: 1200 })
     .returning();
   galleryId = gallery!.id;
 });

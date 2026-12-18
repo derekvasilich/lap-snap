@@ -11,17 +11,17 @@ import { routes } from '@/lib/routes';
 import { GalleryBrowser, type BrowserPhoto, type BrowserSection } from './gallery-browser';
 
 type Props = {
-  params: Promise<{ slug: string; event: string }>;
+  params: Promise<{ slug: string; gallery: string }>;
   searchParams: Promise<{ q?: string }>;
 };
 
 async function load({ params, searchParams }: Props) {
-  const { slug, event } = await params;
+  const { slug, gallery: gallerySlug } = await params;
   const { q } = await searchParams;
   return getPhotographerGallery(
     getDb(),
     decodeURIComponent(slug),
-    decodeURIComponent(event),
+    decodeURIComponent(gallerySlug),
     typeof q === 'string' ? q.slice(0, 60) : '',
   );
 }
@@ -30,7 +30,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const data = await load(props);
   if (!data) return { title: 'Gallery' };
   const { gallery, cover, photoCount } = data;
-  const title = `${gallery.eventName} photos by ${gallery.photographerName}`;
+  const title = `${gallery.title ?? gallery.eventName} photos by ${gallery.photographerName}`;
   const image = mediaUrl(cover?.previewKey);
   return {
     title,
@@ -119,7 +119,7 @@ export default async function GalleryPage(props: Props) {
       </header>
 
       <form
-        action={routes.gallery(gallery.photographerSlug, gallery.eventSlug)}
+        action={routes.gallery(gallery.photographerSlug, gallery.slug)}
         className="flex max-w-lg gap-2"
         role="search"
       >
@@ -160,7 +160,7 @@ export default async function GalleryPage(props: Props) {
           )}
           <p>
             <Link
-              href={routes.gallery(gallery.photographerSlug, gallery.eventSlug)}
+              href={routes.gallery(gallery.photographerSlug, gallery.slug)}
               className="text-zinc-600 underline hover:text-ink"
             >
               Show all {photoCount} photos

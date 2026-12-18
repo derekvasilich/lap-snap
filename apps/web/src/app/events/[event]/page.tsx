@@ -21,6 +21,10 @@ export default async function EventPage({ params }: Props) {
   const data = await getEvent(getDb(), slug);
   if (!data) notFound();
   const { event, races, photographers } = data;
+  // "Photos by": each photographer once, linked to their first gallery here.
+  const byPhotographer = photographers.filter(
+    (g, i) => photographers.findIndex((o) => o.photographerSlug === g.photographerSlug) === i,
+  );
 
   return (
     <div className="space-y-8">
@@ -44,11 +48,11 @@ export default async function EventPage({ params }: Props) {
         {photographers.length > 0 && (
           <p className="mt-2 text-sm text-zinc-600">
             Photos by{' '}
-            {photographers.map((p, i) => (
+            {byPhotographer.map((p, i) => (
               <span key={p.photographerSlug}>
                 {i > 0 && ', '}
                 <Link
-                  href={routes.gallery(p.photographerSlug, event.slug)}
+                  href={routes.gallery(p.photographerSlug, p.slug)}
                   className="font-medium text-ink hover:text-brand"
                 >
                   {p.photographerName}
@@ -71,7 +75,7 @@ export default async function EventPage({ params }: Props) {
               return (
                 <Link
                   key={g.id}
-                  href={routes.gallery(g.photographerSlug, event.slug)}
+                  href={routes.gallery(g.photographerSlug, g.slug)}
                   className="group block overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm hover:border-brand"
                 >
                   <div className="aspect-[3/2] overflow-hidden bg-zinc-200">
@@ -86,6 +90,7 @@ export default async function EventPage({ params }: Props) {
                   </div>
                   <div className="p-3">
                     <div className="font-bold">📷 {g.photographerName}</div>
+                    {g.title && <div className="text-sm text-zinc-700">{g.title}</div>}
                     <div className="text-sm text-zinc-500">{g.photoCount} photos</div>
                   </div>
                 </Link>

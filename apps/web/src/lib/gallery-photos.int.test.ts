@@ -70,7 +70,7 @@ beforeAll(async () => {
   const [event] = await db.select().from(events).where(eq(events.slug, DEMO.zone4EventSlug));
   const [g] = await db
     .insert(galleries)
-    .values({ photographerId: owner, eventId: event!.id, singlePriceCents: 1500 })
+    .values({ photographerId: owner, eventId: event!.id, slug: 'g', singlePriceCents: 1500 })
     .returning({ id: galleries.id });
   galleryId = g!.id;
 
@@ -228,7 +228,7 @@ describe('publishing', () => {
     const [ev] = await db.select().from(events).where(eq(events.slug, DEMO.zone4EventSlug));
     const [empty] = await db
       .insert(galleries)
-      .values({ photographerId: stranger, eventId: ev!.id, singlePriceCents: 1000 })
+      .values({ photographerId: stranger, eventId: ev!.id, slug: 'empty', singlePriceCents: 1000 })
       .returning({ id: galleries.id });
     expect(await setGalleryPublished(db, stranger, empty!.id, true)).toEqual({
       ok: false,
@@ -371,7 +371,7 @@ describe('camera clocks', () => {
     const [ev] = await db.select().from(events).where(eq(events.slug, DEMO.zone4EventSlug));
     const [g] = await db
       .insert(galleries)
-      .values({ photographerId: shooter, eventId: ev!.id, singlePriceCents: 1000 })
+      .values({ photographerId: shooter, eventId: ev!.id, slug: 'g', singlePriceCents: 1000 })
       .returning({ id: galleries.id });
     const gid = g!.id;
     const at = new Date('2025-10-05T13:40:00');

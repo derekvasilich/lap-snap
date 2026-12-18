@@ -82,7 +82,7 @@ beforeAll(async () => {
   const [event] = await db.select().from(events).where(eq(events.slug, DEMO.zone4EventSlug));
   const [row] = await db
     .insert(galleries)
-    .values({ photographerId: owner, eventId: event!.id, singlePriceCents: 1500 })
+    .values({ photographerId: owner, eventId: event!.id, slug: 'g', singlePriceCents: 1500 })
     .returning({ id: galleries.id });
   galleryId = row!.id;
 });

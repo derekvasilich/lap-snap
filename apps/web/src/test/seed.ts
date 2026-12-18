@@ -99,6 +99,7 @@ export async function seedDemo(db: AnyDatabase) {
     .values({
       photographerId: user!.id,
       eventId: event!.id,
+      slug: event!.slug,
       title: 'Hardwood CX — the run-up',
       state: 'published',
       singlePriceCents: 1200,
@@ -106,7 +107,7 @@ export async function seedDemo(db: AnyDatabase) {
       publishedAt: new Date(),
     })
     .onConflictDoUpdate({
-      target: [galleries.photographerId, galleries.eventId],
+      target: [galleries.photographerId, galleries.slug],
       set: { state: 'published' },
     })
     .returning({ id: galleries.id });

@@ -549,6 +549,7 @@ export async function getPhoto(db: AnyDatabase, id: string) {
       height: photos.height,
       capturedAt: photos.capturedAtCorrected,
       galleryTitle: galleries.title,
+      gallerySlug: galleries.slug,
       priceCents: galleries.singlePriceCents,
       packages: galleries.packages,
       currency: galleries.currency,

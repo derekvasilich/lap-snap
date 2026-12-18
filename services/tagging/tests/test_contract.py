@@ -73,8 +73,8 @@ def scenario(db: PsycopgDatabase) -> dict[str, object]:
            returning id::text as id"""
     )
     [gallery] = db.fetch(
-        """insert into galleries (photographer_id, event_id, single_price_cents)
-           select CAST(:u AS uuid), id, 1500 from events where slug = :slug
+        """insert into galleries (photographer_id, event_id, slug, single_price_cents)
+           select CAST(:u AS uuid), id, slug, 1500 from events where slug = :slug
            returning id::text as id""",
         {"u": user["id"], "slug": EVENT},
     )
@@ -359,8 +359,8 @@ def test_kit_matching_suggests_riders_seen_elsewhere_in_the_gallery(
            returning id::text as id"""
     )
     [gallery] = db.fetch(
-        """insert into galleries (photographer_id, event_id, single_price_cents, title)
-           select CAST(:u AS uuid), id, 1500, 'Kit test' from events where slug = :slug
+        """insert into galleries (photographer_id, event_id, slug, single_price_cents, title)
+           select CAST(:u AS uuid), id, 'kit-test', 1500, 'Kit test' from events where slug = :slug
            returning id::text as id""",
         {"u": user["id"], "slug": EVENT},
     )
@@ -480,8 +480,9 @@ def test_untimed_photos_publish_confident_exact_reads(
            returning id::text as id"""
     )
     [gallery] = db.fetch(
-        """insert into galleries (photographer_id, event_id, single_price_cents)
-           select CAST(:u AS uuid), event_id, 1500 from galleries where id = CAST(:g AS uuid)
+        """insert into galleries (photographer_id, event_id, slug, single_price_cents)
+           select CAST(:u AS uuid), event_id, 'untimed', 1500 from galleries
+           where id = CAST(:g AS uuid)
            returning id::text as id""",
         {"u": user["id"], "g": scenario["gallery"]},
     )

@@ -35,6 +35,9 @@ export const galleries = pgTable(
       .notNull()
       .references(() => events.id, { onDelete: 'restrict' }),
     title: text('title'),
+    /** The gallery's URL under the photographer (/p/<photographer>/<slug>): from its title, or
+     *  the event's slug when untitled. Follows the title until first published, then fixed. */
+    slug: text('slug').notNull(),
     state: galleryState('state').notNull().default('draft'),
     singlePriceCents: integer('single_price_cents').notNull(),
     wholeRaceBundlePriceCents: integer('whole_race_bundle_price_cents'),
@@ -56,7 +59,11 @@ export const galleries = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [unique('galleries_photographer_event_uq').on(t.photographerId, t.eventId)],
+  // A photographer can have several galleries at one event (e.g. youth waves on their own).
+  (t) => [
+    unique('galleries_photographer_slug_uq').on(t.photographerId, t.slug),
+    index('galleries_photographer_event_idx').on(t.photographerId, t.eventId),
+  ],
 );
 
 /**

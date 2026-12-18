@@ -144,7 +144,7 @@ beforeAll(async () => {
   }
   const [g] = await db
     .insert(galleries)
-    .values({ photographerId: owner, eventId, singlePriceCents: 1500 })
+    .values({ photographerId: owner, eventId, slug: 'hints', singlePriceCents: 1500 })
     .returning({ id: galleries.id });
   galleryId = g!.id;
   // The photographer shot the masters and Cat B, not the juniors.
