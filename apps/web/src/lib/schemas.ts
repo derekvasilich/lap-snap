@@ -123,6 +123,7 @@ export const gallerySchema = z
     hubVisibility: checkbox,
     crossPhotographerBundles: checkbox,
     accreditationConfirmed: checkbox,
+    kitMatching: checkbox,
     /** "Which waves did you shoot?": each ticked box carries its races' ids, comma-separated. */
     waves: z
       .array(z.string())

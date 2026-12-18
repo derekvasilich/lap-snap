@@ -82,6 +82,7 @@ describe('gallerySchema', () => {
         singlePrice: '15',
         hubVisibility: 'on',
         accreditationConfirmed: 'true',
+        kitMatching: 'on',
       }),
     ).toEqual({
       title: null,
@@ -90,6 +91,7 @@ describe('gallerySchema', () => {
       hubVisibility: true,
       crossPhotographerBundles: false,
       accreditationConfirmed: true,
+      kitMatching: true,
       waves: [],
       wavesShown: false,
       packages: [],

@@ -58,5 +58,6 @@ describe('localTaggingQueue', () => {
     const queue = localTaggingQueue({ LOCAL_TAGGING: 'off' });
     await expect(queue.requestSolve('g')).resolves.toBeUndefined();
     await expect(queue.photoProcessed('p')).resolves.toBeUndefined();
+    await expect(queue.fingerprintPhotos(['p'])).resolves.toBeUndefined();
   });
 });

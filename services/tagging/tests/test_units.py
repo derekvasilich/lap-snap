@@ -424,6 +424,30 @@ def test_tagging_handler_reads_plates_then_requests_one_solve_per_gallery(
     }
 
 
+def test_tagging_handler_fingerprints_without_re_reading(monkeypatch: pytest.MonkeyPatch) -> None:
+    printed: list[str] = []
+    monkeypatch.setattr(handler_mod, "tag_photo", lambda *_: pytest.fail("re-read"))
+    monkeypatch.setattr(
+        handler_mod, "fingerprint_photo", lambda _db, _s, _f, photo_id: printed.append(photo_id)
+    )
+    monkeypatch.setattr(handler_mod, "gallery_of", lambda _db, _p: "g1")
+    requested: list[str] = []
+    message = {"messageId": "m1", "body": json.dumps({"photoId": "p1", "fingerprint": True})}
+    no_finder = handler_mod.Deps(db=None, store=None, reader=None, request_solve=requested.append)  # type: ignore[arg-type]
+    handler_mod.handle_tagging({"Records": [message]}, no_finder)
+    assert printed == []  # no kit models: nothing to do
+    deps = handler_mod.Deps(
+        db=None,  # type: ignore[arg-type]
+        store=None,  # type: ignore[arg-type]
+        reader=None,  # type: ignore[arg-type]
+        request_solve=requested.append,
+        finder=object(),  # type: ignore[arg-type]
+    )
+    assert handler_mod.handle_tagging({"Records": [message]}, deps) == {"batchItemFailures": []}
+    assert printed == ["p1"]
+    assert requested == ["g1", "g1"]  # then the gallery is re-solved for suggestions
+
+
 def test_solve_handler_merges_requests_per_gallery(monkeypatch: pytest.MonkeyPatch) -> None:
     solved: list[str] = []
 

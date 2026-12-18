@@ -132,6 +132,22 @@ describe('Zone4 import (absolute crossing times)', () => {
     const [event] = await db.select().from(events).where(eq(events.id, eventId));
     expect(event).toMatchObject({ startsOn: '2025-10-05', discipline: 'cx', country: 'CA' });
 
+    const all = await db.select().from(races).where(eq(races.eventId, eventId));
+    // Minors' races are marked youth (kit matching stays off for them); 15 races, 6 youth.
+    expect(
+      all
+        .filter((r) => r.youth)
+        .map((r) => r.name)
+        .sort(),
+    ).toEqual([
+      'U13 Boys (8-12 yrs)',
+      'U13 Girls (8-12 yrs)',
+      'U15 Boys (13-14 yrs)',
+      'U15 Girls (13-14 yrs)',
+      'U17 Boys (15-16 yrs)',
+      'U17 Girls (15-16 yrs)',
+    ]);
+
     const catA = await raceByName(eventId, 'Category A Men (17+)');
     expect(catA).toMatchObject({ startSource: 'recorded', status: 'provisional' });
     expect(catA.actualStartAt?.getTime()).toBe(1_759_685_274_317);

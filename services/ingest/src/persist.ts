@@ -14,6 +14,7 @@ import {
   regionFromLocation,
   detectRaceMoments,
   ImporterError,
+  isYouthRace,
   RaceDataError,
   slugify,
   uniqueSlug,
@@ -127,6 +128,7 @@ export async function persistResults(
       const values = {
         name: race.name,
         wave: race.wave,
+        youth: isYouthRace(race.name),
         expectedLaps: race.expectedLaps,
         actualStartAt: start.atMs === null ? null : new Date(start.atMs),
         startSource: start.source,

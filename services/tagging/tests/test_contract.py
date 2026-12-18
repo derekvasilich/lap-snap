@@ -19,7 +19,14 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from lapsnap_tagging.db import PsycopgDatabase
-from lapsnap_tagging.pipeline import TextRead, solve_gallery, tag_photo
+from lapsnap_tagging.pipeline import (
+    TextRead,
+    fingerprint_photo,
+    kit_matching_on,
+    purge_expired_kit,
+    solve_gallery,
+    tag_photo,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -323,15 +330,28 @@ class FakeFinder:
     def __init__(self, riders: dict[str, list[tuple[tuple[float, float, float, float], int]]]):
         self.riders = riders
 
+    @staticmethod
+    def _vector(kit: int) -> list[float]:
+        vector = [0.02] * 768
+        vector[kit] = 1.0
+        return vector
+
     def find(
-        self, image: bytes, plates: object
-    ) -> list[tuple[tuple[float, float, float, float], list[float]]]:
-        out: list[tuple[tuple[float, float, float, float], list[float]]] = []
-        for box, kit in self.riders.get(image.decode(), []):
-            vector = [0.02] * 768
-            vector[kit] = 1.0
-            out.append((box, vector))
-        return out
+        self, image: bytes, plates: object, fingerprint: bool = True
+    ) -> list[tuple[tuple[float, float, float, float], list[float] | None]]:
+        return [
+            (box, self._vector(kit) if fingerprint else None)
+            for box, kit in self.riders.get(image.decode(), [])
+        ]
+
+    def fingerprints(
+        self, image: bytes, boxes: list[tuple[float, float, float, float]]
+    ) -> list[list[float]]:
+        kits = dict(self.riders.get(image.decode(), []))
+        return [
+            self._vector(next(k for b, k in kits.items() if b == pytest.approx(box)))
+            for box in boxes
+        ]
 
 
 class ChestFakeReader(FakeReader):
@@ -365,6 +385,13 @@ def test_kit_matching_suggests_riders_seen_elsewhere_in_the_gallery(
         {"u": user["id"], "slug": EVENT},
     )
     g = gallery["id"]
+    # An adult wave: kit matching never runs on youth races (tested at the end).
+    db.execute(
+        """insert into gallery_races (gallery_id, race_id)
+           select CAST(:g AS uuid), r.id from races r join events e on e.id = r.event_id
+           where e.slug = :slug and r.name = :race""",
+        {"g": g, "slug": EVENT, "race": RACE},
+    )
     [x, y] = db.fetch(
         """select rp.id::text as id, rp.bib from race_participants rp
            join races r on r.id = rp.race_id join events e on e.id = r.event_id
@@ -467,6 +494,75 @@ def test_kit_matching_suggests_riders_seen_elsewhere_in_the_gallery(
     )
     assert solve_gallery(db, g).kit_tags == 0
     assert (photo[0], y["id"], "confirmed", True) in kit_tags()
+
+    def fingerprinted() -> int:
+        return db.fetch(
+            """select count(*) as n from detected_riders d join photos p on p.id = d.photo_id
+               where p.gallery_id = CAST(:g AS uuid) and d.embedding is not null""",
+            {"g": g},
+        )[0]["n"]
+
+    printed = fingerprinted()
+    assert printed > 0
+    db.execute(
+        """update photo_tags set state = 'possible'
+           where photo_id = CAST(:p AS uuid) and source = 'reid'""",
+        {"p": photo[1]},
+    )  # an open suggestion again
+
+    # The photographer adds a youth wave: no fingerprints of minors, so every fingerprint
+    # and open suggestion goes; their own decisions (the confirmed one) stay.
+    db.execute(
+        """insert into gallery_races (gallery_id, race_id)
+           select CAST(:g AS uuid), r.id from races r join events e on e.id = r.event_id
+           where e.slug = :slug and r.youth limit 1""",
+        {"g": g, "slug": EVENT},
+    )
+    assert kit_matching_on(db, g) is False
+    assert solve_gallery(db, g).kit_tags == 0
+    assert fingerprinted() == 0
+    assert kit_tags() == [(photo[0], y["id"], "confirmed", True)]
+    tag_photo(db, FakeStore(), reader, photo[2], finder)  # new reads aren't fingerprinted
+    assert fingerprinted() == 0
+    assert fingerprint_photo(db, FakeStore(), finder, photo[0]) == 0
+
+    # Youth wave removed: fingerprints are filled in for the riders already found (boxes and
+    # tags kept, no re-read), and suggestions come back.
+    db.execute(
+        """delete from gallery_races gr using races r
+           where gr.race_id = r.id and gr.gallery_id = CAST(:g AS uuid) and r.youth""",
+        {"g": g},
+    )
+    assert kit_matching_on(db, g) is True
+    for pid in photo:
+        fingerprint_photo(db, FakeStore(), finder, pid)
+    assert fingerprinted() == printed
+    assert solve_gallery(db, g).kit_tags == 1
+
+    # Switched off in the gallery's settings: same as youth.
+    db.execute("update galleries set kit_matching = false where id = CAST(:g AS uuid)", {"g": g})
+    assert solve_gallery(db, g).kit_tags == 0
+    assert fingerprinted() == 0
+
+    # 30 days after publishing, fingerprints are deleted (daily) and never made again.
+    def published_ago(interval: str) -> None:
+        db.execute(
+            """update galleries set published_at = now() - CAST(:i AS interval)
+               where id = CAST(:g AS uuid)""",
+            {"g": g, "i": interval},
+        )
+
+    db.execute("update galleries set kit_matching = true where id = CAST(:g AS uuid)", {"g": g})
+    for pid in photo:
+        fingerprint_photo(db, FakeStore(), finder, pid)
+    published_ago("29 days")
+    assert purge_expired_kit(db) == []
+    assert fingerprinted() == printed
+    published_ago("31 days")
+    assert purge_expired_kit(db) == [g]
+    assert fingerprinted() == 0
+    assert kit_matching_on(db, g) is False
+    assert fingerprint_photo(db, FakeStore(), finder, photo[0]) == 0
 
 
 def test_untimed_photos_publish_confident_exact_reads(

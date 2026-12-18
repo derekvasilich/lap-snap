@@ -26,6 +26,16 @@ function mockClient(
 }
 
 describe('s3UploadStore', () => {
+  it('deletes in batches of 1000, the most S3 takes per request', async () => {
+    const { client, calls } = mockClient(() => ({}));
+    await s3UploadStore(client, 'originals').remove(
+      Array.from({ length: 2500 }, (_, i) => `k${i}`),
+    );
+    expect(calls.map((c) => (c.input.Delete as { Objects: unknown[] }).Objects.length)).toEqual([
+      1000, 1000, 500,
+    ]);
+  });
+
   it('maps each operation to the S3 command on the bucket', async () => {
     const { client, calls } = mockClient((name) =>
       name === 'CreateMultipartUploadCommand'

@@ -82,6 +82,10 @@ export function localTaggingQueue(
       // Every unread photo, whichever gallery: one run picks up a whole upload batch.
       void reader?.request('unread');
     },
+    async fingerprintPhotos() {
+      // The same run fills in fingerprints wherever kit matching is on and they're missing.
+      void reader?.request('unread');
+    },
     async requestSolve(galleryId) {
       // Not awaited: tagging stays instant; the next page refresh shows the results.
       void solver?.request(galleryId);

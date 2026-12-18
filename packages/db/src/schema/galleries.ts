@@ -55,6 +55,9 @@ export const galleries = pgTable(
     /** Photographer Protections: include photos in bundles spanning several photographers. */
     crossPhotographerBundles: boolean('cross_photographer_bundles').notNull().default(false),
     accreditationConfirmed: boolean('accreditation_confirmed').notNull().default(false),
+    /** Look-alike suggestions (kit matching). Only takes effect without youth riders in the
+     *  gallery's waves; see lib/kit-matching.ts. */
+    kitMatching: boolean('kit_matching').notNull().default(true),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

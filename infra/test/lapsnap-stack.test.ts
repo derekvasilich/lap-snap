@@ -221,6 +221,17 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
     template.hasOutput('PhotoQueueUrl', Match.anyValue());
   });
 
+  it('deletes expired kit fingerprints daily', () => {
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Description: 'Delete kit fingerprints in galleries published over 30 days ago',
+      ImageConfig: { Command: ['lapsnap_tagging.handler.purge_handler'] },
+    });
+    template.hasResourceProperties('AWS::Events::Rule', {
+      ScheduleExpression: 'cron(30 8 * * ? *)',
+      State: 'ENABLED',
+    });
+  });
+
   it('pays photographers daily from a Lambda with the Stripe key in Secrets Manager', () => {
     template.hasResourceProperties('AWS::Lambda::Function', {
       Timeout: 300,

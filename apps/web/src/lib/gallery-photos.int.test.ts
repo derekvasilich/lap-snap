@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   events,
@@ -19,6 +19,7 @@ import { startTestDatabase, type TestDatabase } from '@lapsnap/db/testing';
 import { DEMO, seedDemo } from '../test/seed';
 import {
   confirmTag,
+  deleteGallery,
   deletePhoto,
   listCameraClocks,
   setClockOverride,
@@ -30,7 +31,7 @@ import {
   setGalleryPublished,
   tagPhotoByBib,
 } from './gallery-photos';
-import { upsertUser } from './photographer';
+import { getMyGallery, listMyGalleries, upsertUser } from './photographer';
 
 let testDb: TestDatabase;
 let db: AnyDatabase;
@@ -450,5 +451,91 @@ describe('camera clocks', () => {
       offsetMs: 3_620_000,
       manual: false,
     });
+  });
+});
+
+describe('deleting a gallery', () => {
+  async function galleryWith(slug: string, n: number) {
+    const [ev] = await db.select().from(events).where(eq(events.slug, DEMO.zone4EventSlug));
+    const [g] = await db
+      .insert(galleries)
+      .values({ photographerId: owner, eventId: ev!.id, slug, singlePriceCents: 1000 })
+      .returning({ id: galleries.id });
+    const ids: string[] = [];
+    for (let i = 0; i < n; i++) {
+      const [p] = await db
+        .insert(photos)
+        .values({
+          galleryId: g!.id,
+          originalKey: `originals/${slug}/${i}.jpg`,
+          previewKey: `previews/${slug}/${i}.jpg`,
+          thumbKey: null,
+          sha256: `${slug}-${i}`.padEnd(64, '0'),
+          status: 'ready',
+        })
+        .returning({ id: photos.id });
+      ids.push(p!.id);
+    }
+    return { id: g!.id, photos: ids };
+  }
+
+  it('removes an unsold gallery and everything in it, for its owner only', async () => {
+    const g = await galleryWith('to-delete', 2);
+    expect(await deleteGallery(db, stranger, g.id)).toBeNull();
+    expect(await deleteGallery(db, owner, g.id)).toEqual({
+      originals: ['originals/to-delete/0.jpg', 'originals/to-delete/1.jpg'],
+      derivatives: ['previews/to-delete/0.jpg', 'previews/to-delete/1.jpg'],
+    });
+    expect(await db.$count(galleries, eq(galleries.id, g.id))).toBe(0);
+    expect(await db.$count(photos, inArray(photos.id, g.photos))).toBe(0);
+    expect(await deleteGallery(db, owner, g.id)).toBeNull();
+    expect(await deleteGallery(db, owner, 'not-a-uuid')).toBeNull();
+  });
+
+  it('keeps sold photos for their buyers and archives the gallery', async () => {
+    const g = await galleryWith('sold-some', 2);
+    const [sold, unsold] = g.photos as [string, string];
+    const [fees] = await db
+      .insert(feeSchedules)
+      .values({ version: 98, pctBps: 1000, fixedCents: 0, effectiveFrom: '2025-01-01' })
+      .returning({ id: feeSchedules.id });
+    const [order] = await db
+      .insert(orders)
+      .values({
+        buyerEmail: 'buyer@example.com',
+        downloadToken: 'sold-gallery-test-token',
+        paymentProvider: 'stripe',
+        currency: 'CAD',
+        subtotalCents: 1000,
+        serviceFeeCents: 0,
+        taxCents: 0,
+        totalCents: 1000,
+        feeScheduleId: fees!.id,
+      })
+      .returning({ id: orders.id });
+    await db.insert(orderItems).values({
+      orderId: order!.id,
+      kind: 'photo',
+      photographerId: owner,
+      galleryId: g.id,
+      photoId: sold,
+      listPriceCents: 1000,
+      photographerCreditCents: 900,
+    });
+
+    expect(await deleteGallery(db, owner, g.id)).toEqual({
+      originals: ['originals/sold-some/1.jpg'], // the buyer still downloads the sold one
+      derivatives: ['previews/sold-some/0.jpg', 'previews/sold-some/1.jpg'],
+    });
+    expect(await db.$count(photos, eq(photos.id, unsold))).toBe(0);
+    const [kept] = await db.select().from(photos).where(eq(photos.id, sold));
+    expect(kept).toMatchObject({ status: 'deleted', previewKey: null });
+    const [archived] = await db.select().from(galleries).where(eq(galleries.id, g.id));
+    expect(archived).toMatchObject({ state: 'archived', hubVisibility: false });
+    expect(archived!.slug).not.toBe('sold-some'); // the address is free again
+    // Gone from the photographer's pages, and can't be deleted twice.
+    expect(await getMyGallery(db, owner, g.id)).toBeNull();
+    expect((await listMyGalleries(db, owner)).some((x) => x.id === g.id)).toBe(false);
+    expect(await deleteGallery(db, owner, g.id)).toBeNull();
   });
 });

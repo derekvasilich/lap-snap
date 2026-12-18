@@ -2,7 +2,7 @@
  * Photographer-side data: accounts, profiles, galleries, manually created events.
  * Every gallery function takes the acting user's id and only touches that user's galleries.
  */
-import { and, asc, desc, eq, like, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, like, ne, or, sql } from 'drizzle-orm';
 import { findRegion, slugify, uniqueSlug } from '@lapsnap/core';
 import { listPhotographerGalleries } from './public-gallery';
 import {
@@ -112,7 +112,7 @@ export async function listMyGalleries(db: AnyDatabase, userId: string) {
     })
     .from(galleries)
     .innerJoin(events, eq(events.id, galleries.eventId))
-    .where(eq(galleries.photographerId, userId))
+    .where(and(eq(galleries.photographerId, userId), ne(galleries.state, 'archived')))
     .orderBy(desc(events.startsOn), asc(events.name), asc(galleries.createdAt));
 }
 
@@ -177,6 +177,7 @@ function galleryValues(input: GalleryInput) {
     hubVisibility: input.hubVisibility,
     crossPhotographerBundles: input.crossPhotographerBundles,
     accreditationConfirmed: input.accreditationConfirmed,
+    kitMatching: input.kitMatching,
   };
 }
 
@@ -257,7 +258,13 @@ export async function getMyGallery(db: AnyDatabase, userId: string, galleryId: s
     })
     .from(galleries)
     .innerJoin(events, eq(events.id, galleries.eventId))
-    .where(and(eq(galleries.id, galleryId), eq(galleries.photographerId, userId)));
+    .where(
+      and(
+        eq(galleries.id, galleryId),
+        eq(galleries.photographerId, userId),
+        ne(galleries.state, 'archived'), // deleted, kept only for its sales
+      ),
+    );
   return row ?? null;
 }
 

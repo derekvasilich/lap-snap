@@ -322,17 +322,35 @@ class KitFinder:
         self._dir = models
         self._models: tuple[Any, Any] | None = None
 
-    def find(self, image: bytes, plates: Sequence[Box]) -> list[tuple[Box, list[float]]]:
+    def _load(self) -> tuple[Any, Any]:
         from .kit_models import ReidFingerprinter, YoloxDetector, ensure_model
-        from .ocr import prepare
 
         if self._models is None:
             self._models = (
                 YoloxDetector(ensure_model("yolox_s", self._dir)),
                 ReidFingerprinter(ensure_model("youtu_reid", self._dir)),
             )
-        detector, fingerprinter = self._models
+        return self._models
+
+    def find(
+        self, image: bytes, plates: Sequence[Box], fingerprint: bool = True
+    ) -> list[tuple[Box, list[float] | None]]:
+        """Riders' boxes, with kit fingerprints unless ``fingerprint`` is off (youth)."""
+        from .ocr import prepare
+
+        detector, _ = self._load()
         pixels = prepare(image)
         boxes = rider_boxes(detector.detect(pixels), plates)
-        vectors = fingerprinter.fingerprints(pixels, boxes)
-        return [(b, [float(x) for x in v]) for b, v in zip(boxes, vectors, strict=True)]
+        if not fingerprint:
+            return [(b, None) for b in boxes]
+        return list(zip(boxes, self._fingerprint(pixels, boxes), strict=True))
+
+    def fingerprints(self, image: bytes, boxes: Sequence[Box]) -> list[list[float]]:
+        """Fingerprints for riders already found (kit matching turned back on)."""
+        from .ocr import prepare
+
+        return self._fingerprint(prepare(image), boxes)
+
+    def _fingerprint(self, pixels: Any, boxes: Sequence[Box]) -> list[list[float]]:
+        _, fingerprinter = self._load()
+        return [[float(x) for x in v] for v in fingerprinter.fingerprints(pixels, list(boxes))]

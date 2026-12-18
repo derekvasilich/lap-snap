@@ -260,6 +260,23 @@ describe('tagging queue', () => {
     const queue = sqsTaggingQueue({ send } as never, taggingQueueUrlsFromEnv({}));
     await queue.photoProcessed('p1');
     await queue.requestSolve('g1');
+    await queue.fingerprintPhotos(['p1']);
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it('asks for fingerprints in batches of 10, flagged so photos are not re-read', async () => {
+    const send = vi.fn().mockResolvedValue({});
+    const queue = sqsTaggingQueue(
+      { send } as never,
+      taggingQueueUrlsFromEnv({ TAGGING_QUEUE_URL: 'https://sqs/tagging' }),
+    );
+    await queue.fingerprintPhotos(Array.from({ length: 12 }, (_, i) => `p${i}`));
+    expect(send.mock.calls.map(([c]) => c.input.Entries.length)).toEqual([10, 2]);
+    expect(send.mock.calls[0]![0].input.Entries[0]).toEqual({
+      Id: '0',
+      MessageBody: '{"photoId":"p0","fingerprint":true}',
+    });
+    send.mockResolvedValueOnce({ Failed: [{ Id: '0' }] });
+    await expect(queue.fingerprintPhotos(['p1'])).rejects.toThrow('Failed to queue 1 photo(s)');
   });
 });

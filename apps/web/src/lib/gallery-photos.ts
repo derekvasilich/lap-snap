@@ -2,7 +2,7 @@
  * The photographer's own view of a gallery: every photo (any status), tags with race context,
  * manual plate tagging, deletion and publishing. Every function checks gallery ownership.
  */
-import { and, asc, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 import { riderStateAt, type DerivedPassing } from '@lapsnap/core';
 import {
   cameraClockOffsets,
@@ -757,6 +757,87 @@ export async function deletePhoto(
   }
   await db.delete(photos).where(eq(photos.id, photo.id));
   return { original: photo.originalKey, derivatives };
+}
+
+/**
+ * Delete a whole gallery. Returns the storage keys to remove, or null if it isn't mine.
+ * Without sales, everything goes. With sales, buyers keep their downloads: unsold photos are
+ * removed, sold ones lose their public previews but keep their originals (like deletePhoto),
+ * and the gallery is archived (gone from the dashboard and public pages; its address freed).
+ */
+export async function deleteGallery(
+  db: AnyDatabase,
+  userId: string,
+  galleryId: string,
+): Promise<{ originals: string[]; derivatives: string[] } | null> {
+  if (!isUuid(galleryId)) return null;
+  const [gallery] = await db
+    .select({ id: galleries.id, slug: galleries.slug })
+    .from(galleries)
+    .where(
+      and(
+        eq(galleries.id, galleryId),
+        eq(galleries.photographerId, userId),
+        ne(galleries.state, 'archived'),
+      ),
+    );
+  if (!gallery) return null;
+  const all = await db
+    .select({
+      id: photos.id,
+      originalKey: photos.originalKey,
+      previewKey: photos.previewKey,
+      thumbKey: photos.thumbKey,
+    })
+    .from(photos)
+    .where(eq(photos.galleryId, galleryId));
+  const derivatives = all.flatMap((p) => [p.previewKey, p.thumbKey]).filter((k) => k !== null);
+  const sales = await db.$count(orderItems, eq(orderItems.galleryId, galleryId));
+  if (sales === 0) {
+    await db.delete(galleries).where(eq(galleries.id, galleryId)); // photos, tags… cascade
+    return { originals: all.map((p) => p.originalKey), derivatives };
+  }
+  const bought = await db
+    .select({ id: photos.id })
+    .from(photos)
+    .where(
+      and(
+        eq(photos.galleryId, galleryId),
+        or(
+          inArray(photos.id, db.select({ id: orderItems.photoId }).from(orderItems)),
+          inArray(photos.id, db.select({ id: orderItemPhotos.photoId }).from(orderItemPhotos)),
+        ),
+      ),
+    );
+  const sold = bought.map((p) => p.id);
+  const unsold = all.filter((p) => !sold.includes(p.id));
+  await db.transaction(async (tx) => {
+    if (unsold.length)
+      await tx.delete(photos).where(
+        inArray(
+          photos.id,
+          unsold.map((p) => p.id),
+        ),
+      );
+    if (sold.length) {
+      await tx
+        .update(photos)
+        .set({ status: 'deleted', previewKey: null, thumbKey: null })
+        .where(inArray(photos.id, sold));
+      await tx.delete(photoTags).where(inArray(photoTags.photoId, sold));
+      await tx.delete(detectedRiders).where(inArray(detectedRiders.photoId, sold));
+    }
+    await tx
+      .update(galleries)
+      .set({
+        state: 'archived',
+        hubVisibility: false,
+        coverPhotoId: null,
+        slug: `${gallery.slug}-deleted-${gallery.id.slice(0, 8)}`,
+      })
+      .where(eq(galleries.id, galleryId));
+  });
+  return { originals: unsold.map((p) => p.originalKey), derivatives };
 }
 
 // ── Cover photo ────────────────────────────────────────────────────────────────────────────

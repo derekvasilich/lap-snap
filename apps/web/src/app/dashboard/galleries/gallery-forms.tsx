@@ -1,5 +1,5 @@
 'use client';
-import { useActionState } from 'react';
+import { useActionState, useState, type FormEvent } from 'react';
 import {
   Checkbox,
   checkedOf,
@@ -29,6 +29,7 @@ export interface GalleryFormValues {
   hubVisibility?: boolean;
   crossPhotographerBundles?: boolean;
   accreditationConfirmed?: boolean;
+  kitMatching?: boolean;
   /** Races the gallery is limited to; empty or missing means the whole event. */
   raceIds?: string[];
 }
@@ -116,7 +117,14 @@ function WaveChoice({
                 className="mt-1 h-4 w-4 accent-brand"
               />
               <span>
-                <span className="block text-sm font-semibold">{wave.label}</span>
+                <span className="block text-sm font-semibold">
+                  {wave.label}
+                  {wave.youth && (
+                    <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
+                      Youth
+                    </span>
+                  )}
+                </span>
                 {wave.detail && <span className="block text-xs text-zinc-500">{wave.detail}</span>}
               </span>
             </label>
@@ -130,6 +138,58 @@ function WaveChoice({
       )}
     </fieldset>
   );
+}
+
+/** Look-alike suggestions: on by default, never with youth waves ticked. */
+function KitMatchingChoice({
+  youthWaves,
+  defaultChecked,
+  state,
+}: {
+  youthWaves: string[];
+  defaultChecked: boolean;
+  state: FormState;
+}) {
+  const label = 'Look-alike suggestions (kit matching)';
+  const hint =
+    'Suggests riders whose plate isn’t visible, from the kit they wear in your other photos. ' +
+    'The kit data is deleted 30 days after you publish.';
+  if (youthWaves.length === 0) {
+    return (
+      <Checkbox
+        name="kitMatching"
+        state={state}
+        defaultChecked={defaultChecked}
+        label={label}
+        hint={hint}
+      />
+    );
+  }
+  return (
+    <div>
+      {/* Keeps the setting for when the youth waves come out. */}
+      {defaultChecked && <input type="hidden" name="kitMatching" value="on" />}
+      <label className="flex gap-3 opacity-60">
+        <input type="checkbox" disabled className="mt-1 h-4 w-4" />
+        <span className="block text-sm font-semibold">{label}: off</span>
+      </label>
+      <p
+        role="note"
+        className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+      >
+        Off because this gallery includes youth waves ({youthWaves.join(', ')}). LapSnap never
+        matches minors by what they wear. Plate reading still works. Shot adult waves too? Put the
+        youth waves in a gallery of their own to keep look-alike suggestions for the rest.
+      </p>
+    </div>
+  );
+}
+
+/** Youth waves ticked in the form (every wave counts when there's no choice to make). */
+function tickedYouth(waves: WaveOption[], ticked: (value: string) => boolean): string[] {
+  return waves
+    .filter((w) => w.youth && (waves.length < 2 || ticked(w.raceIds.join(','))))
+    .map((w) => w.label);
 }
 
 /** Create (with eventSlug) or edit (with galleryId) a gallery's settings. */
@@ -151,8 +211,27 @@ export function GalleryForm({
     galleryId ? updateGalleryAction : createGalleryAction,
     {},
   );
+  const scope = new Set(defaults.raceIds ?? []);
+  const [youthWaves, setYouthWaves] = useState(() =>
+    tickedYouth(waves, (value) =>
+      checkedOf(
+        state,
+        'waves',
+        scope.size === 0 || value.split(',').some((id) => scope.has(id)),
+        value,
+      ),
+    ),
+  );
+  const onChange = (e: FormEvent<HTMLFormElement>) => {
+    const ticked = new Set(new FormData(e.currentTarget).getAll('waves').map(String));
+    setYouthWaves(tickedYouth(waves, (value) => ticked.has(value)));
+  };
   return (
-    <form action={action} className="space-y-5 rounded-xl border border-zinc-200 bg-white p-6">
+    <form
+      action={action}
+      onChange={onChange}
+      className="space-y-5 rounded-xl border border-zinc-200 bg-white p-6"
+    >
       <FormMessage state={state} />
       {eventSlug && <input type="hidden" name="eventSlug" value={eventSlug} />}
       {galleryId && <input type="hidden" name="galleryId" value={galleryId} />}
@@ -208,6 +287,11 @@ export function GalleryForm({
       {waves.length > 1 && (
         <WaveChoice waves={waves} selected={defaults.raceIds ?? []} state={state} />
       )}
+      <KitMatchingChoice
+        youthWaves={youthWaves}
+        defaultChecked={defaults.kitMatching ?? true}
+        state={state}
+      />
       <Checkbox
         name="hubVisibility"
         state={state}

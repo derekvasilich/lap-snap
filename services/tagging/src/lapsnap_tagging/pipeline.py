@@ -84,11 +84,71 @@ class OriginalStore(Protocol):
 
 class RiderFinder(Protocol):
     """Riders in a photo (normalized boxes) with their kit fingerprints. ``plates``: where
-    number-like text was read, so a rider without a visible bike still counts."""
+    number-like text was read, so a rider without a visible bike still counts. Without
+    ``fingerprint`` (kit matching off for the gallery), only the boxes: fingerprints None."""
 
     def find(
-        self, image: bytes, plates: Sequence[tuple[float, float, float, float]]
-    ) -> list[tuple[tuple[float, float, float, float], list[float]]]: ...
+        self,
+        image: bytes,
+        plates: Sequence[tuple[float, float, float, float]],
+        fingerprint: bool = True,
+    ) -> list[tuple[tuple[float, float, float, float], list[float] | None]]: ...
+
+    def fingerprints(
+        self, image: bytes, boxes: Sequence[tuple[float, float, float, float]]
+    ) -> list[list[float]]: ...
+
+
+# Youth races a gallery's riders could be in: its waves' (every wave when it has none), and any
+# that started with them (a youth race sharing an adult wave's start). Kit matching (appearance
+# fingerprints) never runs on minors, so any row here turns it off for the gallery.
+_GALLERY_YOUTH_SQL = """
+select distinct y.name from galleries g
+join races y on y.event_id = g.event_id and y.youth
+where g.id = CAST(:g AS uuid) and (
+  not exists (select 1 from gallery_races gr where gr.gallery_id = g.id)
+  or exists (
+    select 1 from gallery_races gr join races r on r.id = gr.race_id
+    where gr.gallery_id = g.id and (
+      r.id = y.id
+      or (r.wave is not null and r.wave = y.wave)
+      or (r.actual_start_at is not null and r.actual_start_at = y.actual_start_at))))
+order by 1
+"""
+
+
+# Kit fingerprints are only for tagging: deleted this long after the gallery is first published
+# (the Privacy Policy says so).
+KIT_RETENTION_DAYS = 30
+
+_KIT_SETTING_SQL = f"""
+select g.kit_matching and (
+         g.published_at is null
+         or g.published_at > now() - interval '{KIT_RETENTION_DAYS} days') as allowed
+from galleries g where g.id = CAST(:g AS uuid)
+"""
+
+
+def kit_matching_on(db: Database, gallery_id: str) -> bool:
+    """The photographer's setting, no youth riders in the gallery's waves, and within
+    KIT_RETENTION_DAYS of publishing."""
+    [g] = db.fetch(_KIT_SETTING_SQL, {"g": gallery_id}) or [{"allowed": False}]
+    return bool(g["allowed"]) and not db.fetch(_GALLERY_YOUTH_SQL, {"g": gallery_id})
+
+
+def purge_expired_kit(db: Database) -> list[str]:
+    """Delete kit fingerprints (and open look-alike suggestions) in galleries published more
+    than KIT_RETENTION_DAYS ago. Runs daily; returns the galleries cleaned."""
+    expired = db.fetch(
+        f"""select distinct p.gallery_id::text as id
+            from detected_riders d join photos p on p.id = d.photo_id
+            join galleries g on g.id = p.gallery_id
+            where d.embedding is not null
+              and g.published_at <= now() - interval '{KIT_RETENTION_DAYS} days'"""
+    )
+    for g in expired:
+        forget_kit(db, g["id"])
+    return [g["id"] for g in expired]
 
 
 # ── Time ────────────────────────────────────────────────────────────────────────────────────
@@ -329,7 +389,8 @@ def tag_photo(
     image = store.get_original(photo["original_key"])
     reads = reader.read(image)
     numbers = [r for r in reads if partial_number(r.text) is not None]
-    riders = finder.find(image, [r.box for r in numbers]) if finder else []
+    fingerprint = finder is not None and kit_matching_on(db, photo["gallery_id"])
+    riders = finder.find(image, [r.box for r in numbers], fingerprint) if finder else []
     chests = [
         [r for r in chest if r.score >= CHEST_MIN_SCORE]
         for chest in (
@@ -359,7 +420,7 @@ def tag_photo(
             "bbox": _box(box),
             "regions": [],
             "ocr": [],
-            "embedding": "[" + ",".join(f"{x:.5f}" for x in vector) + "]",
+            "embedding": _vector(vector),
         }
         for box, vector in riders
     ]
@@ -597,13 +658,20 @@ def solve_gallery(
             )
 
     # Kit matching: riders identified somewhere in the gallery, suggested where they appear
-    # unidentified. Never over a rider already tagged (or rejected) in that photo.
+    # unidentified. Never over a rider already tagged (or rejected) in that photo. When it's
+    # off (the photographer's setting, or youth riders in the gallery), its suggestions and
+    # every fingerprint go.
     taken: dict[str, set[str]] = defaultdict(set)
     for t in all_tags:
         taken[t["photo_id"]].add(t["participant_id"])
     for photo_id, extra in shared.items():
         taken[photo_id] |= set(extra)
-    kit = kit_matches(db, gallery_id, timing, all_tags, taken)
+    kit: list[tuple[str, KitMatch]] = []
+    if kit_matching_on(db, gallery_id):
+        kit = kit_matches(db, gallery_id, timing, all_tags, taken)
+    else:
+        forget_kit(db, gallery_id)
+        rows = [r for r in rows if r["source"] != "reid"]
     for detected_rider_id, m in kit:
         photo_id = m.figure.photo
         rider = timing.participant(m.rider)
@@ -625,6 +693,65 @@ def solve_gallery(
 
     _save_offsets(db, gallery_id, cameras, overrides)
     return GallerySolve(cameras, len(changes), sum(len(v) for v in shared.values()), len(kit))
+
+
+def forget_kit(db: Database, gallery_id: str) -> None:
+    """Delete a gallery's kit fingerprints and the machine suggestions made from them."""
+    db.execute(
+        """delete from photo_tags t using photos p
+           where p.id = t.photo_id and p.gallery_id = CAST(:g AS uuid)
+             and t.source = 'reid' and t.state in ('auto', 'possible')""",
+        {"g": gallery_id},
+    )
+    db.execute(
+        """update detected_riders d set embedding = null from photos p
+           where p.id = d.photo_id and p.gallery_id = CAST(:g AS uuid)
+             and d.embedding is not null""",
+        {"g": gallery_id},
+    )
+
+
+# Riders found by the person detector (not a plate-only box, whose bbox is the plate read)
+# that have no fingerprint: kit matching was off when they were read.
+_UNPRINTED_SQL = """
+select d.id::text as id, d.bbox from detected_riders d
+where d.photo_id = CAST(:p AS uuid) and d.embedding is null
+  and d.bbox is distinct from d.number_regions -> 0
+order by d.created_at, d.id
+"""
+
+
+def fingerprint_photo(
+    db: Database, store: OriginalStore, finder: RiderFinder, photo_id: str
+) -> int:
+    """Kit matching turned (back) on: fingerprint the riders already found in a photo, keeping
+    their boxes, tags and skips. Returns how many were fingerprinted."""
+    [photo] = db.fetch(_PHOTO_SQL, {"id": photo_id}) or [None]
+    if photo is None or not kit_matching_on(db, photo["gallery_id"]):
+        return 0
+    riders = db.fetch(_UNPRINTED_SQL, {"p": photo_id})
+    if not riders:
+        return 0
+    boxes = [(b["x"], b["y"], b["w"], b["h"]) for b in (_json(r["bbox"]) for r in riders)]
+    vectors = finder.fingerprints(store.get_original(photo["original_key"]), boxes)
+    db.execute(
+        """update detected_riders d set embedding = CAST(v.embedding AS vector)
+           from jsonb_to_recordset(CAST(:rows AS jsonb)) as v(id text, embedding text)
+           where d.id = CAST(v.id AS uuid)""",
+        {
+            "rows": as_json(
+                [
+                    {"id": r["id"], "embedding": _vector(v)}
+                    for r, v in zip(riders, vectors, strict=True)
+                ]
+            )
+        },
+    )
+    return len(riders)
+
+
+def _vector(values: Sequence[float] | None) -> str | None:
+    return None if values is None else "[" + ",".join(f"{x:.5f}" for x in values) + "]"
 
 
 _GALLERY_RIDERS_SQL = """

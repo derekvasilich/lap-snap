@@ -16,6 +16,8 @@ import {
 } from '@lapsnap/ingest';
 import { requireUser } from '@/lib/auth/session';
 import { getDb } from '@/lib/db';
+import { kitMatchingStatus, unprintedPhotoIds } from '@/lib/kit-matching';
+import { getMediaServices } from '@/lib/media-services';
 import {
   createCustomEvent,
   createGallery,
@@ -69,8 +71,27 @@ export async function updateGalleryAction(_prev: FormState, form: FormData): Pro
   if (!parsed.success) return rejected(form, parsed.error, GALLERY_ARRAYS);
   const result = await updateGallery(getDb(), user.id, galleryId, parsed.data);
   if (!result.ok) return rejected(form, { [result.field]: result.message }, GALLERY_ARRAYS);
+  await applyKitMatching(galleryId);
   refresh();
   return { ok: 'Settings saved' };
+}
+
+/**
+ * Waves or the kit matching setting may have changed. A solve applies it (and deletes every
+ * fingerprint if it's now off); if it's on, riders read while it was off get fingerprinted.
+ */
+async function applyKitMatching(galleryId: string) {
+  const db = getDb();
+  const { tagging } = getMediaServices();
+  try {
+    if ((await kitMatchingStatus(db, galleryId)).on) {
+      const unprinted = await unprintedPhotoIds(db, galleryId);
+      if (unprinted.length) await tagging.fingerprintPhotos(unprinted);
+    }
+    await tagging.requestSolve(galleryId);
+  } catch (err) {
+    console.error('applying kit matching failed', galleryId, err);
+  }
 }
 
 export async function createEventAction(_prev: FormState, form: FormData): Promise<FormState> {

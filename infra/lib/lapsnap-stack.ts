@@ -458,7 +458,25 @@ export class LapSnapStack extends Stack {
         reportBatchItemFailures: true,
       }),
     );
-    for (const fn of [tagFn, solveFn]) this.cluster.grantDataApiAccess(fn);
+    // Kit fingerprints are only for tagging: deleted 30 days after a gallery is published.
+    const purgeFn = new lambda.DockerImageFunction(this, 'PurgeKitFingerprints', {
+      description: 'Delete kit fingerprints in galleries published over 30 days ago',
+      code: taggingImage('purge_handler'),
+      architecture: lambda.Architecture.ARM_64,
+      memorySize: 512,
+      timeout: Duration.minutes(5),
+      environment: taggingEnv,
+      logGroup: new logs.LogGroup(this, 'PurgeKitFingerprintsLogs', {
+        retention: logs.RetentionDays.THREE_MONTHS,
+        removalPolicy: RemovalPolicy.DESTROY,
+      }),
+    });
+    new events.Rule(this, 'DailyKitPurge', {
+      description: 'Daily deletion of expired kit fingerprints',
+      schedule: events.Schedule.cron({ minute: '30', hour: '8' }),
+      targets: [new targets.LambdaFunction(purgeFn)],
+    });
+    for (const fn of [tagFn, solveFn, purgeFn]) this.cluster.grantDataApiAccess(fn);
     originals.grantRead(tagFn);
     this.solveQueue.grantSendMessages(tagFn);
     this.taggingQueue.grantSendMessages(processFn);

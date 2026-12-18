@@ -3,9 +3,10 @@
     uv run lapsnap-tag <gallery-id>            read plates and kit in every ready photo, then solve
     uv run lapsnap-tag <gallery-id> --solve    only re-solve clocks and race placement
     uv run lapsnap-tag <gallery-id> --debug    first list each photo's capture time, camera, size
-    uv run lapsnap-tag --unread                read every photo not read yet (any gallery), then
-                                               solve the galleries they're in (the web app runs
-                                               this after uploads)
+    uv run lapsnap-tag --unread                read every photo not read yet (any gallery), and
+                                               fingerprint riders where kit matching was turned
+                                               back on, then solve the galleries they're in (the
+                                               web app runs this after uploads and settings)
 
 Reads DATABASE_URL, S3_ENDPOINT, ORIGINALS_BUCKET and AWS_* like the web app (.env at the
 repo root is loaded if present).
@@ -20,7 +21,13 @@ from pathlib import Path
 
 from .db import Database, PsycopgDatabase, Row
 from .handler import S3OriginalStore
-from .pipeline import DEFAULT_TIME_ZONE, solve_gallery, tag_photo
+from .pipeline import (
+    DEFAULT_TIME_ZONE,
+    fingerprint_photo,
+    purge_expired_kit,
+    solve_gallery,
+    tag_photo,
+)
 
 
 def load_env_file(path: Path) -> None:
@@ -113,6 +120,18 @@ def main(argv: list[str] | None = None) -> None:
             print(f"[{i}/{len(photos)}] {p['id']}: {n} rider(s)")
             if p["gallery_id"] not in galleries:
                 galleries.append(p["gallery_id"])
+        if args.unread:
+            printed = 0
+            for p in db.fetch(UNPRINTED_SQL):  # skipped cheaply where kit matching is off
+                if fingerprint_photo(db, store, finder, p["id"]):
+                    printed += 1
+                    if p["gallery_id"] not in galleries:
+                        galleries.append(p["gallery_id"])
+            if printed:
+                print(f"fingerprinted riders in {printed} photo(s)")
+            # Locally there's no daily schedule: clean up expired fingerprints here.
+            if purged := purge_expired_kit(db):
+                print(f"deleted kit fingerprints in {len(purged)} gallery(ies) past retention")
     for gallery_id in galleries:
         solve(db, gallery_id)
     db.close()
@@ -122,6 +141,14 @@ GALLERY_SQL = """
     select id::text as id, gallery_id::text as gallery_id from photos
     where gallery_id = CAST(:g AS uuid) and status in ('ready', 'hidden')
     order by captured_at_raw nulls last"""
+
+# Photos with riders that have no kit fingerprint (kit_matching_on decides, per gallery,
+# whether they get one).
+UNPRINTED_SQL = """
+    select distinct p.id::text as id, p.gallery_id::text as gallery_id from photos p
+    join detected_riders d on d.photo_id = p.id join galleries g on g.id = p.gallery_id
+    where g.kit_matching and p.status in ('ready', 'hidden') and d.embedding is null
+      and d.bbox is distinct from d.number_regions -> 0"""
 
 UNREAD_SQL = """
     select id::text as id, gallery_id::text as gallery_id from photos

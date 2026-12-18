@@ -1,12 +1,14 @@
 'use server';
 /** Gallery photo mutations. Each one re-checks the session; the data layer checks ownership. */
 import { refresh } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
 import { getDb } from '@/lib/db';
 import {
   clearGalleryCover,
   confirmTag,
   confirmTags,
+  deleteGallery,
   deletePhoto,
   rejectSuggestion,
   removeTag,
@@ -165,6 +167,17 @@ export async function deletePhotoAction(photoId: string): Promise<void> {
     derivatives.remove(removed.derivatives),
   ]);
   refresh();
+}
+
+/** Delete the whole gallery (buyers keep what they bought), then back to the dashboard. */
+export async function deleteGalleryAction(galleryId: string): Promise<void> {
+  const user = await requireUser();
+  const removed = await deleteGallery(getDb(), user.id, galleryId);
+  if (removed) {
+    const { uploads, derivatives } = getMediaServices();
+    await Promise.all([uploads.remove(removed.originals), derivatives.remove(removed.derivatives)]);
+  }
+  redirect('/dashboard');
 }
 
 export interface PublishState {

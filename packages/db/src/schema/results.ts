@@ -80,6 +80,9 @@ export const races = pgTable(
     startSource: raceStartSource('start_source').notNull().default('unknown'),
     /** Start wave, when categories share a start. */
     wave: text('wave'),
+    /** Riders are minors (from the race name at import; see core isYouthRace). Galleries
+     *  with youth riders get no kit matching. */
+    youth: boolean('youth').notNull().default(false),
     expectedLaps: integer('expected_laps'),
     status: raceStatus('status').notNull().default('upcoming'),
     externalRaceId: text('external_race_id'),

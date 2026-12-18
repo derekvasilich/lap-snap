@@ -19,6 +19,7 @@ import {
   taggingProgress,
   type GalleryPhotoTag,
 } from '@/lib/gallery-photos';
+import { kitMatchingStatus, KIT_RETENTION_DAYS, type KitMatchingStatus } from '@/lib/kit-matching';
 import { mediaUrl } from '@/lib/media';
 import { getGalleryRaceIds, getMyGallery, getProfile, listEventWaves } from '@/lib/photographer';
 import { galleryCovers } from '@/lib/public-gallery';
@@ -27,6 +28,7 @@ import { needsTag } from '@/lib/tag-hints';
 import { galleryRoster } from '@/lib/tag-hints-db';
 import { GalleryForm } from '../gallery-forms';
 import { ClockPanel, type CameraClockView } from './clock-panel';
+import { DeleteGallery } from './delete-gallery';
 import { PhotoGrid, type PhotoCardData } from './photo-grid';
 import { PublicLink } from './public-link';
 import { PublishForm } from './publish-form';
@@ -82,6 +84,21 @@ function NoCaptureTimes({ untimed, of }: { untimed: number; of: number }) {
   );
 }
 
+/** Why look-alike suggestions aren't running, when they aren't. */
+function KitMatchingNote({ kit }: { kit: KitMatchingStatus }) {
+  if (kit.on) return null;
+  const why = kit.expired
+    ? `its data was deleted ${KIT_RETENTION_DAYS} days after you published`
+    : kit.youthRaces.length
+      ? `this gallery includes youth waves (${kit.youthRaces.join(', ')}). LapSnap never matches minors by what they wear; plate reading still works`
+      : 'they’re turned off in Settings';
+  return (
+    <p className="text-sm text-zinc-600">
+      <span className="font-semibold">Look-alike suggestions are off:</span> {why}.
+    </p>
+  );
+}
+
 export const metadata: Metadata = { title: 'Gallery' };
 
 export default async function GalleryPage({ params }: { params: Promise<{ id: string }> }) {
@@ -91,19 +108,31 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
   const { gallery, event } = data;
   const db = getDb();
-  const [photos, counts, cameraClocks, waves, raceIds, covers, profile, roster, missing, progress] =
-    await Promise.all([
-      listGalleryPhotos(db, user.id, id),
-      photoStatusCounts(db, user.id, id),
-      listCameraClocks(db, user.id, id),
-      listEventWaves(db, gallery.eventId),
-      getGalleryRaceIds(db, gallery.id),
-      galleryCovers(db, [gallery.id]),
-      getProfile(db, user.id),
-      galleryRoster(db, gallery.id, gallery.eventId),
-      missingRiders(db, user.id, gallery.id),
-      taggingProgress(db, user.id, gallery.id),
-    ]);
+  const [
+    photos,
+    counts,
+    cameraClocks,
+    waves,
+    raceIds,
+    covers,
+    profile,
+    roster,
+    missing,
+    progress,
+    kit,
+  ] = await Promise.all([
+    listGalleryPhotos(db, user.id, id),
+    photoStatusCounts(db, user.id, id),
+    listCameraClocks(db, user.id, id),
+    listEventWaves(db, gallery.eventId),
+    getGalleryRaceIds(db, gallery.id),
+    galleryCovers(db, [gallery.id]),
+    getProfile(db, user.id),
+    galleryRoster(db, gallery.id, gallery.eventId),
+    missingRiders(db, user.id, gallery.id),
+    taggingProgress(db, user.id, gallery.id),
+    kitMatchingStatus(db, gallery.id),
+  ]);
   const coverPhotoId = covers.get(gallery.id)?.photoId ?? null;
   const clocks: CameraClockView[] = cameraClocks.map((c) => ({
     camera: c.camera,
@@ -167,6 +196,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
         {progress.read < progress.photos && (
           <ReadingProgress read={progress.read} of={progress.photos} />
         )}
+        <KitMatchingNote kit={kit} />
         {progress.untimed > 0 && <NoCaptureTimes untimed={progress.untimed} of={progress.photos} />}
 
         {cards.length > 0 ? (
@@ -266,8 +296,12 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
             hubVisibility: gallery.hubVisibility,
             crossPhotographerBundles: gallery.crossPhotographerBundles,
             accreditationConfirmed: gallery.accreditationConfirmed,
+            kitMatching: gallery.kitMatching,
           }}
         />
+        <div className="border-t border-zinc-200 pt-4">
+          <DeleteGallery galleryId={gallery.id} name={gallery.title ?? event.name} photos={total} />
+        </div>
       </aside>
     </div>
   );
