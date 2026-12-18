@@ -15,6 +15,8 @@ import {
 } from '@/lib/gallery-photos';
 import { getMediaServices } from '@/lib/media-services';
 import { parseClockOffset } from '@/lib/schemas';
+import type { TagHint } from '@/lib/tag-hints';
+import { photoTagHints } from '@/lib/tag-hints-db';
 
 /** The photographer's tags are evidence for the clock solver: re-solve after every change. */
 async function resolveGallery(galleryId: string | null) {
@@ -34,12 +36,24 @@ export interface TagState {
 export async function tagPhotoAction(_prev: TagState, form: FormData): Promise<TagState> {
   const user = await requireUser();
   const photoId = String(form.get('photoId') ?? '');
-  const result = await tagPhotoByBib(getDb(), user.id, photoId, String(form.get('bib') ?? ''));
+  const result = await tagPhotoByBib(
+    getDb(),
+    user.id,
+    photoId,
+    String(form.get('bib') ?? ''),
+    String(form.get('participantId') ?? '') || undefined,
+  );
   if (!result.ok) return { error: result.message };
   await resolveGallery(result.value.galleryId);
   refresh();
   const { fullName, lapNumber } = result.value;
   return { ok: lapNumber ? `${fullName} · lap ${lapNumber}` : fullName };
+}
+
+/** "Could be" suggestions for a photo, for the tagging box. */
+export async function tagHintsAction(photoId: string): Promise<TagHint[]> {
+  const user = await requireUser();
+  return photoTagHints(getDb(), user.id, photoId);
 }
 
 export async function removeTagAction(tagId: string): Promise<void> {

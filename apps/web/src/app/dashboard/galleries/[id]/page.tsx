@@ -21,6 +21,7 @@ import { mediaUrl } from '@/lib/media';
 import { getGalleryRaceIds, getMyGallery, getProfile, listEventWaves } from '@/lib/photographer';
 import { galleryCovers } from '@/lib/public-gallery';
 import { routes } from '@/lib/routes';
+import { galleryRoster } from '@/lib/tag-hints-db';
 import { GalleryForm } from '../gallery-forms';
 import { ClockPanel, type CameraClockView } from './clock-panel';
 import { PhotoGrid, type PhotoCardData } from './photo-grid';
@@ -45,15 +46,18 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
   const { gallery, event } = data;
   const db = getDb();
-  const [photos, counts, cameraClocks, waves, raceIds, covers, profile] = await Promise.all([
-    listGalleryPhotos(db, user.id, id),
-    photoStatusCounts(db, user.id, id),
-    listCameraClocks(db, user.id, id),
-    listEventWaves(db, gallery.eventId),
-    getGalleryRaceIds(db, gallery.id),
-    galleryCovers(db, [gallery.id]),
-    getProfile(db, user.id),
-  ]);
+  const [photos, counts, cameraClocks, waves, raceIds, covers, profile, roster] = await Promise.all(
+    [
+      listGalleryPhotos(db, user.id, id),
+      photoStatusCounts(db, user.id, id),
+      listCameraClocks(db, user.id, id),
+      listEventWaves(db, gallery.eventId),
+      getGalleryRaceIds(db, gallery.id),
+      galleryCovers(db, [gallery.id]),
+      getProfile(db, user.id),
+      galleryRoster(db, gallery.id, gallery.eventId),
+    ],
+  );
   const coverPhotoId = covers.get(gallery.id)?.photoId ?? null;
   const clocks: CameraClockView[] = cameraClocks.map((c) => ({
     camera: c.camera,
@@ -74,6 +78,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
     capturedAt: formatCaptureTime(p.capturedAtCorrected),
     tags: p.tags.map((t) => ({
       id: t.id,
+      participantId: t.participantId,
       label: `#${t.bib} ${t.fullName}`,
       detail: tagDetail(t),
       source: t.source,
@@ -123,6 +128,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
             </div>
             <PhotoGrid
               photos={cards}
+              roster={roster}
               cover={{
                 galleryId: gallery.id,
                 photoId: coverPhotoId,

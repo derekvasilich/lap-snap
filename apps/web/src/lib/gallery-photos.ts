@@ -28,6 +28,7 @@ const isUuid = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 
 export interface GalleryPhotoTag {
   id: string;
+  participantId: string;
   bib: string;
   fullName: string;
   raceName: string;
@@ -88,6 +89,7 @@ export async function listGalleryPhotos(
     .select({
       photoId: photoTags.photoId,
       id: photoTags.id,
+      participantId: photoTags.participantId,
       bib: raceParticipants.bib,
       fullName: raceParticipants.fullName,
       raceName: races.name,
@@ -243,12 +245,16 @@ async function riderPassings(db: AnyDatabase, participantId: string): Promise<De
   }));
 }
 
-/** Tag a rider in a photo by plate number, placing the photo on the lap they were riding. */
+/**
+ * Tag a rider in a photo by plate number, placing the photo on the lap they were riding.
+ * ``participantId``: the rider picked from the list, when a plate is used in several waves.
+ */
 export async function tagPhotoByBib(
   db: AnyDatabase,
   userId: string,
   photoId: string,
   rawBib: string,
+  participantId?: string,
 ): Promise<ActionResult<{ fullName: string; lapNumber: number | null; galleryId: string }>> {
   const bib = rawBib.trim();
   if (!/^[A-Za-z0-9-]{1,10}$/.test(bib)) return fail('Enter a plate number');
@@ -270,7 +276,11 @@ export async function tagPhotoByBib(
     .from(raceParticipants)
     .innerJoin(races, eq(races.id, raceParticipants.raceId))
     .where(
-      and(eq(races.eventId, photo.eventId), sql`lower(${raceParticipants.bib}) = lower(${bib})`),
+      and(
+        eq(races.eventId, photo.eventId),
+        sql`lower(${raceParticipants.bib}) = lower(${bib})`,
+        participantId && isUuid(participantId) ? eq(raceParticipants.id, participantId) : undefined,
+      ),
     )
     .orderBy(asc(races.sortOrder), asc(races.name));
   if (candidates.length === 0) return fail(`No rider with plate ${bib} in this event's results`);

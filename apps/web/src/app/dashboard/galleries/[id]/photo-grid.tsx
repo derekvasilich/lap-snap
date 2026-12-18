@@ -3,24 +3,30 @@
 import {
   useActionState,
   useEffect,
+  useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useTransition,
   type TransitionStartFunction,
 } from 'react';
+import { flushSync } from 'react-dom';
+import { searchRoster, type RiderOption, type RosterRider, type TagHint } from '@/lib/tag-hints';
 import {
   clearCoverAction,
   confirmTagAction,
   deletePhotoAction,
   removeTagAction,
   setCoverAction,
+  tagHintsAction,
   tagPhotoAction,
   type TagState,
 } from './photo-actions';
 
 export interface PhotoCardTag {
   id: string;
+  participantId: string;
   label: string;
   detail: string | null;
   source: string;
@@ -55,28 +61,167 @@ const STATUS_LABELS: Record<string, string> = {
 /** Full-size original, owner only (the route checks and redirects to a signed URL). */
 const originalUrl = (photoId: string) => `/api/photos/${photoId}/original`;
 
-function TagForm({ photoId }: { photoId: string }) {
+/**
+ * The tagging box: a typeahead over the riders in the gallery's waves. Empty, it shows who the
+ * photo could be ("Could be": partial plates, jersey text and kit, fetched on first focus);
+ * a number lists plates starting with it; letters search names and teams. ↑ ↓ and Enter pick,
+ * Esc closes; typing a plate and pressing Enter (or Tag) still works on its own.
+ */
+function TagForm({
+  photoId,
+  roster,
+  taken,
+  dropUp = false,
+}: {
+  photoId: string;
+  roster: RosterRider[];
+  /** Riders already tagged in this photo. */
+  taken: string[];
+  /** Open the list above the box (the viewer's box sits at the bottom of the screen). */
+  dropUp?: boolean;
+}) {
   const [state, action, pending] = useActionState<TagState, FormData>(tagPhotoAction, {});
+  const [query, setQuery] = useState('');
+  const [chosen, setChosen] = useState('');
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const [hints, setHints] = useState<TagHint[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const listId = useId();
+  const takenSet = useMemo(() => new Set(taken), [taken]);
+  const options = open ? searchRoster(roster, query, hints ?? [], takenSet) : [];
+  const empty = query.trim() === '';
+
+  // After tagging: clear the box; suggestions change with every tag, so fetch them again.
+  useEffect(() => {
+    if (!state.ok) return;
+    setQuery('');
+    setChosen('');
+    setHints(null);
+    setActive(-1);
+  }, [state]);
+
+  const showList = () => {
+    setOpen(true);
+    if (hints === null && !loading) {
+      setLoading(true);
+      tagHintsAction(photoId)
+        .then(setHints, () => setHints([]))
+        .finally(() => setLoading(false));
+    }
+  };
+  const choose = (option: RiderOption) => {
+    flushSync(() => {
+      setQuery(option.rider.bib);
+      setChosen(option.rider.participantId);
+      setOpen(false);
+    });
+    form.current?.requestSubmit();
+  };
+
   return (
-    <form action={action} className="space-y-1">
+    <form ref={form} action={action} className="relative space-y-1">
       <input type="hidden" name="photoId" value={photoId} />
+      <input type="hidden" name="participantId" value={chosen} />
       <div className="flex gap-1">
         <input
           name="bib"
-          inputMode="numeric"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setChosen('');
+            setActive(0);
+            showList();
+          }}
+          onFocus={showList}
+          onClick={showList}
+          onBlur={() => setOpen(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && open) {
+              e.preventDefault(); // close the list, not the viewer
+              setOpen(false);
+            } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              if (!open) return showList();
+              const n = options.length;
+              const down = e.key === 'ArrowDown';
+              if (n) setActive((i) => (down ? (i + 1) % n : i <= 0 ? n - 1 : i - 1));
+            } else if (e.key === 'Enter' && open && options[active]) {
+              e.preventDefault();
+              choose(options[active]);
+            }
+          }}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={open && options.length > 0}
+          aria-controls={listId}
+          aria-activedescendant={open && options[active] ? `${listId}-${active}` : undefined}
+          inputMode="text"
           autoComplete="off"
-          placeholder="Plate #"
-          aria-label="Plate number"
+          placeholder="Plate # or name"
+          aria-label="Plate number or rider name"
           className="w-full min-w-0 rounded-md border border-zinc-300 px-2 py-1 text-sm placeholder:text-zinc-400"
         />
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || !query.trim()}
           className="rounded-md bg-ink px-2 py-1 text-xs font-semibold text-white disabled:opacity-60"
         >
           Tag
         </button>
       </div>
+      {open && (options.length > 0 || (empty && (loading || hints !== null))) && (
+        <div
+          className={`absolute inset-x-0 z-20 overflow-hidden rounded-md border border-zinc-200 bg-white text-left text-ink shadow-lg ${
+            dropUp ? 'bottom-full mb-1' : 'top-9'
+          }`}
+        >
+          {empty && (
+            <p className="px-2 pt-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              {loading
+                ? 'Looking at this photo…'
+                : options.length
+                  ? 'Could be'
+                  : 'No suggestions: type a plate number or name'}
+            </p>
+          )}
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label="Riders"
+            className="max-h-72 overflow-y-auto py-1"
+          >
+            {options.map((option, i) => (
+              <li
+                key={option.rider.participantId}
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={i === active}
+                // mousedown, not click: the box would blur (and the list close) first
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  choose(option);
+                }}
+                onMouseEnter={() => setActive(i)}
+                className={`cursor-pointer px-2 py-1 text-xs ${i === active ? 'bg-zinc-100' : ''}`}
+              >
+                <span className="block truncate font-semibold">
+                  #{option.rider.bib} {option.rider.fullName}
+                </span>
+                <span className="block truncate text-zinc-500">
+                  {option.rider.team ?? option.rider.raceName}
+                </span>
+                {option.reasons.length > 0 && (
+                  <span className="block truncate text-amber-800">
+                    {option.reasons.join(' · ')}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {state.error && (
         <p className="text-xs text-rose-600" role="alert">
           {state.error}
@@ -154,20 +299,23 @@ export interface CoverInfo {
 
 function PhotoCard({
   photo,
+  roster,
   isCover,
   onOpen,
 }: {
   photo: PhotoCardData;
+  roster: RosterRider[];
   isCover: boolean;
   onOpen: () => void;
 }) {
   const [pending, startTransition] = useTransition();
   return (
     <li
-      className={`overflow-hidden rounded-lg border border-zinc-200 bg-white ${pending ? 'opacity-50' : ''}`}
+      className={`rounded-lg border border-zinc-200 bg-white ${pending ? 'opacity-50' : ''}`}
       data-testid="gallery-photo"
     >
-      <div className="relative aspect-[3/2] bg-zinc-100">
+      {/* Rounded corners clipped here, not on the card: the tag list drops below it. */}
+      <div className="relative aspect-[3/2] overflow-hidden rounded-t-lg bg-zinc-100">
         {photo.thumbUrl ? (
           <button
             type="button"
@@ -210,7 +358,11 @@ function PhotoCard({
           <span className="truncate pl-2">{photo.filename}</span>
         </p>
         <TagList tags={photo.tags} startTransition={startTransition} />
-        <TagForm photoId={photo.id} />
+        <TagForm
+          photoId={photo.id}
+          roster={roster}
+          taken={photo.tags.map((t) => t.participantId)}
+        />
       </div>
     </li>
   );
@@ -271,12 +423,14 @@ function isTyping(target: EventTarget | null): boolean {
 /** Full-screen viewer for reading plates: ← → between photos, Esc to close, tag in place. */
 function Lightbox({
   photos,
+  roster,
   index,
   cover,
   onIndex,
   onClose,
 }: {
   photos: PhotoCardData[];
+  roster: RosterRider[];
   index: number;
   cover: CoverInfo;
   onIndex: (index: number) => void;
@@ -380,14 +534,29 @@ function Lightbox({
           className={`mx-auto mb-3 w-full max-w-md space-y-2 rounded-lg bg-white p-2 text-ink ${pending ? 'opacity-50' : ''}`}
         >
           <TagList tags={photo.tags} startTransition={startTransition} />
-          <TagForm key={photo.id} photoId={photo.id} />
+          <TagForm
+            key={photo.id}
+            photoId={photo.id}
+            roster={roster}
+            taken={photo.tags.map((t) => t.participantId)}
+            dropUp
+          />
         </div>
       </div>
     </dialog>
   );
 }
 
-export function PhotoGrid({ photos, cover }: { photos: PhotoCardData[]; cover: CoverInfo }) {
+export function PhotoGrid({
+  photos,
+  roster,
+  cover,
+}: {
+  photos: PhotoCardData[];
+  /** The riders in the gallery's waves, for the tagging box. */
+  roster: RosterRider[];
+  cover: CoverInfo;
+}) {
   const [openId, setOpenId] = useState<string | null>(null);
   // Only processed photos have an original to show.
   const viewable = photos.filter((p) => p.thumbUrl);
@@ -399,6 +568,7 @@ export function PhotoGrid({ photos, cover }: { photos: PhotoCardData[]; cover: C
           <PhotoCard
             key={photo.id}
             photo={photo}
+            roster={roster}
             isCover={photo.id === cover.photoId}
             onOpen={() => setOpenId(photo.id)}
           />
@@ -407,6 +577,7 @@ export function PhotoGrid({ photos, cover }: { photos: PhotoCardData[]; cover: C
       {openIndex >= 0 && (
         <Lightbox
           photos={viewable}
+          roster={roster}
           index={openIndex}
           cover={cover}
           onIndex={(i) => setOpenId(viewable[i]!.id)}
