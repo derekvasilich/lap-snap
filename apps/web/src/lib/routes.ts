@@ -11,8 +11,20 @@ export const routes = {
   /** One team's riders across every race of an event. */
   team: (event: string, team: string) => `/events/${seg(event)}/teams/${seg(team)}`,
   refunds: () => '/refunds',
+  photographers: () => '/photographers',
   photographerTerms: () => '/terms/photographers',
   photo: (id: string) => `/photos/${seg(id)}`,
+  /** Make a share card for a photo: for one rider, and clean when a download token is given. */
+  share: (photoId: string, rider?: { race: string; bib: string } | null, token?: string | null) => {
+    const q = new URLSearchParams();
+    if (rider) {
+      q.set('race', rider.race);
+      q.set('bib', rider.bib);
+    }
+    if (token) q.set('token', token);
+    const query = q.toString();
+    return `/photos/${seg(photoId)}/share${query ? `?${query}` : ''}`;
+  },
   photographer: (slug: string) => `/p/${seg(slug)}`,
   /** A photographer's gallery for one event: only their photos. */
   gallery: (photographer: string, event: string, q?: string) =>

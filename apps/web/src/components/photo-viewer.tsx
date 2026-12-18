@@ -10,6 +10,8 @@ export interface ViewerPhoto {
   riders: { label: string; href: string }[];
   /** e.g. "Lap 3 · 5th · 📷 Lauren Daniells". */
   caption?: string | null;
+  /** Make a share card of this photo (on a Race Story: for that rider). */
+  shareHref?: string;
 }
 
 export function cartForm(ids: string[]): FormData {
@@ -142,6 +144,11 @@ export function PhotoViewer({
           >
             {added ? '✓ In your cart · Remove' : 'Add to cart'}
           </button>
+          {photo.shareHref && (
+            <Link href={photo.shareHref} className="text-sm font-semibold text-white underline">
+              Share card
+            </Link>
+          )}
           <Link href={`/photos/${photo.id}`} className="text-sm text-zinc-300 underline">
             Photo details
           </Link>

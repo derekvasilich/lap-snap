@@ -16,6 +16,7 @@ export default defineConfig({
         'src/lib/tag-hints.ts',
         'src/lib/teams.ts',
         'src/lib/public-url.ts',
+        'src/lib/share-card.ts',
         'src/lib/upload-client.ts',
         'src/lib/upload-store.ts',
       ],

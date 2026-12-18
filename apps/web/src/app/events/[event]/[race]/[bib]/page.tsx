@@ -135,6 +135,7 @@ export default async function RiderStoryPage({ params }: Props) {
     id: p.id,
     previewUrl: mediaUrl(p.previewKey),
     riders: [],
+    shareHref: routes.share(p.id, { race: race.slug, bib: rider.bib }),
     caption: [
       p.lapNumber != null ? `Lap ${p.lapNumber}` : null,
       p.positionAtCapture != null ? ordinal(p.positionAtCapture) : null,

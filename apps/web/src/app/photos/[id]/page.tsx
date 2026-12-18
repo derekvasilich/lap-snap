@@ -15,7 +15,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const photo = await getPhoto(getDb(), (await params).id);
   if (!photo) return { title: 'Photo' };
   const who = photo.riders.map((r) => r.fullName).join(', ');
-  return { title: `${who ? `${who} — ` : ''}${photo.eventName}` };
+  const title = `${who ? `${who} — ` : ''}${photo.eventName}`;
+  const first = photo.riders[0];
+  const card = first
+    ? `/api/share/${photo.id}?${new URLSearchParams({ race: first.raceSlug, bib: first.bib, format: 'post' })}`
+    : null;
+  return {
+    title,
+    ...(card && {
+      openGraph: { title, images: [{ url: card, width: 1080, height: 1350 }] },
+      twitter: { card: 'summary_large_image', images: [card] },
+    }),
+  };
 }
 
 export default async function PhotoPage({ params }: Props) {
@@ -62,6 +73,12 @@ export default async function PhotoPage({ params }: Props) {
                   {r.gapToLeaderMs != null &&
                     (r.gapToLeaderMs === 0 ? ' · Leading' : ` · ${formatGap(r.gapToLeaderMs)}`)}
                 </div>
+                <Link
+                  href={routes.share(photo.id, { race: r.raceSlug, bib: r.bib })}
+                  className="mt-1 inline-block text-sm font-semibold text-brand hover:underline"
+                >
+                  Make a share card →
+                </Link>
               </li>
             ))}
           </ul>

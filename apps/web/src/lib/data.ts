@@ -7,6 +7,7 @@
  */
 import { and, asc, desc, eq, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
 import {
+  detectedRiders,
   events,
   galleries,
   passings,
@@ -18,6 +19,7 @@ import {
   races,
   riderOptouts,
   type AnyDatabase,
+  type BoundingBox,
 } from '@lapsnap/db';
 import { listEventGalleries } from './public-gallery';
 import { teamOptions, teamSlug } from './teams';
@@ -522,6 +524,88 @@ export async function getPhoto(db: AnyDatabase, id: string) {
     .where(and(eq(photoTags.photoId, id), visibleTag))
     .orderBy(asc(raceParticipants.bib));
   return { ...photo, riders };
+}
+
+// ── Share cards ────────────────────────────────────────────────────────────────────────────
+
+/**
+ * What a share card needs: one tagged rider in one public photo, with their result and where
+ * they are in the frame. Null when the photo or the tag isn't public.
+ */
+export async function getShareCard(
+  db: AnyDatabase,
+  photoId: string,
+  raceSlug: string,
+  bib: string,
+) {
+  if (!/^[0-9a-f-]{36}$/i.test(photoId)) return null;
+  const [row] = await db
+    .select({
+      photoId: photos.id,
+      previewKey: photos.previewKey,
+      originalKey: photos.originalKey,
+      width: photos.width,
+      height: photos.height,
+      // The tagged figure; else the figure whose plate reads as this number; else the biggest.
+      bbox: sql<BoundingBox | null>`coalesce(${detectedRiders.bbox}, (
+        select d.bbox from ${detectedRiders} d where d.photo_id = ${photos.id}
+        order by (exists (select 1 from jsonb_array_elements(d.ocr_candidates) c
+          where c->>'text' = ${raceParticipants.bib})) desc,
+          (d.bbox->>'w')::float * (d.bbox->>'h')::float desc
+        limit 1))`,
+      fullName: raceParticipants.fullName,
+      bib: raceParticipants.bib,
+      status: raceParticipants.status,
+      finalPlace: raceParticipants.finalPlace,
+      raceSlug: races.slug,
+      raceName: races.name,
+      expectedLaps: races.expectedLaps,
+      eventSlug: events.slug,
+      eventName: events.name,
+      startsOn: events.startsOn,
+      photographerName: photographerProfiles.displayName,
+      lapNumber: photoTags.lapNumber,
+      positionAtCapture: photoTags.positionAtCapture,
+    })
+    .from(photoTags)
+    .innerJoin(photos, eq(photos.id, photoTags.photoId))
+    .innerJoin(galleries, eq(galleries.id, photos.galleryId))
+    .innerJoin(photographerProfiles, eq(photographerProfiles.userId, galleries.photographerId))
+    .innerJoin(raceParticipants, eq(raceParticipants.id, photoTags.participantId))
+    .innerJoin(races, eq(races.id, raceParticipants.raceId))
+    .innerJoin(events, eq(events.id, races.eventId))
+    .leftJoin(detectedRiders, eq(detectedRiders.id, photoTags.detectedRiderId))
+    .where(
+      and(
+        eq(photoTags.photoId, photoId),
+        eq(races.slug, raceSlug),
+        eq(raceParticipants.bib, bib),
+        isNotNull(galleries.publishedAt),
+        visibleTag,
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+/** A recent public photo of a tagged rider, for the sample share card on the home page. */
+export async function featuredShareCard(db: AnyDatabase) {
+  const [row] = await db
+    .select({ photoId: photos.id, race: races.slug, bib: raceParticipants.bib })
+    .from(photoTags)
+    .innerJoin(photos, eq(photos.id, photoTags.photoId))
+    .innerJoin(galleries, eq(galleries.id, photos.galleryId))
+    .innerJoin(raceParticipants, eq(raceParticipants.id, photoTags.participantId))
+    .innerJoin(races, eq(races.id, raceParticipants.raceId))
+    .where(and(visibleTag, isNotNull(photos.previewKey), isNotNull(galleries.publishedAt)))
+    .orderBy(
+      sql`(${photoTags.lapNumber} is not null and ${photoTags.positionAtCapture} is not null) desc`,
+      desc(galleries.publishedAt),
+      // A finisher near the front makes a better example.
+      sql`${raceParticipants.finalPlace} asc nulls last`,
+    )
+    .limit(1);
+  return row ?? null;
 }
 
 function escapeLike(text: string): string {

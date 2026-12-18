@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { SearchBox } from '@/components/search-box';
 import { getCurrentUser } from '@/lib/auth/session';
 import { readCart } from '@/lib/cart';
+import { routes } from '@/lib/routes';
 import './globals.css';
 
 // Every page reads live results and photos from the database.
@@ -22,7 +23,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang="en-CA">
       <body className="flex min-h-screen flex-col">
         <header className="border-b border-zinc-200 bg-white">
-          <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3">
             <Link href="/" className="text-xl font-black tracking-tight">
               Lap<span className="text-brand">Snap</span>
             </Link>
@@ -31,39 +32,36 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 Events
               </Link>
             </nav>
-            <div className="ml-auto w-full max-w-xs">
+            {/* Phones: search gets its own full-width row under the logo. */}
+            <div className="order-last w-full sm:order-none sm:ml-auto sm:w-auto sm:max-w-xs sm:flex-1">
               <SearchBox placeholder="Plate # or name" compact />
             </div>
-            <Link
-              href="/cart"
-              className="whitespace-nowrap text-sm font-medium text-zinc-700 hover:text-ink"
-            >
-              Cart
-              {cartCount > 0 && (
-                <span className="tabular ml-1 rounded-full bg-brand px-2 py-0.5 text-xs text-white">
-                  {cartCount}
-                </span>
-              )}
-            </Link>
-            {user ? (
-              <div className="flex items-center gap-3 text-sm font-medium">
-                <Link href="/dashboard" className="text-zinc-700 hover:text-ink">
-                  Dashboard
-                </Link>
-                <form action="/logout" method="post">
-                  <button type="submit" className="text-zinc-500 hover:text-ink">
-                    Sign out
-                  </button>
-                </form>
-              </div>
-            ) : (
-              <Link
-                href="/login"
-                className="whitespace-nowrap text-sm font-medium text-zinc-700 hover:text-ink"
-              >
-                Photographer sign in
+            <div className="ml-auto flex items-center gap-4 text-sm font-medium text-zinc-700 sm:ml-0">
+              <Link href="/cart" className="whitespace-nowrap hover:text-ink">
+                Cart
+                {cartCount > 0 && (
+                  <span className="tabular ml-1 rounded-full bg-brand px-2 py-0.5 text-xs text-white">
+                    {cartCount}
+                  </span>
+                )}
               </Link>
-            )}
+              {user ? (
+                <>
+                  <Link href="/dashboard" className="hover:text-ink">
+                    Dashboard
+                  </Link>
+                  <form action="/logout" method="post">
+                    <button type="submit" className="text-zinc-500 hover:text-ink">
+                      Sign out
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <Link href={routes.photographers()} className="whitespace-nowrap hover:text-ink">
+                  For photographers
+                </Link>
+              )}
+            </div>
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>

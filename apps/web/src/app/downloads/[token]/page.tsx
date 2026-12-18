@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { fulfilCheckout, getOrderDownloads } from '@/lib/checkout';
 import { getDb } from '@/lib/db';
 import { confirmPaidOrderQuietly } from '@/lib/mail';
 import { formatMegabytes, formatPrice } from '@/lib/format';
 import { mediaUrl } from '@/lib/media';
+import { routes } from '@/lib/routes';
 import { getStripe, toPaidCheckout } from '@/lib/stripe';
 import { DownloadAllButton, SavePhotoButton } from './download-buttons';
 
@@ -106,6 +108,12 @@ export default async function DownloadsPage({ params }: Props) {
                 href={`/api/downloads/${token}/${photo.id}`}
                 fileName={photo.fileName}
               />
+              <Link
+                href={routes.share(photo.id, null, token)}
+                className="block text-center text-sm font-semibold text-brand hover:underline"
+              >
+                Make a share card
+              </Link>
             </li>
           );
         })}

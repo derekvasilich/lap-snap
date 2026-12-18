@@ -16,6 +16,7 @@ import {
   getPhoto,
   getRaceResults,
   getRiderStory,
+  getShareCard,
   listEvents,
   searchRiders,
 } from './data';
@@ -148,6 +149,27 @@ describe('rider race story', () => {
     expect(story!.leaderLaps).toBe(6);
     expect(await getRiderStory(db, DEMO.zone4EventSlug, catASlug, '99999')).toBeNull();
     expect(await getRiderStory(db, 'nope', catASlug, '33')).toBeNull();
+  });
+});
+
+describe('share cards', () => {
+  it("gives a tagged rider's result in a public photo, and nothing for anyone else", async () => {
+    const story = await getRiderStory(db, DEMO.zone4EventSlug, catASlug, '33');
+    const photo = story!.laps[2]!.photos[0]!;
+    const card = await getShareCard(db, photo.id, catASlug, '33');
+    expect(card).toMatchObject({
+      bib: '33',
+      lapNumber: 3,
+      positionAtCapture: story!.laps[2]!.position,
+      status: 'finished',
+      finalPlace: 1,
+      photographerName: photo.photographerName,
+    });
+    expect(card).toHaveProperty('previewKey');
+    expect(card).toHaveProperty('bbox');
+    expect(await getShareCard(db, photo.id, catASlug, '9999')).toBeNull();
+    expect(await getShareCard(db, photo.id, 'nope', '33')).toBeNull();
+    expect(await getShareCard(db, 'not-a-uuid', catASlug, '33')).toBeNull();
   });
 });
 
