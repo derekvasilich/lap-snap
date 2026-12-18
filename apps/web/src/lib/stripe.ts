@@ -67,3 +67,59 @@ export function toPaidCheckout(session: Stripe.Checkout.Session): PaidCheckout {
 export function appUrl(): string {
   return (process.env.APP_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 }
+
+// ── Stripe Connect (photographer payouts) ──────────────────────────────────────────────
+
+/**
+ * A photographer's Stripe account: Express (Stripe-hosted onboarding and dashboard). LapSnap
+ * pays Stripe's fees and is responsible for refunds and disputes (charges are on the platform;
+ * photographers only receive transfers).
+ *
+ * Requests card_payments as well as transfers: outside the US, Stripe only allows
+ * transfers-only accounts on its recipient agreement, which is for cross-border payouts.
+ */
+export async function createConnectAccount(
+  stripe: Stripe,
+  photographer: { userId: string; email: string; profileUrl: string },
+): Promise<string> {
+  const account = await stripe.accounts.create(
+    {
+      country: 'CA',
+      email: photographer.email,
+      controller: {
+        stripe_dashboard: { type: 'express' },
+        fees: { payer: 'application' },
+        losses: { payments: 'application' },
+        requirement_collection: 'stripe',
+      },
+      capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
+      business_profile: {
+        mcc: '7221', // Photographic studios
+        product_description: 'Race photos sold through LapSnap',
+        url: photographer.profileUrl,
+      },
+      metadata: { userId: photographer.userId },
+    },
+    // Double clicks never create two accounts.
+    { idempotencyKey: `connect-account-${photographer.userId}` },
+  );
+  return account.id;
+}
+
+/** Stripe-hosted onboarding (or the rest of it). Links are single-use and expire. */
+export async function connectOnboardingUrl(stripe: Stripe, accountId: string): Promise<string> {
+  const link = await stripe.accountLinks.create({
+    account: accountId,
+    type: 'account_onboarding',
+    // Ask for everything now, so payouts aren't paused for more details later.
+    collection_options: { fields: 'eventually_due' },
+    refresh_url: `${appUrl()}/dashboard/payouts/connect`,
+    return_url: `${appUrl()}/dashboard/payouts/connect?return=1`,
+  });
+  return link.url;
+}
+
+/** One-time sign-in link to the photographer's Stripe Express dashboard. */
+export async function connectDashboardUrl(stripe: Stripe, accountId: string): Promise<string> {
+  return (await stripe.accounts.createLoginLink(accountId)).url;
+}

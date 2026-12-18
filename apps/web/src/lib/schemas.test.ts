@@ -155,6 +155,15 @@ describe('gallerySchema packages', () => {
     expect(packagesError({ packageCount: ['5'], packagePrice: ['45'] })).toMatch(/less than/);
     expect(packagesError({ packageCount: ['5'], packagePrice: ['35'] })).toBeNull();
   });
+
+  it('handles uneven rows', () => {
+    expect(packagesError({ packageCount: ['5', '10'], packagePrice: ['35'] })).toBe(
+      'Give each package a price',
+    );
+    expect(packagesError({ packageCount: ['5'], packagePrice: ['35', '60'] })).toBe(
+      'Give each package a number of photos',
+    );
+  });
 });
 
 describe('customEventSchema and importSchema', () => {

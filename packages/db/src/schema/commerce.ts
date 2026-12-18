@@ -10,8 +10,10 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { users } from './identity';
 import { galleries, photos } from './galleries';
 import { raceParticipants } from './results';
@@ -145,18 +147,34 @@ export const orderItemPhotos = pgTable(
   (t) => [primaryKey({ columns: [t.orderItemId, t.photoId] })],
 );
 
-export const payouts = pgTable('payouts', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  photographerId: uuid('photographer_id')
-    .notNull()
-    .references(() => users.id),
-  amountCents: integer('amount_cents').notNull(),
-  currency: char('currency', { length: 3 }).notNull(),
-  status: payoutStatus('status').notNull().default('pending'),
-  stripeTransferId: text('stripe_transfer_id').unique(),
-  createdAt: createdAt(),
-  paidAt: timestamp('paid_at', { withTimezone: true }),
-});
+/**
+ * Batched transfers to photographers' Stripe accounts. 'pending' until Stripe confirms the
+ * transfer ('paid', with a payout_debit in the ledger) or refuses it ('failed', no debit).
+ */
+export const payouts = pgTable(
+  'payouts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    photographerId: uuid('photographer_id')
+      .notNull()
+      .references(() => users.id),
+    amountCents: integer('amount_cents').notNull(),
+    currency: char('currency', { length: 3 }).notNull(),
+    status: payoutStatus('status').notNull().default('pending'),
+    stripeTransferId: text('stripe_transfer_id').unique(),
+    /** Why Stripe refused the transfer. */
+    failureReason: text('failure_reason'),
+    createdAt: createdAt(),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('payouts_photographer_idx').on(t.photographerId, t.createdAt),
+    // One payout in flight per photographer and currency, so overlapping runs can't pay twice.
+    uniqueIndex('payouts_one_pending_uq')
+      .on(t.photographerId, t.currency)
+      .where(sql`${t.status} = 'pending'`),
+  ],
+);
 
 /**
  * Append-only ledger of photographer balances. Balance = SUM(amount_cents).
@@ -183,5 +201,7 @@ export const photographerBalanceLedger = pgTable(
     index('ledger_photographer_idx').on(t.photographerId, t.createdAt),
     // One sale credit per order item, so webhook retries can't double-credit.
     unique('ledger_order_item_entry_uq').on(t.orderItemId, t.entryType),
+    // One debit per payout.
+    unique('ledger_payout_entry_uq').on(t.payoutId, t.entryType),
   ],
 );

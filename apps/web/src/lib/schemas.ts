@@ -165,8 +165,8 @@ export const gallerySchema = z
       issue(`Up to ${MAX_PACKAGES} packages`);
       return z.NEVER;
     }
-    // A bad single price has its own error; only compare packages against a real one.
-    const problem = input.singlePrice ? checkPackages(input.singlePrice, packages) : null;
+    // Zod only runs this once every field is valid, so the (required) single price is set.
+    const problem = checkPackages(input.singlePrice!, packages);
     if (problem) issue(problem);
     return { ...input, packages: packages.sort((a, b) => a.photoCount - b.photoCount) };
   })

@@ -11,7 +11,13 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const config: NextConfig = {
   // Internal packages ship TypeScript source.
-  transpilePackages: ['@lapsnap/core', '@lapsnap/db', '@lapsnap/ingest', '@lapsnap/media'],
+  transpilePackages: [
+    '@lapsnap/core',
+    '@lapsnap/db',
+    '@lapsnap/ingest',
+    '@lapsnap/media',
+    '@lapsnap/payments',
+  ],
   // Native image library used when photos are processed in-process (local development).
   serverExternalPackages: ['pg', 'sharp'],
 };

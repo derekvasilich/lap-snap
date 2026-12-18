@@ -220,6 +220,19 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
     template.hasOutput('PhotoQueueUrl', Match.anyValue());
   });
 
+  it('pays photographers daily from a Lambda with the Stripe key in Secrets Manager', () => {
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Timeout: 300,
+      Environment: { Variables: Match.objectLike({ STRIPE_SECRET_ARN: Match.anyValue() }) },
+    });
+    template.hasResourceProperties('AWS::Events::Rule', {
+      ScheduleExpression: 'cron(0 14 * * ? *)',
+      State: 'ENABLED',
+    });
+    template.resourceCountIs('AWS::SecretsManager::Secret', 2);
+    template.hasOutput('StripeSecretArn', Match.anyValue());
+  });
+
   it('runs migrations on deploy', () => {
     template.hasResourceProperties('AWS::Lambda::Function', {
       Environment: { Variables: Match.objectLike({ MIGRATIONS_FOLDER: '/var/task/drizzle' }) },

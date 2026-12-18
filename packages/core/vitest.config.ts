@@ -19,6 +19,7 @@ export default defineConfig({
         'src/fees.ts': full,
         'src/tax.ts': full,
         'src/checkout.ts': full,
+        'src/payouts.ts': full,
         'src/race-context.ts': full,
       },
     },

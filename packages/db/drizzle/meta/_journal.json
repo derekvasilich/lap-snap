@@ -71,6 +71,13 @@
       "when": 1797546056532,
       "tag": "0009_gallery_cover",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797548174421,
+      "tag": "0010_payouts",
+      "breakpoints": true
     }
   ]
 }

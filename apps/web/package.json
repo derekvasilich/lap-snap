@@ -29,6 +29,7 @@
     "@lapsnap/db": "*",
     "@lapsnap/ingest": "*",
     "@lapsnap/media": "*",
+    "@lapsnap/payments": "*",
     "@next/env": "^16.5.2",
     "client-zip": "^2.6.0",
     "drizzle-orm": "^0.45.4",

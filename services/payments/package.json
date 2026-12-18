@@ -1,0 +1,26 @@
+{
+  "name": "@lapsnap/payments",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Photographer balances and batched Stripe Connect payouts. The payout run is a daily Lambda.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "payouts": "tsx src/run-local.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-secrets-manager": "^3.1191.0",
+    "@lapsnap/core": "*",
+    "@lapsnap/db": "*",
+    "drizzle-orm": "^0.45.4",
+    "stripe": "^23.3.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.150"
+  }
+}

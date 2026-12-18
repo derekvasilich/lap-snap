@@ -19,6 +19,8 @@ import {
   aws_cognito as cognito,
   aws_ec2 as ec2,
   aws_ecr_assets as ecrAssets,
+  aws_events as events,
+  aws_events_targets as targets,
   aws_iam as iam,
   aws_lambda as lambda,
   aws_lambda_event_sources as eventSources,
@@ -26,6 +28,7 @@ import {
   aws_logs as logs,
   aws_rds as rds,
   aws_s3 as s3,
+  aws_secretsmanager as secretsmanager,
   aws_ses as ses,
   aws_sqs as sqs,
   triggers,
@@ -75,6 +78,8 @@ const ingestHandler = (name: string) =>
 const taggingDir = fileURLToPath(new URL('../../services/tagging', import.meta.url));
 const mediaHandler = (name: string) =>
   fileURLToPath(new URL(`../../services/media/src/handlers/${name}.ts`, import.meta.url));
+const paymentsHandler = (name: string) =>
+  fileURLToPath(new URL(`../../services/payments/src/handlers/${name}.ts`, import.meta.url));
 
 /** Must match the sharp version in package-lock.json. */
 export const SHARP_VERSION = '0.35.6';
@@ -524,6 +529,42 @@ export class LapSnapStack extends Stack {
       refreshTokenValidity: Duration.days(30),
     });
 
+    // ── Photographer payouts: a daily run of batched Stripe Connect transfers ─────────────
+    // Holds the Stripe secret key (or a restricted key with Transfers write access). Created
+    // with a random placeholder: put the real key in after deploying. Until then the run
+    // does nothing.
+    const stripeSecret = new secretsmanager.Secret(this, 'StripeSecretKey', {
+      description: 'Stripe secret key for photographer payouts: set the value after deploying',
+    });
+    const payoutsFn = new nodejs.NodejsFunction(this, 'RunPayouts', {
+      description: 'Pay photographers their available balances as Stripe Connect transfers',
+      entry: paymentsHandler('run-payouts'),
+      projectRoot: repoRoot,
+      depsLockFilePath: `${repoRoot}package-lock.json`,
+      runtime: lambda.Runtime.NODEJS_24_X,
+      architecture: lambda.Architecture.ARM_64,
+      memorySize: 512,
+      timeout: Duration.minutes(5),
+      environment: {
+        ...dbEnv,
+        STRIPE_SECRET_ARN: stripeSecret.secretArn,
+        NODE_OPTIONS: '--enable-source-maps',
+      },
+      bundling: ESM_BUNDLING,
+      logGroup: new logs.LogGroup(this, 'RunPayoutsLogs', {
+        retention: logs.RetentionDays.ONE_YEAR,
+        removalPolicy: RemovalPolicy.DESTROY,
+      }),
+    });
+    this.cluster.grantDataApiAccess(payoutsFn);
+    stripeSecret.grantRead(payoutsFn);
+    // 14:00 UTC is 9 or 10 am Eastern. Runs are safe to retry or overlap.
+    new events.Rule(this, 'DailyPayouts', {
+      description: 'Daily photographer payout run',
+      schedule: events.Schedule.cron({ minute: '0', hour: '14' }),
+      targets: [new targets.LambdaFunction(payoutsFn)],
+    });
+
     // ── Outputs ───────────────────────────────────────────────────────────────────────────
     const output = (id: string, value: string) => new CfnOutput(this, id, { value });
     output('DatabaseClusterArn', this.cluster.clusterArn);
@@ -542,14 +583,21 @@ export class LapSnapStack extends Stack {
     output('CognitoIssuer', userPool.userPoolProviderUrl);
     output('CognitoClientId', webClient.userPoolClientId);
     output('CognitoDomain', loginDomain.baseUrl());
+    output('StripeSecretArn', stripeSecret.secretArn);
+    output('RunPayoutsFunctionName', payoutsFn.functionName);
 
-    this.acknowledgeNagFindings(stage, { accessLogs, cdn, userPool });
+    this.acknowledgeNagFindings(stage, { accessLogs, cdn, userPool, stripeSecret });
   }
 
   /** Accepted cdk-nag findings, each with the reason it's acceptable. */
   private acknowledgeNagFindings(
     stage: Stage,
-    r: { accessLogs: s3.Bucket; cdn: cloudfront.Distribution; userPool: cognito.UserPool },
+    r: {
+      accessLogs: s3.Bucket;
+      cdn: cloudfront.Distribution;
+      userPool: cognito.UserPool;
+      stripeSecret: secretsmanager.Secret;
+    },
   ) {
     const ack = (scope: Construct, ...rules: Acknowledgment[]) =>
       Validations.of(scope).acknowledge(...rules);
@@ -602,6 +650,10 @@ export class LapSnapStack extends Stack {
         reason: 'Essentials plan: Plus costs extra per active user. Revisit if abuse appears.',
       },
     );
+    ack(r.stripeSecret, {
+      id: 'AwsSolutions-SMG4',
+      reason: 'A Stripe API key: rolled in the Stripe dashboard, then pasted in here.',
+    });
     ack(r.accessLogs, { id: 'AwsSolutions-S1', reason: 'This is the access-log bucket.' });
     ack(
       r.cdn,

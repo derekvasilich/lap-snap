@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
 import { getDb } from '@/lib/db';
-import { formatEventDate } from '@/lib/format';
+import { formatEventDate, formatPrice } from '@/lib/format';
+import { getPayoutsDashboard } from '@/lib/payouts';
 import { getProfile, listMyGalleries } from '@/lib/photographer';
 import { routes } from '@/lib/routes';
 import { GALLERY_STATE_LABELS } from '@/lib/format';
@@ -16,6 +17,8 @@ export default async function DashboardPage() {
   const profile = await getProfile(db, user.id);
   if (!profile) redirect('/dashboard/profile?welcome=1');
   const list = await listMyGalleries(db, user.id);
+  const payouts = await getPayoutsDashboard(db, user.id);
+  const waiting = payouts.availableCents + payouts.onHoldCents;
 
   return (
     <div className="space-y-6">
@@ -36,6 +39,18 @@ export default async function DashboardPage() {
           + New gallery
         </Link>
       </div>
+
+      {payouts.status !== 'ready' && waiting > 0 && (
+        <Link
+          href="/dashboard/payouts"
+          className="block rounded-xl border border-amber-300 bg-amber-50 p-4 hover:border-amber-400"
+        >
+          <span className="font-semibold">
+            You’ve made {formatPrice(waiting, payouts.currency)} in sales.
+          </span>{' '}
+          Connect Stripe to get paid →
+        </Link>
+      )}
 
       {list.length === 0 ? (
         <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-8 text-center">

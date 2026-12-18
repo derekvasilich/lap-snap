@@ -14,6 +14,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         <Link href="/dashboard/galleries/new" className="text-zinc-600 hover:text-ink">
           New gallery
         </Link>
+        <Link href="/dashboard/payouts" className="text-zinc-600 hover:text-ink">
+          Payouts
+        </Link>
         <Link href="/dashboard/profile" className="text-zinc-600 hover:text-ink">
           Profile
         </Link>
