@@ -6,17 +6,20 @@ import { getDb } from '@/lib/db';
 import {
   clearGalleryCover,
   confirmTag,
+  confirmTags,
   deletePhoto,
+  rejectSuggestion,
   removeTag,
   setClockOverride,
+  setRiderSkipped,
   setGalleryCover,
   setGalleryPublished,
   tagPhotoByBib,
 } from '@/lib/gallery-photos';
 import { getMediaServices } from '@/lib/media-services';
 import { parseClockOffset } from '@/lib/schemas';
-import type { TagHint } from '@/lib/tag-hints';
-import { photoTagHints } from '@/lib/tag-hints-db';
+import type { StripFigure } from '@/lib/tag-hints';
+import { figureHints } from '@/lib/tag-hints-db';
 
 /** The photographer's tags are evidence for the clock solver: re-solve after every change. */
 async function resolveGallery(galleryId: string | null) {
@@ -42,6 +45,7 @@ export async function tagPhotoAction(_prev: TagState, form: FormData): Promise<T
     photoId,
     String(form.get('bib') ?? ''),
     String(form.get('participantId') ?? '') || undefined,
+    String(form.get('detectedRiderId') ?? '') || undefined,
   );
   if (!result.ok) return { error: result.message };
   await resolveGallery(result.value.galleryId);
@@ -50,10 +54,59 @@ export async function tagPhotoAction(_prev: TagState, form: FormData): Promise<T
   return { ok: lapNumber ? `${fullName} · lap ${lapNumber}` : fullName };
 }
 
-/** "Could be" suggestions for a photo, for the tagging box. */
-export async function tagHintsAction(photoId: string): Promise<TagHint[]> {
+/** The "Could be" strip for every photo in a gallery (grid badges, the filter, the viewer). */
+export async function galleryHintsAction(
+  galleryId: string,
+): Promise<Record<string, StripFigure[]>> {
   const user = await requireUser();
-  return photoTagHints(getDb(), user.id, photoId);
+  return Object.fromEntries(await figureHints(getDb(), user.id, { galleryId }));
+}
+
+/** The "Could be" strip for one photo, fresh after tagging it. */
+export async function photoHintsAction(photoId: string): Promise<StripFigure[]> {
+  const user = await requireUser();
+  return (await figureHints(getDb(), user.id, { photoId })).get(photoId) ?? [];
+}
+
+/** Yes, it's them: tag a "Could be" rider on that box in the photo. */
+export async function tagFigureAction(
+  photoId: string,
+  participantId: string,
+  bib: string,
+  detectedRiderId: string,
+): Promise<TagState> {
+  const user = await requireUser();
+  const result = await tagPhotoByBib(
+    getDb(),
+    user.id,
+    photoId,
+    bib,
+    participantId,
+    detectedRiderId,
+  );
+  if (!result.ok) return { error: result.message };
+  await resolveGallery(result.value.galleryId);
+  refresh();
+  return { ok: result.value.fullName };
+}
+
+/** "Not racing here" (or undo it): a rider in the photo not to tag. */
+export async function skipRiderAction(riderId: string, skipped: boolean): Promise<void> {
+  const user = await requireUser();
+  const galleryId = await setRiderSkipped(getDb(), user.id, riderId, skipped);
+  if (!galleryId) return;
+  await resolveGallery(galleryId);
+  refresh();
+}
+
+/** Not them: don't suggest this rider for this photo again. */
+export async function rejectSuggestionAction(
+  photoId: string,
+  participantId: string,
+): Promise<void> {
+  const user = await requireUser();
+  const galleryId = await rejectSuggestion(getDb(), user.id, photoId, participantId);
+  if (galleryId) refresh();
 }
 
 export async function removeTagAction(tagId: string): Promise<void> {
@@ -70,16 +123,12 @@ export async function confirmTagAction(tagId: string): Promise<void> {
   if (galleryId) refresh();
 }
 
-/** Confirm a photo's suggestions in one go (⌘/Ctrl+Enter in the viewer). */
+/** Confirm tags in one go: a photo's (⌘/Ctrl+Enter in the viewer), or "All look right". */
 export async function confirmTagsAction(tagIds: string[]): Promise<void> {
   const user = await requireUser();
-  const galleries = new Set<string>();
-  for (const id of tagIds.slice(0, 50)) {
-    const galleryId = await confirmTag(getDb(), user.id, id);
-    if (galleryId) galleries.add(galleryId);
-  }
+  const galleries = await confirmTags(getDb(), user.id, tagIds);
   for (const galleryId of galleries) await resolveGallery(galleryId);
-  if (galleries.size) refresh();
+  if (galleries.length) refresh();
 }
 
 export interface ClockState {

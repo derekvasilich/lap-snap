@@ -3,14 +3,21 @@ import { prominentRiders } from './gallery-photos';
 import {
   compareBibs,
   fitsPlate,
+  flagTeammates,
+  hasSuggestions,
   learnWords,
+  linkByPlate,
   needsTag,
+  paddedCrop,
+  pickRefs,
   plateNumbers,
   rankHints,
   searchRoster,
   teamWordOn,
   words,
   type RosterRider,
+  type StripCandidate,
+  type StripFigure,
 } from './tag-hints';
 
 const rider = (bib: string, fullName: string, team: string | null = null): RosterRider => ({
@@ -135,15 +142,8 @@ describe('rankHints', () => {
 describe('searchRoster', () => {
   const hints = rankHints(ROSTER, [{ texts: ['2', 'MIDWEEK'], looks: [] }], new Map(), new Set());
 
-  it('shows the suggestions in an empty box', () => {
-    expect(searchRoster(ROSTER, '  ', hints, new Set()).map((o) => o.rider.bib)).toEqual([
-      '219',
-      '250',
-    ]);
-    // Tagged since the suggestions were made: gone.
-    expect(searchRoster(ROSTER, '', hints, new Set(['p219'])).map((o) => o.rider.bib)).toEqual([
-      '250',
-    ]);
+  it('shows nothing in an empty box (suggestions are in the strip)', () => {
+    expect(searchRoster(ROSTER, '  ', hints, new Set())).toEqual([]);
   });
 
   it('lists plates starting with what you type, suggestions first', () => {
@@ -195,5 +195,90 @@ describe('needsTag', () => {
     expect(needsTag({ tags: [tag('confirmed'), tag('auto')], riders: 2 })).toBe(false);
     // Tagged by hand where the tagger saw nobody: done.
     expect(needsTag({ tags: [tag('confirmed')], riders: 0 })).toBe(false);
+  });
+});
+
+describe('the Could be strip', () => {
+  const candidate = (bib: string, team: string | null): StripCandidate => ({
+    rider: rider(bib, `Rider ${bib}`, team),
+    reasons: [],
+    tagId: null,
+    sameTeamAs: null,
+    refs: [],
+  });
+
+  it('flags candidates on the same team: same kit, look closer', () => {
+    const flagged = flagTeammates([
+      candidate('219', 'Midweek Cycling'),
+      candidate('441', 'Peterborough'),
+      candidate('250', 'MIDWEEK CYCLING'),
+      candidate('21', null),
+    ]);
+    expect(flagged.map((c) => c.sameTeamAs)).toEqual(['250', null, '219', null]);
+  });
+
+  it('picks the biggest crops of each rider, one per photo, never the photo being tagged', () => {
+    const seen = [
+      { participantId: 'a', riderId: 'r1', photoId: 'p1', area: 0.1 },
+      { participantId: 'a', riderId: 'r2', photoId: 'p2', area: 0.3 },
+      { participantId: 'a', riderId: 'r3', photoId: 'p2', area: 0.2 }, // same photo again
+      { participantId: 'a', riderId: 'r4', photoId: 'here', area: 0.9 },
+      { participantId: 'a', riderId: 'r5', photoId: 'p3', area: 0.05 },
+      { participantId: 'a', riderId: 'r6', photoId: 'p4', area: 0.01 },
+      { participantId: 'b', riderId: 'r7', photoId: 'p1', area: 0.2 },
+    ];
+    const refs = pickRefs(seen, 'here');
+    expect(refs.get('a')).toEqual(['r2', 'r1', 'r5']);
+    expect(refs.get('b')).toEqual(['r7']);
+  });
+
+  it('puts a photo in "Has suggestions" when it needs a tag and there is a guess', () => {
+    const figure: StripFigure = {
+      riderId: 'r',
+      bbox: { x: 0, y: 0, w: 1, h: 1 },
+      candidates: [candidate('219', null)],
+    };
+    const photo = (needsTag: boolean, states: string[] = []) => ({
+      needsTag,
+      tags: states.map((state) => ({ state })),
+    });
+    expect(hasSuggestions(photo(true), [figure])).toBe(true);
+    expect(hasSuggestions(photo(true, ['possible']), undefined)).toBe(true);
+    expect(hasSuggestions(photo(true), [{ ...figure, candidates: [] }])).toBe(false);
+    expect(hasSuggestions(photo(true), undefined)).toBe(false);
+    expect(hasSuggestions(photo(false), [figure])).toBe(false);
+  });
+
+  it('crops a rider with room around them, inside the photo', () => {
+    const image = { width: 1000, height: 500 };
+    expect(paddedCrop(image, { x: 0.2, y: 0.2, w: 0.5, h: 0.5 }, 0.1)).toEqual({
+      left: 150,
+      top: 75,
+      width: 600,
+      height: 300,
+    });
+    // At the edges: clipped to the photo.
+    expect(paddedCrop(image, { x: 0, y: 0.5, w: 1, h: 0.5 })).toEqual({
+      left: 0,
+      top: 230,
+      width: 1000,
+      height: 270,
+    });
+  });
+});
+
+describe('linkByPlate', () => {
+  it('ties a tag without a box to the one box whose plate reads its number', () => {
+    const ocr = (...texts: string[]) => texts.map((text) => ({ text }));
+    const figures = [
+      { id: 'big', ocr: ocr('estro') },
+      { id: 'small', ocr: ocr('20g', '#204', 'GCC') },
+      { id: 'twin', ocr: ocr('441') },
+      { id: 'twin2', ocr: ocr('441') },
+      { id: 'unread', ocr: null },
+    ];
+    const tag = (bib: string, detectedRiderId: string | null = null) => ({ bib, detectedRiderId });
+    const links = linkByPlate(figures, [tag('204'), tag('441'), tag('219'), tag('204', 'big')]);
+    expect([...links].map(([id, t]) => [id, t.bib])).toEqual([['small', '204']]);
   });
 });

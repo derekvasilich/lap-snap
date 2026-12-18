@@ -490,7 +490,7 @@ def solve_gallery(
     obs_by_camera: dict[str, list[Observation]] = defaultdict(list)
     for t in tags:
         base = bases.get(t["photo_id"])
-        trusted = t["source"] in ("manual", "racer_confirmed") or t["state"] == "confirmed"
+        trusted = _trusted(t)
         if base is None or not (trusted or t["confidence"] >= SOLVER_MIN_CONFIDENCE):
             continue
         obs_by_camera[camera_of[t["photo_id"]]].append(
@@ -536,7 +536,7 @@ def solve_gallery(
     # Re-place every machine tag with corrected times; promote reads that timing confirms.
     rows: list[Row] = []
     for t in tags:
-        if t["source"] in ("manual", "racer_confirmed") or t["state"] == "confirmed":
+        if _trusted(t) or t["source"] == "racer_confirmed":  # a rider's claim waits for review
             continue
         rider = timing.participant(t["participant_id"])
         if rider is None:
@@ -563,7 +563,7 @@ def solve_gallery(
         if t["state"] == "rejected":  # the frame had a readable plate; never shared from
             reads[t["photo_id"]].setdefault(t["participant_id"], 0.0)
             continue
-        trusted = t["source"] in ("manual", "racer_confirmed") or t["state"] == "confirmed"
+        trusted = _trusted(t)
         reads[t["photo_id"]][t["participant_id"]] = 1.0 if trusted else t["confidence"]
     shared = share_reads(group_bursts(frames), reads)
     for photo_id, extra in shared.items():
@@ -616,7 +616,7 @@ def solve_gallery(
 
 _GALLERY_RIDERS_SQL = """
 select d.id::text as id, d.photo_id::text as photo_id, d.bbox, d.ocr_candidates,
-       d.embedding::text as embedding
+       d.embedding::text as embedding, d.skipped
 from detected_riders d join photos p on p.id = d.photo_id
 where p.gallery_id = CAST(:gallery_id AS uuid) and p.status in ('ready', 'hidden')
   and d.embedding is not null
@@ -625,7 +625,9 @@ order by d.photo_id, d.created_at, d.id
 
 
 def _trusted(tag: Row) -> bool:
-    return tag["source"] in ("manual", "racer_confirmed") or tag["state"] == "confirmed"
+    """The photographer's own tags and anything confirmed. A rider's claim ("that's me",
+    source racer_confirmed) only counts once the photographer confirms it."""
+    return tag["source"] == "manual" or tag["state"] == "confirmed"
 
 
 @dataclass(frozen=True)
@@ -638,6 +640,9 @@ class KitRider:
     # Number-like text read on them (normalized), e.g. a partial plate.
     numbers: tuple[str, ...]
     vector: Sequence[float]
+    # The photographer said they're not racing here (a spectator): never named or matched,
+    # but still in the photo, so the racer isn't mistaken for its only rider.
+    skipped: bool = False
 
 
 def kit_matches(
@@ -659,6 +664,7 @@ def kit_matches(
                 (b["x"], b["y"], b["w"], b["h"]),
                 tuple(n for n in numbers if n is not None),
                 json.loads(d["embedding"]),
+                bool(d["skipped"]),
             )
         )
     return suggest_kit(riders, tags, timing, taken)
@@ -686,8 +692,11 @@ def suggest_kit(
     ids: dict[Figure, str] = {}
     reads: dict[Figure, list[str]] = {}
     raw: list[list[float]] = []
+    skipped: set[Figure] = set()
     for r in riders:
         f = Figure(r.photo_id, len(raw), r.box)
+        if r.skipped:
+            skipped.add(f)
         figures[r.photo_id].append(f)
         ids[f] = r.id
         reads[f] = list(r.numbers)
@@ -717,7 +726,7 @@ def suggest_kit(
                     identified[f] = t["participant_id"]
         left = [t["participant_id"] for t in known if t["participant_id"] not in named.values()]
         unnamed = [f for f in figures.get(photo_id, []) if f not in named]
-        if len(left) == 1 and (f := lone_rider(unnamed)) is not None:
+        if len(left) == 1 and (f := lone_rider(unnamed)) is not None and f not in skipped:
             named[f] = identified[f] = left[0]
         anchors += [(pid, photo_id, space[f.index]) for f, pid in identified.items()]
     if not anchors:
@@ -728,7 +737,7 @@ def suggest_kit(
     plate_of = {r["participant_id"]: r["bib"].lower() for r in timing.roster}
     out: list[tuple[str, KitMatch]] = []
     for photo_id, figs in figures.items():
-        open_figs = [f for f in figs if f not in named]
+        open_figs = [f for f in figs if f not in named and f not in skipped]
         if not open_figs:
             continue
         for m in match_photo(
@@ -763,7 +772,7 @@ def _replace_context(
 ) -> None:
     rows: list[Row] = []
     for t in tags:
-        if not (t["source"] in ("manual", "racer_confirmed") or t["state"] == "confirmed"):
+        if not _trusted(t):
             continue
         ctx = timing.context(t["participant_id"], corrected.get(t["photo_id"]))
         row: Row = {

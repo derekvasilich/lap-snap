@@ -195,9 +195,9 @@ export interface RiderOption {
 }
 
 /**
- * The typeahead: an empty box shows the suggestions; a number shows riders whose plate starts
- * with it; letters search names and teams. An exact plate comes first, then suggestions, then
- * by plate.
+ * The typeahead: a number shows riders whose plate starts with it; letters search names and
+ * teams. An exact plate comes first, then suggestions, then by plate. Suggestions themselves
+ * live in the "Could be" strip, so an empty box shows nothing.
  */
 export function searchRoster(
   roster: RosterRider[],
@@ -207,12 +207,7 @@ export function searchRoster(
   limit = 8,
 ): RiderOption[] {
   const q = query.trim().toLowerCase().replace(/^#/, '');
-  if (!q) {
-    return hints
-      .filter((h) => !taken.has(h.rider.participantId))
-      .map((h) => ({ rider: h.rider, reasons: h.reasons }))
-      .slice(0, limit);
-  }
+  if (!q) return [];
   const hinted = new Map(hints.map((h, i) => [h.rider.participantId, i]));
   const matches = roster.filter((r) => {
     if (taken.has(r.participantId)) return false;
@@ -245,4 +240,140 @@ export function needsTag(photo: { tags: { state: string }[]; riders: number }): 
     photo.tags.some((t) => t.state === 'possible') ||
     photo.riders > photo.tags.length
   );
+}
+
+// ── The "Could be" strip ───────────────────────────────────────────────────────────────────
+
+/** A rider's box in a photo, normalized 0..1. */
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** One rider the unknown figure could be. */
+export interface StripCandidate {
+  rider: RosterRider;
+  reasons: string[];
+  /** The tagger's own suggestion (a tag waiting for review) on this figure, if that's what
+   * this is: confirming it confirms the tag. Null for a "Could be" hint. */
+  tagId: string | null;
+  /** Another candidate for the same figure on the same team, so likely in the same kit. */
+  sameTeamAs: string | null;
+  /** Detected riders on other photos where this rider is identified: crops to compare. */
+  refs: string[];
+}
+
+/** A rider in a photo nobody has named yet, and who it could be. */
+export interface StripFigure {
+  /** The detected rider (its box is cropped for the strip). */
+  riderId: string;
+  bbox: Box;
+  candidates: StripCandidate[];
+}
+
+/** Candidates per figure in the strip (more is slower to compare than to type a plate). */
+export const STRIP_CANDIDATES = 3;
+
+/** Why the tagger suggested a tag it wasn't sure of. */
+export const SUGGESTION_REASONS: Record<string, string> = {
+  ocr: 'plate read, not sure',
+  burst: 'same burst as a plate read',
+  reid: 'matched by kit',
+  timing: 'matched by timing',
+  racer_confirmed: 'the rider says it’s them',
+};
+
+/** Mark candidates that share a team: same kit, so look at socks, gloves, glasses. */
+export function flagTeammates(candidates: StripCandidate[]): StripCandidate[] {
+  const team = (c: StripCandidate) => c.rider.team?.toUpperCase() ?? null;
+  return candidates.map((c) => {
+    const mate = candidates.find((o) => o !== c && team(o) !== null && team(o) === team(c));
+    return { ...c, sameTeamAs: mate ? mate.rider.bib : null };
+  });
+}
+
+/**
+ * Up to ``limit`` reference crops per rider: the biggest boxes first (more detail), one per
+ * photo, never from ``exclude`` (the photo being tagged).
+ */
+export function pickRefs(
+  seen: { participantId: string; riderId: string; photoId: string; area: number }[],
+  exclude: string,
+  limit = 3,
+): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  const photos = new Map<string, Set<string>>();
+  for (const s of [...seen].sort((a, b) => b.area - a.area)) {
+    if (s.photoId === exclude) continue;
+    const list = out.get(s.participantId) ?? [];
+    const used = photos.get(s.participantId) ?? new Set<string>();
+    if (list.length >= limit || used.has(s.photoId)) continue;
+    list.push(s.riderId);
+    used.add(s.photoId);
+    out.set(s.participantId, list);
+    photos.set(s.participantId, used);
+  }
+  return out;
+}
+
+/** A photo in the "Has suggestions" filter: it needs a tag and there's something to check. */
+export function hasSuggestions(
+  photo: { needsTag: boolean; tags: { state: string }[] },
+  figures: StripFigure[] | undefined,
+): boolean {
+  return (
+    photo.needsTag &&
+    (photo.tags.some((t) => t.state === 'possible') ||
+      (figures ?? []).some((f) => f.candidates.length > 0))
+  );
+}
+
+/** A rider's box in pixels with some room around it (feet and helmet are often clipped). */
+export function paddedCrop(
+  image: { width: number; height: number },
+  box: Box,
+  pad = 0.08,
+): { left: number; top: number; width: number; height: number } {
+  const x0 = Math.max(0, box.x - box.w * pad);
+  const y0 = Math.max(0, box.y - box.h * pad);
+  const x1 = Math.min(1, box.x + box.w * (1 + pad));
+  const y1 = Math.min(1, box.y + box.h * (1 + pad));
+  const left = Math.min(Math.round(x0 * image.width), image.width - 1);
+  const top = Math.min(Math.round(y0 * image.height), image.height - 1);
+  return {
+    left,
+    top,
+    width: Math.max(1, Math.min(Math.round((x1 - x0) * image.width), image.width - left)),
+    height: Math.max(1, Math.min(Math.round((y1 - y0) * image.height), image.height - top)),
+  };
+}
+
+/**
+ * Tags not tied to a box (typed plates, older tagging runs) matched to the box whose plate
+ * reads that number: rider id → the tag. Only when exactly one box in the photo shows it.
+ */
+export function linkByPlate<T extends { detectedRiderId: string | null; bib: string | null }>(
+  figures: { id: string; ocr: { text: string }[] | null }[],
+  tags: T[],
+): Map<string, T> {
+  const reads = new Map(
+    figures.map((f) => [
+      f.id,
+      new Set(
+        (f.ocr ?? []).flatMap((c) =>
+          c.text.split(/\s+/).map((t) => t.replace(/^#/, '').toLowerCase()),
+        ),
+      ),
+    ]),
+  );
+  const out = new Map<string, T>();
+  for (const tag of tags) {
+    if (tag.detectedRiderId || !tag.bib) continue;
+    const bib = tag.bib.toLowerCase();
+    const showing = figures.filter((f) => reads.get(f.id)!.has(bib));
+    if (showing.length === 1 && !out.has(showing[0]!.id)) out.set(showing[0]!.id, tag);
+  }
+  return out;
 }

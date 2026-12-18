@@ -6,11 +6,30 @@ import { routes } from '@/lib/routes';
 export const metadata: Metadata = {
   title: 'LapSnap for photographers',
   description:
-    'Sell your race photos on LapSnap. Keep 100% of your price, tag a race in minutes, and let riders find every photo of themselves from the results.',
+    'Sell your race photos on LapSnap. Your photos sit next to each rider’s result, go up the same day, and you keep 100% of your price.',
 };
 
 const fee = `${DEFAULT_FEE_SCHEDULE.pctBps / 100}% + $${(DEFAULT_FEE_SCHEDULE.fixedCents / 100).toFixed(2)}`;
 const signUp = `/login?next=${encodeURIComponent('/dashboard')}`;
+
+/**
+ * Why riders buy more. Deliberately no sales-lift figures: we only publish numbers we've
+ * measured on LapSnap (a performance claim has to be backed by tests before it's made).
+ */
+const REASONS = [
+  {
+    title: 'Right where riders already look',
+    body: 'Every rider checks the results. Your photos sit next to their name and time, so nobody has to find your gallery link on Instagram or scroll through 1,500 photos looking for themselves.',
+  },
+  {
+    title: 'Publish tonight, not next week',
+    body: 'Riders share their race the same day. Tagging takes minutes, so your photos can be up that evening, while the race is still fresh and before they’ve posted a phone selfie instead.',
+  },
+  {
+    title: 'Every lap, so more photos per order',
+    body: 'Each rider’s Race Story shows your photos lap by lap, with their position at that moment. The start, the run-up and the final sprint, in order, make a package an easy yes.',
+  },
+];
 
 const FEATURES = [
   {
@@ -22,8 +41,8 @@ const FEATURES = [
     body: 'LapSnap reads number plates, including on jerseys, and matches riders by their kit. You check its work with the keyboard: “Could be” suggestions, type-ahead on the start list, and a “Needs a tag” filter for what’s left.',
   },
   {
-    title: 'Riders find every photo of themselves',
-    body: 'Your photos are tied to the race results. Each rider gets a Race Story with your photos lap by lap, with their position and gap at that moment, so they see more of your photos and buy more.',
+    title: 'Easy to buy on a phone',
+    body: 'Riders buy in a few taps on Stripe’s secure checkout, save photos straight to their phone or download them all at once, and get a receipt with your name on it.',
   },
   {
     title: 'Your name on everything',
@@ -77,8 +96,8 @@ export default function PhotographersPage() {
           price.
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-zinc-300">
-          Upload a race and LapSnap tags the riders, ties every photo to the results, and puts it in
-          front of the riders in it.
+          Upload a race and LapSnap tags the riders and puts your photos next to their results, the
+          same day, where every rider already looks.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-4">
           <a
@@ -90,6 +109,19 @@ export default function PhotographersPage() {
           <a href={signUp} className="text-sm text-zinc-300 underline hover:text-white">
             Already on LapSnap? Sign in
           </a>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-2xl font-bold">Why riders buy more on LapSnap</h2>
+        <div className="mt-6 grid gap-8 md:grid-cols-3">
+          {REASONS.map((r, i) => (
+            <div key={r.title} className="border-l-4 border-brand pl-4">
+              <p className="text-sm font-black text-brand">{i + 1}</p>
+              <h3 className="mt-1 text-xl font-bold">{r.title}</h3>
+              <p className="mt-2 text-zinc-600">{r.body}</p>
+            </div>
+          ))}
         </div>
       </section>
 

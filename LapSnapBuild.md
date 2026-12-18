@@ -521,6 +521,38 @@ As built, lists and search are global and newest-first: fine for one province an
 
 **When:** before launch: 1 (region filtering, needed to open English Canada), 2, 3 and the ranking in 5. During Season 1: 4 and 7. Year 2: grouping by person in 5, and 6.
 
+### Idea for later: publish photos as they're ready, and upload from the camera (added Dec 18, 2026)
+Not planned yet; keeping publishing simple for launch. The question: if the goal is photos out fast, why hold back a whole gallery until "Publish"?
+
+**What publishing protects against:** wrong tags (selling rider A a photo of B: refunds and lost trust), bad frames (blurry, duplicates; the photographer's name is on every photo), and photos that shouldn't be public (bad crashes, minors, removal requests). None of these needs the whole gallery held back.
+
+**Per-photo publishing:** the photographer turns the gallery on once (prices from profile defaults); each photo goes live when its tag is confident (an exact plate read matching the start list, or confirmed by the photographer). "Could be", kit-only and untagged photos wait in the review queue; one key hides any photo. Publishing stops being a step and the photographer's job becomes clearing the leftovers. Helps everyone, including laptop uploads from the car park.
+
+**Upload straight from the camera (FTP):** Sony (a1, a9 III, a7 IV), Nikon (Z8, Z9) and recent Canon bodies can send to an FTP server over Wi-Fi or a phone hotspot while shooting.
+- Cell coverage at MTB venues is often weak; suits crits and city cyclocross better.
+- Most shoot RAW and edit later; cameras send JPEGs. Usual pattern: send only photos rated/protected in-camera. A later edited upload must replace the JPEG and keep its tags (match on filename and capture time).
+- AWS Transfer Family bills per endpoint-hour whether used or not; a small FTP/SFTP server of our own (login per gallery), a "watch this folder" laptop uploader, or the camera's phone app plus the phone browser are all cheaper.
+- Bonus: live uploads let us check the camera clock offset early.
+
+**If photos go live mid-race:** results arrive later, so photos go live on plate + start list and the Race Story fills in laps when results are imported. Email riders once after a quiet period, not per photo. Mistakes are public sooner, so set the auto-publish threshold from the tagging benchmark.
+
+**Order, if we do it:** (1) per-photo publishing with auto-publish for confident tags; (2) measure time-to-live and how many auto-tags photographers later corrected (also gives an honest "same day" figure for the Photographers page); (3) camera FTP or a folder uploader once a photographer asks. Ask photographers first: JPEG at races, or RAW and edit later?
+
+**Open questions:** go live on exact plate reads with no review, or at the end of each wave once its riders are reviewed?
+
+### "Could be" comparison strip (built Dec 18, 2026)
+Checking a suggestion takes far longer than the suggestion itself: Derek cross-referenced participant lists and Race Story pages to tell lookalikes apart (same kit, different socks; gloves; glasses; facial hair).
+
+**Built:**
+- Move "Could be" out of the tag box; the tag box becomes a plain typeahead (still ranking suggested riders first when typing).
+- In the photo viewer, a strip beside the photo (under it on phones): a close crop of the unknown rider (click to enlarge) next to 2–3 crops of each candidate from their confirmed photos, with name, plate and team. Crops come from the stored rider boxes, as share cards do.
+- Keys, from the empty tag box (digits and letters are plates and names, so not `1`/`2`/`3`/`X`): `↑`/`↓` choose, `↵` yes, `⇧⌫` not them, `Space` compare side by side, `[`/`]` other unknown riders (box drawn on the photo; click a box to switch). "Not them" is stored as a rejected tag.
+- Flag teammates in the same kit: "Same kit as 441: check socks, gloves, glasses."
+- Grid tiles show a small "219?" badge. Split "Needs a tag" into "Has suggestions" and "No suggestions" (needs suggestions computed for the whole gallery, not on focus).
+- Every confirmed tag becomes another reference crop for that rider.
+
+**Waiting on capture-time data (file until we have it):** use the clock to rule candidates out. Neighbouring photos (a burst 2 s apart tagged 219 is probably 219), and where each rider was on course at the photo's time from the timing results ("441 was on lap 3 here; 458 had finished"). Check against the tagging benchmark how often each would have picked the right rider before building.
+
 ### Simplifications for a side-project budget
 | Full plan | Season 1 |
 |---|---|

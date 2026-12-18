@@ -111,7 +111,7 @@ join race_participants rp on rp.id = t.participant_id
 join races r on r.id = rp.race_id
 where p.gallery_id = CAST(:g AS uuid)
   and (t.state in ('confirmed', 'rejected')
-       or (t.source in ('manual', 'racer_confirmed') and t.state <> 'rejected'))
+       or (t.source = 'manual' and t.state <> 'rejected'))
 """
 
 

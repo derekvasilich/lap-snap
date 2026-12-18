@@ -2,7 +2,7 @@
  * The photographer's own view of a gallery: every photo (any status), tags with race context,
  * manual plate tagging, deletion and publishing. Every function checks gallery ownership.
  */
-import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { riderStateAt, type DerivedPassing } from '@lapsnap/core';
 import {
   cameraClockOffsets,
@@ -38,6 +38,10 @@ export interface GalleryPhotoTag {
   lapNumber: number | null;
   positionAtCapture: number | null;
   gapToLeaderMs: number | null;
+  /** The rider's box in the photo, when the tag is tied to one. */
+  detectedRiderId: string | null;
+  /** That box has a plate the tagger read (a close-up to check it against). */
+  plate: boolean;
 }
 
 export interface GalleryPhoto {
@@ -108,10 +112,13 @@ export async function listGalleryPhotos(
       lapNumber: photoTags.lapNumber,
       positionAtCapture: photoTags.positionAtCapture,
       gapToLeaderMs: photoTags.gapToLeaderMs,
+      detectedRiderId: photoTags.detectedRiderId,
+      plate: sql<boolean>`coalesce(jsonb_array_length(${detectedRiders.numberRegions}) > 0, false)`,
     })
     .from(photoTags)
     .innerJoin(raceParticipants, eq(raceParticipants.id, photoTags.participantId))
     .innerJoin(races, eq(races.id, raceParticipants.raceId))
+    .leftJoin(detectedRiders, eq(detectedRiders.id, photoTags.detectedRiderId))
     .where(
       and(
         inArray(
@@ -138,6 +145,7 @@ export async function listGalleryPhotos(
           rows.map((r) => r.id),
         ),
         isNotNull(detectedRiders.embedding),
+        eq(detectedRiders.skipped, false),
       ),
     );
   const boxes = new Map<string, { w: number; h: number }[]>();
@@ -274,9 +282,21 @@ async function riderPassings(db: AnyDatabase, participantId: string): Promise<De
   }));
 }
 
+/** A detected rider in this photo, or null. */
+async function riderInPhoto(db: AnyDatabase, photoId: string, riderId: string | undefined) {
+  if (!riderId || !isUuid(riderId)) return null;
+  const [row] = await db
+    .select({ id: detectedRiders.id })
+    .from(detectedRiders)
+    .where(and(eq(detectedRiders.id, riderId), eq(detectedRiders.photoId, photoId)));
+  return row?.id ?? null;
+}
+
 /**
  * Tag a rider in a photo by plate number, placing the photo on the lap they were riding.
  * ``participantId``: the rider picked from the list, when a plate is used in several waves.
+ * ``detectedRiderId``: which rider in the photo it is (picked in the "Could be" strip): the tag
+ * is tied to that box, and the tagger's unconfirmed guesses for that box are rejected.
  */
 export async function tagPhotoByBib(
   db: AnyDatabase,
@@ -284,11 +304,13 @@ export async function tagPhotoByBib(
   photoId: string,
   rawBib: string,
   participantId?: string,
+  detectedRiderId?: string,
 ): Promise<ActionResult<{ fullName: string; lapNumber: number | null; galleryId: string }>> {
   const bib = rawBib.trim();
   if (!/^[A-Za-z0-9-]{1,10}$/.test(bib)) return fail('Enter a plate number');
   const photo = await ownedPhoto(db, userId, photoId);
   if (!photo) return fail('Photo not found');
+  const figure = await riderInPhoto(db, photo.id, detectedRiderId);
 
   const candidates = await db
     .select({
@@ -337,6 +359,7 @@ export async function tagPhotoByBib(
     raceId: rider.raceId,
     ...context,
     createdBy: userId,
+    ...(figure ? { detectedRiderId: figure } : {}),
   };
   await db
     .insert(photoTags)
@@ -345,9 +368,26 @@ export async function tagPhotoByBib(
       target: [photoTags.photoId, photoTags.participantId],
       set: { ...values, updatedAt: new Date() },
     });
-  await db
-    .insert(trainingLabels)
-    .values({ photoId: photo.id, bib: rider.bib, labelSource: 'manual', createdBy: userId });
+  if (figure) {
+    // That box is this rider: the tagger's other guesses for it were wrong.
+    await db
+      .update(photoTags)
+      .set({ state: 'rejected', createdBy: userId, updatedAt: new Date() })
+      .where(
+        and(
+          eq(photoTags.detectedRiderId, figure),
+          ne(photoTags.participantId, rider.participantId),
+          inArray(photoTags.state, ['possible', 'auto']),
+        ),
+      );
+  }
+  await db.insert(trainingLabels).values({
+    photoId: photo.id,
+    detectedRiderId: figure,
+    bib: rider.bib,
+    labelSource: 'manual',
+    createdBy: userId,
+  });
   return {
     ok: true,
     value: { fullName: rider.fullName, lapNumber: context.lapNumber, galleryId: photo.galleryId },
@@ -395,6 +435,69 @@ export async function removeTag(
   return tag.galleryId;
 }
 
+/**
+ * "Not racing here": a rider in the photo who isn't one to tag (a spectator, someone behind the
+ * tape). Skipped riders don't count towards "needs a tag" and aren't suggested or offered to
+ * riders; the tagger's unsure guesses on them are rejected. ``skipped: false`` undoes it.
+ * Returns the gallery id.
+ */
+export async function setRiderSkipped(
+  db: AnyDatabase,
+  userId: string,
+  riderId: string,
+  skipped: boolean,
+): Promise<string | null> {
+  if (!isUuid(riderId)) return null;
+  const [rider] = await db
+    .select({ id: detectedRiders.id, galleryId: photos.galleryId })
+    .from(detectedRiders)
+    .innerJoin(photos, eq(photos.id, detectedRiders.photoId))
+    .innerJoin(galleries, eq(galleries.id, photos.galleryId))
+    .where(and(eq(detectedRiders.id, riderId), eq(galleries.photographerId, userId)));
+  if (!rider) return null;
+  await db.update(detectedRiders).set({ skipped }).where(eq(detectedRiders.id, rider.id));
+  if (skipped) {
+    await db
+      .update(photoTags)
+      .set({ state: 'rejected', createdBy: userId, updatedAt: new Date() })
+      .where(and(eq(photoTags.detectedRiderId, rider.id), eq(photoTags.state, 'possible')));
+  }
+  return rider.galleryId;
+}
+
+/**
+ * "Not them": a "Could be" suggestion the photographer ruled out for this photo. Stored as a
+ * rejected tag, so it isn't suggested here again (and re-running tagging won't add it).
+ */
+export async function rejectSuggestion(
+  db: AnyDatabase,
+  userId: string,
+  photoId: string,
+  participantId: string,
+): Promise<string | null> {
+  if (!isUuid(participantId)) return null;
+  const photo = await ownedPhoto(db, userId, photoId);
+  if (!photo) return null;
+  const [rider] = await db
+    .select({ id: raceParticipants.id })
+    .from(raceParticipants)
+    .innerJoin(races, eq(races.id, raceParticipants.raceId))
+    .where(and(eq(raceParticipants.id, participantId), eq(races.eventId, photo.eventId)));
+  if (!rider) return null;
+  await db
+    .insert(photoTags)
+    .values({
+      photoId: photo.id,
+      participantId: rider.id,
+      source: 'manual',
+      confidence: 0,
+      state: 'rejected',
+      createdBy: userId,
+    })
+    .onConflictDoNothing();
+  return photo.galleryId;
+}
+
 /** Confirm a machine tag: it becomes public and a training example. Returns the gallery id. */
 export async function confirmTag(
   db: AnyDatabase,
@@ -416,6 +519,129 @@ export async function confirmTag(
   });
   return tag.galleryId;
 }
+
+/**
+ * Confirm many machine tags at once ("All look right" when spot-checking). Only the
+ * photographer's own, and only tags still waiting (auto or possible). Returns the galleries.
+ */
+export async function confirmTags(
+  db: AnyDatabase,
+  userId: string,
+  tagIds: readonly string[],
+): Promise<string[]> {
+  const ids = tagIds.filter(isUuid).slice(0, 1000);
+  if (ids.length === 0) return [];
+  const confirmed = await db
+    .update(photoTags)
+    .set({ state: 'confirmed', createdBy: userId, updatedAt: new Date() })
+    .where(
+      and(
+        inArray(photoTags.id, ids),
+        inArray(photoTags.state, ['auto', 'possible']),
+        sql`${photoTags.photoId} in (select p.id from photos p join galleries g on g.id = p.gallery_id
+          where g.photographer_id = ${userId})`,
+      ),
+    )
+    .returning({
+      photoId: photoTags.photoId,
+      participantId: photoTags.participantId,
+      detectedRiderId: photoTags.detectedRiderId,
+    });
+  if (confirmed.length === 0) return [];
+  const riders = await db
+    .select({ id: raceParticipants.id, bib: raceParticipants.bib })
+    .from(raceParticipants)
+    .where(
+      inArray(
+        raceParticipants.id,
+        confirmed.map((c) => c.participantId),
+      ),
+    );
+  const bibs = new Map(riders.map((r) => [r.id, r.bib]));
+  const labels = confirmed.flatMap((c) => {
+    const bib = bibs.get(c.participantId);
+    return bib
+      ? [
+          {
+            photoId: c.photoId,
+            detectedRiderId: c.detectedRiderId,
+            bib,
+            labelSource: 'manual' as const,
+            createdBy: userId,
+          },
+        ]
+      : [];
+  });
+  if (labels.length) await db.insert(trainingLabels).values(labels);
+  const galleries_ = await db
+    .selectDistinct({ id: photos.galleryId })
+    .from(photos)
+    .where(
+      inArray(
+        photos.id,
+        confirmed.map((c) => c.photoId),
+      ),
+    );
+  return galleries_.map((g) => g.id);
+}
+
+/** A rider in the gallery's waves with no photos in it yet. */
+export interface MissingRider {
+  participantId: string;
+  bib: string;
+  fullName: string;
+  raceName: string;
+}
+
+/**
+ * "Who's missing": riders in the gallery's waves (who started) with no photo tagged in this
+ * gallery. Either the photographer didn't catch them, or they're in an untagged photo.
+ */
+export async function missingRiders(
+  db: AnyDatabase,
+  userId: string,
+  galleryId: string,
+): Promise<MissingRider[]> {
+  if (!isUuid(galleryId)) return [];
+  const [gallery] = await db
+    .select({ id: galleries.id, eventId: galleries.eventId })
+    .from(galleries)
+    .where(and(eq(galleries.id, galleryId), eq(galleries.photographerId, userId)));
+  if (!gallery) return [];
+  const scope = (
+    await db
+      .select({ raceId: galleryRaces.raceId })
+      .from(galleryRaces)
+      .where(eq(galleryRaces.galleryId, gallery.id))
+  ).map((r) => r.raceId);
+  const rows = await db
+    .select({
+      participantId: raceParticipants.id,
+      bib: raceParticipants.bib,
+      fullName: raceParticipants.fullName,
+      raceName: races.name,
+    })
+    .from(raceParticipants)
+    .innerJoin(races, eq(races.id, raceParticipants.raceId))
+    .where(
+      and(
+        eq(races.eventId, gallery.eventId),
+        scope.length ? inArray(races.id, scope) : undefined,
+        ne(raceParticipants.status, 'dns'),
+        sql`not exists (select 1 from photo_tags t join photos p on p.id = t.photo_id
+          where t.participant_id = ${raceParticipants.id} and p.gallery_id = ${gallery.id}
+            and p.status <> 'deleted' and t.state <> 'rejected')`,
+      ),
+    )
+    .orderBy(asc(races.sortOrder), asc(races.name));
+  return rows
+    .filter((r) => r.bib)
+    .map((r) => ({ ...r, bib: r.bib! }))
+    .sort((a, b) => a.raceName.localeCompare(b.raceName) || compareBibNumbers(a.bib, b.bib));
+}
+
+const compareBibNumbers = (a: string, b: string) =>
+  (Number.parseInt(a, 10) || 0) - (Number.parseInt(b, 10) || 0) || a.localeCompare(b);
 
 // ── Camera clocks ──────────────────────────────────────────────────────────────────────────
 

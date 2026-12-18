@@ -184,6 +184,9 @@ export const detectedRiders = pgTable(
     ocrCandidates: jsonb('ocr_candidates').$type<OcrCandidate[]>().notNull().default([]),
     embedding: vector('embedding', { dimensions: REID_EMBEDDING_DIMENSIONS }),
     clusterId: text('cluster_id'),
+    /** The photographer said this isn't a racer to tag here (a spectator, someone behind the
+     * tape): it doesn't count towards "needs a tag", and isn't suggested or offered. */
+    skipped: boolean('skipped').notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [

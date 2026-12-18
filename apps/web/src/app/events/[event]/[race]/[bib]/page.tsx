@@ -19,6 +19,8 @@ import {
 import { mediaUrl } from '@/lib/media';
 import { routes } from '@/lib/routes';
 import { teamSlug } from '@/lib/teams';
+import { unnamedRidersInRace } from '@/lib/unnamed-riders';
+import { IsThisYou } from './is-this-you';
 
 type Props = { params: Promise<{ event: string; race: string; bib: string }> };
 
@@ -128,6 +130,21 @@ export default async function RiderStoryPage({ params }: Props) {
     ).values(),
   ];
   const allPhotoIds = storyPhotos.map((p) => p.id);
+  const unnamed = await unnamedRidersInRace(getDb(), rider.id);
+  const storyPath = routes.rider(event.slug, race.slug, rider.bib);
+  const isThisYou = unnamed.riders.length > 0 && (
+    <IsThisYou
+      participantId={rider.id}
+      riders={unnamed.riders.map((r) => ({
+        riderId: r.riderId,
+        photoHref: routes.photo(r.photoId),
+        teamWord: r.teamWord,
+      }))}
+      total={unnamed.total}
+      signInHref={`/login?next=${encodeURIComponent(storyPath)}`}
+      hasPhotos={storyPhotos.length > 0}
+    />
+  );
   const cartIds = await readCart();
   const inCart = new Set(cartIds);
   // The viewer pages through the whole story in the order it's shown.
@@ -202,6 +219,8 @@ export default async function RiderStoryPage({ params }: Props) {
           )}
         </header>
 
+        {storyPhotos.length === 0 && isThisYou}
+
         <PhotoSection
           title="Before the start"
           aside={startAt ? `Start · ${formatStartTime(startAt)}` : null}
@@ -253,6 +272,7 @@ export default async function RiderStoryPage({ params }: Props) {
 
         <PhotoSection title="After the finish" photos={afterFinish} />
         <PhotoSection title="Photos from the race" photos={fromTheRace} />
+        {storyPhotos.length > 0 && isThisYou}
       </div>
     </PhotoLightbox>
   );

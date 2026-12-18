@@ -256,3 +256,37 @@ def test_predict_kit_from_reads_and_from_labels() -> None:
     # against both and matches neither.
     labelled = predict_kit(bench, timing(), reads, figures, "labels", 0.5, 0.1)
     assert [(p.sha256, p.rider) for p in labelled] == [("y", "wave-3/253")]
+
+
+def test_suggest_kit_never_names_a_skipped_spectator() -> None:
+    """A typed tag on a photo whose racer the detector missed: the spectator left over isn't
+    the racer, even when the photographer skipped the other one."""
+    import numpy as np
+
+    from lapsnap_tagging.pipeline import KitRider, suggest_kit
+
+    a, b, c, d = np.eye(4, dtype=np.float32).tolist()
+    box = (0.3, 0.2, 0.2, 0.6)
+    crowd = [KitRider(f"x{i}", f"crowd{i}", box, (), v) for i, v in enumerate((a, c, d))]
+    lookalike = KitRider("l", "other", box, (), b)  # someone else in the spectator's kit
+    typed = {
+        "photo_id": "cover",
+        "participant_id": "p253",
+        "detected_rider_id": None,
+        "source": "manual",
+        "state": "confirmed",
+        "confidence": 1.0,
+    }
+
+    def matched(cover: list[KitRider]) -> list[tuple[str, str]]:
+        found = suggest_kit([*cover, lookalike, *crowd], [typed], timing(), {"cover": {"p253"}})
+        return [(rider_id, m.rider) for rider_id, m in found]
+
+    # The only rider on the photo: the typed tag is them, and their kit finds the lookalike.
+    assert matched([KitRider("s2", "cover", box, (), b)]) == [("l", "p253")]
+    # Two spectators, one skipped: the other isn't assumed to be 253, so nothing is matched.
+    spectators = [
+        KitRider("s1", "cover", (0.0, 0.2, 0.2, 0.6), (), a, skipped=True),
+        KitRider("s2", "cover", box, (), b),
+    ]
+    assert matched(spectators) == []

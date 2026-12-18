@@ -14,6 +14,7 @@ import {
 import {
   listCameraClocks,
   listGalleryPhotos,
+  missingRiders,
   photoStatusCounts,
   type GalleryPhotoTag,
 } from '@/lib/gallery-photos';
@@ -47,8 +48,8 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
   const { gallery, event } = data;
   const db = getDb();
-  const [photos, counts, cameraClocks, waves, raceIds, covers, profile, roster] = await Promise.all(
-    [
+  const [photos, counts, cameraClocks, waves, raceIds, covers, profile, roster, missing] =
+    await Promise.all([
       listGalleryPhotos(db, user.id, id),
       photoStatusCounts(db, user.id, id),
       listCameraClocks(db, user.id, id),
@@ -57,8 +58,8 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
       galleryCovers(db, [gallery.id]),
       getProfile(db, user.id),
       galleryRoster(db, gallery.id, gallery.eventId),
-    ],
-  );
+      missingRiders(db, user.id, gallery.id),
+    ]);
   const coverPhotoId = covers.get(gallery.id)?.photoId ?? null;
   const clocks: CameraClockView[] = cameraClocks.map((c) => ({
     camera: c.camera,
@@ -85,8 +86,14 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
       detail: tagDetail(t),
       source: t.source,
       state: t.state,
+      plateRiderId: t.plate ? t.detectedRiderId : null,
     })),
   }));
+  const unchecked = photos.reduce((n, p) => n + p.tags.filter((t) => t.state === 'auto').length, 0);
+  const needTag = cards.filter((c) => c.needsTag).length;
+  const missingByWave = new Map<string, typeof missing>();
+  for (const r of missing)
+    missingByWave.set(r.raceName, [...(missingByWave.get(r.raceName) ?? []), r]);
   const total = Object.values(counts).reduce((a, b) => a + b, 0) - (counts.deleted ?? 0);
   const pending = (counts.uploaded ?? 0) + (counts.processing ?? 0);
   const untagged = photos.filter((p) => p.tags.length === 0).length;
@@ -159,9 +166,38 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
             <p className="col-span-2 text-sm text-zinc-600">{pending} still processing</p>
           )}
         </dl>
-        <PublishForm galleryId={gallery.id} published={gallery.state === 'published'} />
+        <PublishForm
+          galleryId={gallery.id}
+          published={gallery.state === 'published'}
+          checklist={{ unchecked, needTag, missing: missing.length, processing: pending }}
+        />
         {gallery.state === 'published' && profile && (
           <PublicLink path={routes.gallery(profile.slug, event.slug)} />
+        )}
+        {missing.length > 0 && (
+          <details className="rounded-xl border border-zinc-200 bg-white p-4">
+            <summary className="cursor-pointer font-bold">
+              Riders with no photos ({missing.length})
+            </summary>
+            <p className="mt-2 text-sm text-zinc-600">
+              Riders in your waves you haven’t tagged anywhere. Missed them, or they’re in an
+              untagged photo: try <span className="font-semibold">No suggestions</span>.
+            </p>
+            {[...missingByWave].map(([wave, riders]) => (
+              <div key={wave} className="mt-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                  {wave} · {riders.length}
+                </h3>
+                <ul className="mt-1 columns-2 gap-4 text-sm">
+                  {riders.map((r) => (
+                    <li key={r.participantId} className="truncate">
+                      <span className="tabular font-semibold">#{r.bib}</span> {r.fullName}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </details>
         )}
         <ClockPanel galleryId={gallery.id} clocks={clocks} />
         <h2 className="font-bold">Settings</h2>
