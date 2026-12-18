@@ -1176,11 +1176,18 @@ export function PhotoGrid({
   const [frozen, setFrozen] = useState<string[] | null>(null);
 
   // The "Could be" strip for every photo: loaded after the page (it compares kit across the
-  // gallery), and again for one photo whenever its tags change.
+  // gallery), and again for the whole gallery whenever any tags change: a rider tagged in one
+  // photo is a look-alike to suggest in the rest.
   const galleryId = cover.galleryId;
   const [hints, setHints] = useState<Record<string, StripFigure[]> | null>(null);
+  const loads = useRef(0);
   const loadAll = useCallback(() => {
-    galleryHintsAction(galleryId).then(setHints, () => setHints({}));
+    const load = ++loads.current;
+    // Only the latest load lands: an older one could undo a newer tag's strip.
+    galleryHintsAction(galleryId).then(
+      (all) => load === loads.current && setHints(all),
+      () => load === loads.current && setHints((h) => h ?? {}),
+    );
   }, [galleryId]);
   useEffect(loadAll, [loadAll]);
   const setFigures = useCallback(
@@ -1204,11 +1211,12 @@ export function PhotoGrid({
   useEffect(() => {
     const before = seen.current;
     seen.current = signatures;
-    for (const [id, signature] of signatures) {
+    const changed = [...signatures].some(([id, signature]) => {
       const was = before.get(id);
-      if (was !== undefined && was !== signature) refreshPhoto(id);
-    }
-  }, [signatures, refreshPhoto]);
+      return was !== undefined && was !== signature;
+    });
+    if (changed) loadAll();
+  }, [signatures, loadAll]);
 
   const suggested = (p: PhotoCardData) => hasSuggestions(p, hints?.[p.id]);
   const todo = photos.filter((p) => p.needsTag);
@@ -1339,7 +1347,6 @@ export function PhotoGrid({
           onClose={() => {
             setOpenId(null);
             setFrozen(null);
-            loadAll(); // tags here teach the strip about the rest of the gallery
           }}
         />
       )}

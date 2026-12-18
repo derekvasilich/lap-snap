@@ -21,6 +21,7 @@ import {
   flagTeammates,
   learnWords,
   linkByPlate,
+  loneRider,
   MIN_LOOK,
   pickRefs,
   rankHints,
@@ -152,18 +153,27 @@ export async function figureHints(
   const boxOf = new Map([...plateLinks].map(([riderId, tag]) => [tag.id, riderId]));
 
   // Who each detected rider is, where we know: a trusted tag on it (or on its plate), or a
-  // tag by hand on a photo with only one rider in it.
+  // plate typed by hand when it's the only one left to place and the photo has one prominent
+  // rider nobody's named (as the tagger's solve decides it).
   const known: { participantId: string; riderId: string; photoId: string; area: number }[] = [];
   const byId = new Map(riders.map((r) => [r.id, r]));
+  const loneUnnamed = new Map<string, (typeof riders)[number]>();
+  for (const [photoId, inPhoto] of ridersByPhoto) {
+    const live = (tagsByPhoto.get(photoId) ?? []).filter((t) => t.state !== 'rejected');
+    const placed = live.filter((t) => t.detectedRiderId ?? boxOf.get(t.id));
+    const named = new Set(placed.map((t) => t.detectedRiderId ?? boxOf.get(t.id)));
+    const namedRiders = new Set(placed.map((t) => t.participantId));
+    const unplaced = live.filter(
+      (t) =>
+        t.trusted && !(t.detectedRiderId ?? boxOf.get(t.id)) && !namedRiders.has(t.participantId),
+    );
+    const lone = loneRider(inPhoto.filter((r) => !named.has(r.id)));
+    if (unplaced.length === 1 && lone && !lone.skipped) loneUnnamed.set(unplaced[0]!.id, lone);
+  }
   for (const t of tags) {
     if (!t.trusted) continue;
-    const inPhoto = ridersByPhoto.get(t.photoId) ?? [];
     const linked = t.detectedRiderId ?? boxOf.get(t.id);
-    const r = linked
-      ? byId.get(linked)
-      : inPhoto.length === 1 && !inPhoto[0]!.skipped
-        ? inPhoto[0]
-        : undefined;
+    const r = linked ? byId.get(linked) : loneUnnamed.get(t.id);
     if (r)
       known.push({
         participantId: t.participantId,

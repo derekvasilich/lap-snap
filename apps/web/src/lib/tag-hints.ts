@@ -106,9 +106,14 @@ export function teamWordOn(jersey: string[], team: string | null): string | null
   return null;
 }
 
+/** Every run of four letters in a word: "SHIMAN" → SHIM, HIMA, IMAN. */
+const grams = (w: string) => Array.from({ length: w.length - 3 }, (_, i) => w.slice(i, i + 4));
+
 /**
  * Words each rider has been seen wearing: chest text on their confirmed photos, keeping only
- * words seen on at most ``maxRiders`` riders (so "SHIMANO" or a watermark says nothing).
+ * words seen on at most ``maxRiders`` riders (so a sponsor half the field wears says nothing).
+ * Reads of the same text come out broken differently each time ("SHIMANR", "SHIMAN", "SHIM"
+ * from course tape behind riders), so words sharing four letters in a row count as one.
  */
 export function learnWords(
   seen: { participantId: string; texts: string[] }[],
@@ -121,9 +126,11 @@ export function learnWords(
     byRider.set(participantId, set);
   }
   const riders = new Map<string, number>();
-  for (const set of byRider.values()) for (const w of set) riders.set(w, (riders.get(w) ?? 0) + 1);
   for (const set of byRider.values()) {
-    for (const w of set) if (riders.get(w)! > maxRiders) set.delete(w);
+    for (const g of new Set([...set].flatMap(grams))) riders.set(g, (riders.get(g) ?? 0) + 1);
+  }
+  for (const set of byRider.values()) {
+    for (const w of set) if (grams(w).some((g) => riders.get(g)! > maxRiders)) set.delete(w);
   }
   return byRider;
 }
@@ -348,6 +355,18 @@ export function paddedCrop(
     width: Math.max(1, Math.min(Math.round((x1 - x0) * image.width), image.width - left)),
     height: Math.max(1, Math.min(Math.round((y1 - y0) * image.height), image.height - top)),
   };
+}
+
+/**
+ * The one prominent rider among ``figures`` (every other under 40% of its size), if there's
+ * exactly one. The tagger's kit.lone_rider, so the strip and the solve agree on who a typed
+ * plate names.
+ */
+export function loneRider<T extends { bbox: Box }>(figures: T[]): T | undefined {
+  const area = (f: T) => f.bbox.w * f.bbox.h;
+  const biggest = Math.max(0, ...figures.map(area));
+  const prominent = figures.filter((f) => area(f) >= 0.4 * biggest);
+  return prominent.length === 1 ? prominent[0] : undefined;
 }
 
 /**

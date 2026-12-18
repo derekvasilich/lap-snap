@@ -7,6 +7,7 @@ import {
   hasSuggestions,
   learnWords,
   linkByPlate,
+  loneRider,
   needsTag,
   paddedCrop,
   pickRefs,
@@ -84,6 +85,26 @@ describe('helpers', () => {
     // Seen on 4 riders: says nothing. Short words are dropped too.
     expect([...learned.get('p441')!].sort()).toEqual(['ROCK', 'WILD', 'WILDROCK']);
     expect(learned.get('a')!.size).toBe(0);
+  });
+
+  it('ignores course tape behind riders, however the reads break it up', () => {
+    // Shimano course tape crossing four riders, read a little differently each time: no one
+    // spelling is on more than one rider, but together they're on all four.
+    const learned = learnWords([
+      { participantId: 'p450', texts: ['SHIMANR', '450'] },
+      { participantId: 'p259', texts: ['SHIMAN', 'MIDWEEK'] },
+      { participantId: 'p467', texts: ['SHIMAIK', 'CAPITAL'] },
+      { participantId: 'p455', texts: ['SHIM', 'MIDWEEK CYCLING'] },
+      { participantId: 'p204', texts: ['GUELPH', 'GUELPH CLUB'] },
+    ]);
+    expect([...learned.values()].flatMap((set) => [...set]).sort()).toEqual([
+      'CAPITAL',
+      'CLUB',
+      'CYCLING',
+      'GUELPH',
+      'MIDWEEK',
+      'MIDWEEK',
+    ]);
   });
 });
 
@@ -280,5 +301,16 @@ describe('linkByPlate', () => {
     const tag = (bib: string, detectedRiderId: string | null = null) => ({ bib, detectedRiderId });
     const links = linkByPlate(figures, [tag('204'), tag('441'), tag('219'), tag('204', 'big')]);
     expect([...links].map(([id, t]) => [id, t.bib])).toEqual([['small', '204']]);
+  });
+});
+
+describe('loneRider', () => {
+  const fig = (id: string, w: number, h = 0.5) => ({ id, bbox: { x: 0, y: 0, w, h } });
+  it('is the one prominent rider, with smaller ones in the background', () => {
+    expect(loneRider([fig('back', 0.1), fig('front', 0.4)])?.id).toBe('front');
+  });
+  it('is no one when two riders are about the same size, or there are none', () => {
+    expect(loneRider([fig('a', 0.3), fig('b', 0.25)])).toBeUndefined();
+    expect(loneRider([])).toBeUndefined();
   });
 });

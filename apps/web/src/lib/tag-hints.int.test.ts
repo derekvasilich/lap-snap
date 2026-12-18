@@ -469,4 +469,28 @@ describe('riders who are not racing here, and tags without a box', () => {
     );
     expect(offered.find((c) => c.rider.bib === '21')?.refs ?? []).not.toContain(right);
   });
+
+  it('takes a typed plate as the one prominent rider, with others small behind them', async () => {
+    const [cat] = await db
+      .select({ raceId: raceParticipants.raceId })
+      .from(raceParticipants)
+      .where(eq(raceParticipants.id, rider['cat-b/441']!));
+    const [newcomer] = await db
+      .insert(raceParticipants)
+      .values({ raceId: cat!.raceId, bib: '99', fullName: 'Nia Newcomer', team: '' })
+      .returning({ id: raceParticipants.id });
+    rider['cat-b/99'] = newcomer!.id;
+    // Typed in by hand on a photo with them up close and someone small in the background.
+    const p = await photo();
+    await figure(p, 19, [], 0.1);
+    await db
+      .insert(detectedRiders)
+      .values({ photoId: p, bbox: { x: 0.8, y: 0.3, w: 0.05, h: 0.1 }, embedding: kit(20) });
+    await tag(p, 'cat-b/99', null);
+    // In the next photo, the same kit is them.
+    const q = await photo();
+    await figure(q, 19);
+    const [only] = await strip(q);
+    expect(only!.candidates[0]).toMatchObject({ bib: '99', reasons: ['looks like them'], refs: 1 });
+  });
 });
