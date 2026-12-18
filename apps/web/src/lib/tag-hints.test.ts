@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { prominentRiders } from './gallery-photos';
 import {
   compareBibs,
   fitsPlate,
   learnWords,
+  needsTag,
   plateNumbers,
   rankHints,
   searchRoster,
@@ -175,5 +177,23 @@ describe('searchRoster', () => {
       'Wave A',
       'Wave B',
     ]);
+  });
+});
+
+describe('needsTag', () => {
+  it('counts riders, leaving out small ones in the background', () => {
+    const box = (w: number, h: number) => ({ w, h });
+    expect(prominentRiders([box(0.4, 0.8), box(0.3, 0.5), box(0.1, 0.2), box(0, 0)])).toBe(2);
+    expect(prominentRiders([])).toBe(0);
+  });
+
+  it('flags untagged photos, suggestions to review, and riders left untagged', () => {
+    const tag = (state: string) => ({ state });
+    expect(needsTag({ tags: [], riders: 0 })).toBe(true);
+    expect(needsTag({ tags: [tag('possible')], riders: 1 })).toBe(true);
+    expect(needsTag({ tags: [tag('confirmed')], riders: 2 })).toBe(true);
+    expect(needsTag({ tags: [tag('confirmed'), tag('auto')], riders: 2 })).toBe(false);
+    // Tagged by hand where the tagger saw nobody: done.
+    expect(needsTag({ tags: [tag('confirmed')], riders: 0 })).toBe(false);
   });
 });

@@ -168,6 +168,9 @@ describe('photoTagHints', () => {
       // The Wild Rock rider in the results: suggested too, but below the rider seen in it.
       ['468', ['WILD jersey']],
     ]);
+    // Four riders the same size, one tagged: the photo needs more tags.
+    const [listed] = (await listGalleryPhotos(db, owner, galleryId)).filter((x) => x.id === target);
+    expect([listed!.riders, listed!.tags.length]).toEqual([4, 1]);
     // Only the gallery's waves: the junior 219 isn't suggested.
     expect(hints.find((h) => h.rider.bib === '219')!.rider.raceName).toBe('Masters');
   });

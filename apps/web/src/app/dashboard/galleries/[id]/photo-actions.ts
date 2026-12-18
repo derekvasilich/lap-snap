@@ -70,6 +70,18 @@ export async function confirmTagAction(tagId: string): Promise<void> {
   if (galleryId) refresh();
 }
 
+/** Confirm a photo's suggestions in one go (⌘/Ctrl+Enter in the viewer). */
+export async function confirmTagsAction(tagIds: string[]): Promise<void> {
+  const user = await requireUser();
+  const galleries = new Set<string>();
+  for (const id of tagIds.slice(0, 50)) {
+    const galleryId = await confirmTag(getDb(), user.id, id);
+    if (galleryId) galleries.add(galleryId);
+  }
+  for (const galleryId of galleries) await resolveGallery(galleryId);
+  if (galleries.size) refresh();
+}
+
 export interface ClockState {
   error?: string;
   ok?: string;

@@ -21,6 +21,7 @@ import { mediaUrl } from '@/lib/media';
 import { getGalleryRaceIds, getMyGallery, getProfile, listEventWaves } from '@/lib/photographer';
 import { galleryCovers } from '@/lib/public-gallery';
 import { routes } from '@/lib/routes';
+import { needsTag } from '@/lib/tag-hints';
 import { galleryRoster } from '@/lib/tag-hints-db';
 import { GalleryForm } from '../gallery-forms';
 import { ClockPanel, type CameraClockView } from './clock-panel';
@@ -76,6 +77,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
     thumbUrl: p.status === 'ready' || p.status === 'hidden' ? mediaUrl(p.thumbKey) : null,
     filename: p.originalFilename,
     capturedAt: formatCaptureTime(p.capturedAtCorrected),
+    needsTag: needsTag(p),
     tags: p.tags.map((t) => ({
       id: t.id,
       participantId: t.participantId,

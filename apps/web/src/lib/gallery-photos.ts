@@ -6,6 +6,7 @@ import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { riderStateAt, type DerivedPassing } from '@lapsnap/core';
 import {
   cameraClockOffsets,
+  detectedRiders,
   galleries,
   galleryRaces,
   orderItemPhotos,
@@ -47,6 +48,15 @@ export interface GalleryPhoto {
   capturedAtCorrected: Date | null;
   cameraModel: string | null;
   tags: GalleryPhotoTag[];
+  /** Riders the tagger found in the photo, leaving out small ones in the background. */
+  riders: number;
+}
+
+/** Riders in a photo, not counting background ones (under 40% of the biggest one's area). */
+export function prominentRiders(boxes: { w: number; h: number }[]): number {
+  const areas = boxes.map((b) => b.w * b.h);
+  const biggest = Math.max(0, ...areas);
+  return areas.filter((a) => a > 0 && a >= 0.4 * biggest).length;
 }
 
 export const GALLERY_PAGE_SIZE = 200;
@@ -117,7 +127,26 @@ export async function listGalleryPhotos(
   for (const { photoId, ...tag } of tags) {
     byPhoto.set(photoId, [...(byPhoto.get(photoId) ?? []), tag]);
   }
-  return rows.map((row) => ({ ...row, tags: byPhoto.get(row.id) ?? [] }));
+  // Riders found by kit matching (the ones with a fingerprint; bare plate reads aren't).
+  const found = await db
+    .select({ photoId: detectedRiders.photoId, bbox: detectedRiders.bbox })
+    .from(detectedRiders)
+    .where(
+      and(
+        inArray(
+          detectedRiders.photoId,
+          rows.map((r) => r.id),
+        ),
+        isNotNull(detectedRiders.embedding),
+      ),
+    );
+  const boxes = new Map<string, { w: number; h: number }[]>();
+  for (const { photoId, bbox } of found) boxes.set(photoId, [...(boxes.get(photoId) ?? []), bbox]);
+  return rows.map((row) => ({
+    ...row,
+    tags: byPhoto.get(row.id) ?? [],
+    riders: prominentRiders(boxes.get(row.id) ?? []),
+  }));
 }
 
 // ── Manual plate tagging ───────────────────────────────────────────────────────────────────

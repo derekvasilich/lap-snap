@@ -16,6 +16,7 @@ import { searchRoster, type RiderOption, type RosterRider, type TagHint } from '
 import {
   clearCoverAction,
   confirmTagAction,
+  confirmTagsAction,
   deletePhotoAction,
   removeTagAction,
   setCoverAction,
@@ -50,6 +51,8 @@ export interface PhotoCardData {
   filename: string | null;
   capturedAt: string;
   tags: PhotoCardTag[];
+  /** Untagged, suggestions to review, or riders left untagged. */
+  needsTag: boolean;
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -72,6 +75,7 @@ function TagForm({
   roster,
   taken,
   dropUp = false,
+  autoFocus = false,
 }: {
   photoId: string;
   roster: RosterRider[];
@@ -79,6 +83,8 @@ function TagForm({
   taken: string[];
   /** Open the list above the box (the viewer's box sits at the bottom of the screen). */
   dropUp?: boolean;
+  /** Focus the box (and show the suggestions) straight away: the viewer, with a keyboard. */
+  autoFocus?: boolean;
 }) {
   const [state, action, pending] = useActionState<TagState, FormData>(tagPhotoAction, {});
   const [query, setQuery] = useState('');
@@ -88,18 +94,22 @@ function TagForm({
   const [hints, setHints] = useState<TagHint[] | null>(null);
   const [loading, setLoading] = useState(false);
   const form = useRef<HTMLFormElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const listId = useId();
   const takenSet = useMemo(() => new Set(taken), [taken]);
   const options = open ? searchRoster(roster, query, hints ?? [], takenSet) : [];
   const empty = query.trim() === '';
 
-  // After tagging: clear the box; suggestions change with every tag, so fetch them again.
+  // After tagging: clear the box; suggestions change with every tag, so fetch them again
+  // (and show them right away if the box still has focus: the next rider in the photo).
+  const refetch = useRef(false);
   useEffect(() => {
     if (!state.ok) return;
     setQuery('');
     setChosen('');
     setHints(null);
     setActive(-1);
+    refetch.current = document.activeElement === input.current;
   }, [state]);
 
   const showList = () => {
@@ -111,6 +121,13 @@ function TagForm({
         .finally(() => setLoading(false));
     }
   };
+  useEffect(() => {
+    if (hints === null && refetch.current) {
+      refetch.current = false;
+      showList();
+    }
+  });
+
   const choose = (option: RiderOption) => {
     flushSync(() => {
       setQuery(option.rider.bib);
@@ -126,8 +143,10 @@ function TagForm({
       <input type="hidden" name="participantId" value={chosen} />
       <div className="flex gap-1">
         <input
+          ref={input}
           name="bib"
           value={query}
+          autoFocus={autoFocus}
           onChange={(e) => {
             setQuery(e.target.value);
             setChosen('');
@@ -147,9 +166,13 @@ function TagForm({
               const n = options.length;
               const down = e.key === 'ArrowDown';
               if (n) setActive((i) => (down ? (i + 1) % n : i <= 0 ? n - 1 : i - 1));
-            } else if (e.key === 'Enter' && open && options[active]) {
-              e.preventDefault();
-              choose(options[active]);
+            } else if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
+              if (open && options[active]) {
+                e.preventDefault();
+                choose(options[active]);
+              } else if (!query.trim()) {
+                e.preventDefault(); // nothing to tag
+              }
             }
           }}
           role="combobox"
@@ -420,6 +443,18 @@ function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
 }
 
+function isEmptyTagBox(target: EventTarget | null): boolean {
+  return target instanceof HTMLInputElement && target.name === 'bib' && target.value === '';
+}
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className="rounded border border-zinc-300 bg-zinc-50 px-1 font-sans text-zinc-600">
+      {children}
+    </kbd>
+  );
+}
+
 /** Full-screen viewer for reading plates: ← → between photos, Esc to close, tag in place. */
 function Lightbox({
   photos,
@@ -440,11 +475,19 @@ function Lightbox({
   const [pending, startTransition] = useTransition();
   const photo = photos[index]!;
   const step = (delta: number) => onIndex((index + delta + photos.length) % photos.length);
+  const suggested = photo.tags.filter((t) => t.state === 'possible').map((t) => t.id);
+  // Typing straight away needs a keyboard; on a phone it would cover the photo.
+  const [keyboard] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches,
+  );
 
   useEffect(() => {
     const el = dialog.current;
-    if (el && !el.open) el.showModal();
-  }, []);
+    if (!el || el.open) return;
+    el.showModal();
+    // showModal focuses the first button; with a keyboard, start in the tagging box.
+    if (keyboard) el.querySelector<HTMLInputElement>('input[name="bib"]')?.focus();
+  }, [keyboard]);
 
   return (
     <dialog
@@ -455,7 +498,14 @@ function Lightbox({
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
       onKeyDown={(e) => {
-        if (isTyping(e.target)) return;
+        // ⌘/Ctrl+Enter: confirm this photo's suggestions.
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+          e.preventDefault();
+          if (suggested.length) startTransition(() => confirmTagsAction(suggested));
+          return;
+        }
+        // ← → move between photos, also from the tagging box while it's empty.
+        if (isTyping(e.target) && !isEmptyTagBox(e.target)) return;
         if (e.key === 'ArrowRight') step(1);
         else if (e.key === 'ArrowLeft') step(-1);
         else return;
@@ -540,7 +590,21 @@ function Lightbox({
             roster={roster}
             taken={photo.tags.map((t) => t.participantId)}
             dropUp
+            autoFocus={keyboard}
           />
+          {keyboard && (
+            <p className="hidden text-center text-[11px] text-zinc-500 sm:block">
+              Type a plate or name · <Kbd>↵</Kbd> tag · <Kbd>←</Kbd> <Kbd>→</Kbd> photos
+              {suggested.length > 0 && (
+                <>
+                  {' '}
+                  · <Kbd>⌘</Kbd>/<Kbd>Ctrl</Kbd> <Kbd>↵</Kbd> confirm {suggested.length} suggestion
+                  {suggested.length === 1 ? '' : 's'}
+                </>
+              )}{' '}
+              · <Kbd>Esc</Kbd> close
+            </p>
+          )}
         </div>
       </div>
     </dialog>
@@ -558,22 +622,61 @@ export function PhotoGrid({
   cover: CoverInfo;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [onlyTodo, setOnlyTodo] = useState(false);
+  // While the viewer is open the list holds still: a photo you just tagged stays where it is
+  // (and ← → keep working) until you close the viewer.
+  const [frozen, setFrozen] = useState<string[] | null>(null);
+  const todo = photos.filter((p) => p.needsTag).length;
+  const byId = new Map(photos.map((p) => [p.id, p]));
+  const shown = frozen
+    ? frozen.flatMap((id) => byId.get(id) ?? [])
+    : photos.filter((p) => !onlyTodo || p.needsTag);
   // Only processed photos have an original to show.
-  const viewable = photos.filter((p) => p.thumbUrl);
+  const viewable = shown.filter((p) => p.thumbUrl);
   const openIndex = viewable.findIndex((p) => p.id === openId);
+  const open = (id: string) => {
+    setFrozen(shown.map((p) => p.id));
+    setOpenId(id);
+  };
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-        {photos.map((photo) => (
-          <PhotoCard
-            key={photo.id}
-            photo={photo}
-            roster={roster}
-            isCover={photo.id === cover.photoId}
-            onOpen={() => setOpenId(photo.id)}
-          />
+      <div role="group" aria-label="Show" className="flex gap-1 text-sm">
+        {[
+          { todo: false, label: `All (${photos.length})` },
+          { todo: true, label: `Needs a tag (${todo})` },
+        ].map((option) => (
+          <button
+            key={option.label}
+            type="button"
+            aria-pressed={onlyTodo === option.todo}
+            onClick={() => setOnlyTodo(option.todo)}
+            className={`rounded-full border px-3 py-1 ${
+              onlyTodo === option.todo
+                ? 'border-ink bg-ink text-white'
+                : 'border-zinc-300 text-zinc-700 hover:border-zinc-500'
+            }`}
+          >
+            {option.label}
+          </button>
         ))}
-      </ul>
+      </div>
+      {shown.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-zinc-300 p-6 text-center text-zinc-500">
+          Every photo is tagged. Nice work!
+        </p>
+      ) : (
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          {shown.map((photo) => (
+            <PhotoCard
+              key={photo.id}
+              photo={photo}
+              roster={roster}
+              isCover={photo.id === cover.photoId}
+              onOpen={() => open(photo.id)}
+            />
+          ))}
+        </ul>
+      )}
       {openIndex >= 0 && (
         <Lightbox
           photos={viewable}
@@ -581,7 +684,10 @@ export function PhotoGrid({
           index={openIndex}
           cover={cover}
           onIndex={(i) => setOpenId(viewable[i]!.id)}
-          onClose={() => setOpenId(null)}
+          onClose={() => {
+            setOpenId(null);
+            setFrozen(null);
+          }}
         />
       )}
     </>

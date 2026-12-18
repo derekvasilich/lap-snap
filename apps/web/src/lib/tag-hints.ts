@@ -234,3 +234,15 @@ export function searchRoster(
       reasons: hints.find((h) => h.rider.participantId === rider.participantId)?.reasons ?? [],
     }));
 }
+
+/**
+ * A photo still needs the photographer: nobody tagged, suggestions to review, or more riders
+ * than tags (``riders`` leaves out small ones in the background).
+ */
+export function needsTag(photo: { tags: { state: string }[]; riders: number }): boolean {
+  return (
+    photo.tags.length === 0 ||
+    photo.tags.some((t) => t.state === 'possible') ||
+    photo.riders > photo.tags.length
+  );
+}

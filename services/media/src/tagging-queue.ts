@@ -4,7 +4,8 @@
  * - a gallery solve (clocks, bursts, race placement) is requested on the FIFO solve queue,
  *   grouped by gallery so one gallery is never solved twice at once. The web app requests one
  *   whenever the photographer's tags change, since manual tags are evidence for the solver.
- * Locally (no queues) both are no-ops; run `uv run lapsnap-tag <gallery-id>` instead.
+ * Locally (no queues) the web app runs solves itself (apps/web local-tagging.ts); plate reading
+ * runs by hand: `uv run lapsnap-tag <gallery-id>`.
  */
 import { randomUUID } from 'node:crypto';
 import { SendMessageCommand, type SQSClient } from '@aws-sdk/client-sqs';
