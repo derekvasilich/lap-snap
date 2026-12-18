@@ -14,3 +14,6 @@ __pycache__/
 .pytest_cache/
 .coverage
 .ruff_cache/
+
+# Tagging: downloaded models, cached benchmark reads and fingerprints
+services/tagging/.cache/

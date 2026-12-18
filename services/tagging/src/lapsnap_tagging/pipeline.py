@@ -82,7 +82,8 @@ where p.id = CAST(:id AS uuid)
 """
 
 _ROSTER_SQL = """
-select rp.id::text as participant_id, r.id::text as race_id, rp.bib, rp.laps_completed,
+select rp.id::text as participant_id, r.id::text as race_id, r.slug as race_slug, rp.bib,
+       rp.team, rp.laps_completed,
        CAST(extract(epoch from coalesce(r.actual_start_at, r.scheduled_start_at)) * 1000
             AS float8) as start_ms
 from race_participants rp join races r on r.id = rp.race_id
@@ -250,6 +251,22 @@ def pick_reads(candidates: list[tuple[str, TextRead, float]]) -> dict[str, tuple
     return best
 
 
+def match_reads(
+    reads: list[TextRead], timing: EventTiming, at_ms: float | None
+) -> dict[str, tuple[TextRead, float]]:
+    """One photo's text reads → the riders they name: participant id → (read, confidence).
+    No database writes, so the accuracy benchmark runs exactly what tagging runs."""
+    roster, elsewhere = timing.bibs(), timing.bibs_elsewhere()
+    candidates: list[tuple[str, TextRead, float]] = []
+    for read in reads:
+        match = match_bib(read.text, read.score, roster, elsewhere)
+        if match is None:
+            continue
+        rider = timing.participant_for(match.bib, at_ms)
+        candidates.append((rider["participant_id"], read, match.confidence))
+    return pick_reads(candidates)
+
+
 def tag_photo(db: Database, store: OriginalStore, reader: PlateReader, photo_id: str) -> int:
     """Read plates in one photo. Returns the number of riders tagged; re-running replaces the
     previous reads."""
@@ -257,17 +274,8 @@ def tag_photo(db: Database, store: OriginalStore, reader: PlateReader, photo_id:
     if photo is None or photo["status"] not in ("ready", "hidden"):
         return 0
     timing = EventTiming.load(db, photo["event_id"], photo["gallery_id"])
-    roster, elsewhere = timing.bibs(), timing.bibs_elsewhere()
     at_ms = photo["corrected_ms"]
-
-    candidates: list[tuple[str, TextRead, float]] = []
-    for read in reader.read(store.get_original(photo["original_key"])):
-        match = match_bib(read.text, read.score, roster, elsewhere)
-        if match is None:
-            continue
-        rider = timing.participant_for(match.bib, at_ms)
-        candidates.append((rider["participant_id"], read, match.confidence))
-    best = pick_reads(candidates)
+    best = match_reads(reader.read(store.get_original(photo["original_key"])), timing, at_ms)
 
     db.execute(
         """delete from photo_tags where photo_id = CAST(:id AS uuid) and source = 'ocr'

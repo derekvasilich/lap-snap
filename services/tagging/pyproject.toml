@@ -28,6 +28,7 @@ dev = [
 
 [project.scripts]
 lapsnap-tag = "lapsnap_tagging.cli:main"
+lapsnap-benchmark = "lapsnap_tagging.bench_cli:main"
 
 [tool.ruff]
 line-length = 100
@@ -52,7 +53,7 @@ addopts = "-m 'not integration'"
 
 [tool.coverage.run]
 source = ["lapsnap_tagging"]
-omit = ["*/cli.py", "*/ocr.py"]
+omit = ["*/cli.py", "*/bench_cli.py", "*/ocr.py"]
 
 [tool.coverage.report]
 fail_under = 90
