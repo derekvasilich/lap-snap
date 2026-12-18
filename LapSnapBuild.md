@@ -444,6 +444,18 @@ Front number plates on the handlebars are large, flat, and face the camera, whic
 
 **Out (later, in this order):** hip-number + peloton handling (before road/crit season), CX mud re-ID clustering (before CX), Find My Kit, organizer portal, photo passes, Pro tier, FTP live upload, racer profiles, lap charts, "Maybe you?" flow, more adapters.
 
+### Before launch: open items (added Dec 17, 2026)
+The refund policy (`/refunds`) and photographer terms (`/terms/photographers`) are live drafts. These are still to do:
+- **Support mailbox:** set up `support@lapsnap.ca`, or change `SUPPORT_EMAIL` in `apps/web/src/lib/policies.ts`. Both pages send people there.
+- **Lawyer review** of both pages, especially the refund clawback (terms §5) and the consumer-law line in the refund policy.
+- **Confirm the commitments:** goodwill refunds paid by LapSnap, 30-day refund window, 180-day clawback window, 90-day negative balance, 30 days' notice of terms changes, buyers' personal-use licence.
+- **Refund processing:** handle Stripe `charge.refunded` and `charge.dispute.*` webhooks, write `refund_debit` ledger entries per photo, reverse them when a dispute is won, and close downloads for single refunded photos (today only a fully refunded order closes).
+- **Refund reasons:** a reason category on every refund, shown with the photo on the photographer's payouts page (promised in terms §5).
+- **Record terms acceptance:** store when each photographer agreed and to which version; ask existing photographers to accept.
+- **Leaving LapSnap:** self-serve account closure and export of originals and sales history (promised in terms §7).
+- **Tax:** confirm GST/HST obligations with an accountant (see **Payments & Fees**).
+- **Kit matching model:** the Youtu ReID model is trained on non-commercial datasets; train or license a commercially usable re-ID model before charging for kit-matched photos.
+
 ### Simplifications for a side-project budget
 | Full plan | Season 1 |
 |---|---|
