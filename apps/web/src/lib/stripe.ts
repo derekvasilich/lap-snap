@@ -1,6 +1,7 @@
 import 'server-only';
 import Stripe from 'stripe';
 import type { CheckoutLine, PaidCheckout } from './checkout';
+import { isPublicUrl } from './public-url';
 
 let client: Stripe | undefined;
 
@@ -96,7 +97,8 @@ export async function createConnectAccount(
       business_profile: {
         mcc: '7221', // Photographic studios
         product_description: 'Race photos sold through LapSnap',
-        url: photographer.profileUrl,
+        // Stripe rejects addresses it can't reach (localhost in development).
+        ...(isPublicUrl(photographer.profileUrl) ? { url: photographer.profileUrl } : {}),
       },
       metadata: { userId: photographer.userId },
     },

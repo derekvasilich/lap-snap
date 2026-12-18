@@ -179,6 +179,24 @@ describe('runPayouts', () => {
     expect(await balanceOf(alice, monday)).toMatchObject({ availableCents: 0, pendingCents: 0 });
   });
 
+  it('lets a local test run skip the hold and retry the same day', async () => {
+    const id = await photographer({ schedule: 'threshold' });
+    await credit(id, 3000, now);
+    const stripe = new FakeTransfers();
+    const mine = (s: Awaited<ReturnType<typeof runPayouts>>) =>
+      s.paid.filter((p) => p.photographerId === id);
+
+    expect(mine(await runPayouts(db, stripe, now, quiet))).toEqual([]);
+    const local = { holdDays: 0, keyPerRun: true };
+    expect(mine(await runPayouts(db, stripe, now, quiet, local))).toEqual([
+      { photographerId: id, amountCents: 3000, currency: 'CAD' },
+    ]);
+    // A key per run, so a retry the same day isn't answered with Stripe's saved refusal.
+    expect(stripe.created.find((t) => t.photographerId === id)!.attemptKey).toMatch(
+      /-2026-12-16T14:00:00\.000Z$/,
+    );
+  });
+
   it('marks a refused payout failed without touching the balance, and tries again', async () => {
     const id = await photographer({ schedule: 'threshold' });
     await credit(id, 4000, daysAgo(8));

@@ -6,7 +6,7 @@
 import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
 import Stripe from 'stripe';
 import { createDbFromEnv, type AnyDatabase } from '@lapsnap/db';
-import { runPayouts, type RunSummary, type Transfers } from '../run-payouts';
+import { runPayouts, type LocalRunOptions, type RunSummary, type Transfers } from '../run-payouts';
 import { stripeTransfers } from '../stripe-transfers';
 
 export interface HandlerDeps {
@@ -14,6 +14,8 @@ export interface HandlerDeps {
   db: () => AnyDatabase;
   transfers: (key: string) => Transfers;
   log: Pick<Console, 'info' | 'error'>;
+  /** Local test runs only. */
+  local?: LocalRunOptions;
 }
 
 export async function stripeKeyFromEnv(
@@ -35,7 +37,13 @@ export function createPayoutsHandler(deps: HandlerDeps) {
       deps.log.info(JSON.stringify({ msg: 'payouts skipped: no Stripe key stored' }));
       return { skipped: 'no Stripe key' };
     }
-    const summary = await runPayouts(deps.db(), deps.transfers(key), new Date(), deps.log);
+    const summary = await runPayouts(
+      deps.db(),
+      deps.transfers(key),
+      new Date(),
+      deps.log,
+      deps.local,
+    );
     deps.log.info(
       JSON.stringify({
         msg: 'payout run',

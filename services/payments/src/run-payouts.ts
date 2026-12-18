@@ -12,6 +12,7 @@
 import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import {
   DEFAULT_PAYOUT_MINIMUM_CENTS,
+  PAYOUT_HOLD_DAYS,
   isPayoutDue,
   payoutAmount,
   type PayoutSchedule,
@@ -66,8 +67,21 @@ interface PendingPayout {
   currency: string;
 }
 
-const attemptKey = (payoutId: string, now: Date) =>
-  `payout-${payoutId}-${now.toISOString().slice(0, 10)}`;
+/**
+ * Stripe replays a key's first result (even a failure) for 24 hours, so a key per payout per
+ * day lets the daily run retry while two runs on one day can never send a payout twice. Local
+ * test runs use a key per run instead, so a retry after topping up the balance isn't refused.
+ */
+const attemptKey = (payoutId: string, now: Date, perRun = false) =>
+  `payout-${payoutId}-${perRun ? now.toISOString() : now.toISOString().slice(0, 10)}`;
+
+/** Changes for local test runs only; the scheduled run uses the defaults. */
+export interface LocalRunOptions {
+  /** Days a sale is held before it can be paid. */
+  holdDays?: number;
+  /** A fresh Stripe idempotency key on every run, not every day. */
+  keyPerRun?: boolean;
+}
 
 /** Sends one pending payout to Stripe and records the outcome. */
 async function settle(
@@ -78,6 +92,7 @@ async function settle(
   now: Date,
   summary: RunSummary,
   log: Log,
+  keyPerRun: boolean,
 ): Promise<void> {
   const fail = async (reason: string) => {
     await db
@@ -102,7 +117,7 @@ async function settle(
         accountId,
         amountCents: payout.amountCents,
         currency: payout.currency,
-        attemptKey: attemptKey(payout.id, now),
+        attemptKey: attemptKey(payout.id, now, keyPerRun),
       });
     } catch (err) {
       if (err instanceof PayoutRefused) return fail(err.message);
@@ -154,6 +169,7 @@ async function startPayout(
   schedule: PayoutSchedule,
   minimumCents: number,
   now: Date,
+  holdDays: number,
 ): Promise<PendingPayout[]> {
   return db.transaction(async (tx) => {
     const lock = sql`select pg_advisory_xact_lock(hashtext(${`payout:${photographerId}`}))`;
@@ -167,7 +183,12 @@ async function startPayout(
     if (!isPayoutDue(schedule, last?.paidAt ?? null, now)) return [];
 
     const started: PendingPayout[] = [];
-    for (const balance of await getBalances(tx as unknown as AnyDatabase, now, [photographerId])) {
+    for (const balance of await getBalances(
+      tx as unknown as AnyDatabase,
+      now,
+      [photographerId],
+      holdDays,
+    )) {
       const amountCents = payoutAmount(balance.availableCents, minimumCents);
       if (amountCents === 0) continue;
       const [row] = await tx
@@ -187,6 +208,7 @@ export async function runPayouts(
   transfers: Transfers,
   now = new Date(),
   log: Log = console,
+  { holdDays = PAYOUT_HOLD_DAYS, keyPerRun = false }: LocalRunOptions = {},
 ): Promise<RunSummary> {
   const summary: RunSummary = { paid: [], failed: [], retrying: [] };
   const accounts = new Map(
@@ -214,7 +236,7 @@ export async function runPayouts(
     .where(eq(payouts.status, 'pending'));
   for (const payout of leftover) {
     const accountId = accounts.get(payout.photographerId)?.accountId ?? null;
-    await settle(db, transfers, payout, accountId, now, summary, log);
+    await settle(db, transfers, payout, accountId, now, summary, log, keyPerRun);
   }
 
   // 2. Start new payouts for connected photographers who are due one.
@@ -230,9 +252,10 @@ export async function runPayouts(
       mine?.schedule ?? 'weekly',
       mine?.minimumCents ?? DEFAULT_PAYOUT_MINIMUM_CENTS,
       now,
+      holdDays,
     );
     for (const payout of started) {
-      await settle(db, transfers, payout, account.accountId, now, summary, log);
+      await settle(db, transfers, payout, account.accountId, now, summary, log, keyPerRun);
     }
   }
   return summary;

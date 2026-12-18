@@ -4,7 +4,7 @@
  * that's on its way to Stripe (status 'pending') is taken off the available balance.
  */
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { holdCutoff } from '@lapsnap/core';
+import { holdCutoff, PAYOUT_HOLD_DAYS } from '@lapsnap/core';
 import { payouts, photographerBalanceLedger, type AnyDatabase } from '@lapsnap/db';
 
 export interface Balance {
@@ -22,9 +22,10 @@ export async function getBalances(
   db: AnyDatabase,
   now: Date,
   photographerIds?: string[],
+  holdDays = PAYOUT_HOLD_DAYS,
 ): Promise<Balance[]> {
   if (photographerIds?.length === 0) return [];
-  const cutoff = holdCutoff(now);
+  const cutoff = holdCutoff(now, holdDays);
   const ledger = photographerBalanceLedger;
   const held = sql`${ledger.entryType} = 'sale_credit' and ${ledger.createdAt} > ${cutoff}`;
   const rows = await db
