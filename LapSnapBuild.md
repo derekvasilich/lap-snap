@@ -454,7 +454,72 @@ The refund policy (`/refunds`) and photographer terms (`/terms/photographers`) a
 - **Record terms acceptance:** store when each photographer agreed and to which version; ask existing photographers to accept.
 - **Leaving LapSnap:** self-serve account closure and export of originals and sales history (promised in terms §7).
 - **Tax:** confirm GST/HST obligations with an accountant (see **Payments & Fees**).
+- **Open to all of English Canada:** event time zones, region filtering and the before-launch discovery work, and provincial sales tax confirmed (see **Regions** and **Discovery across regions and years**).
 - **Kit matching model:** the Youtu ReID model is trained on non-commercial datasets; train or license a commercially usable re-ID model before charging for kit-matched photos.
+
+### Regions: other provinces and the US (added Dec 18, 2026)
+**Open to all of English Canada at launch; promote in Ontario.** Being *open* in a region (a photographer there can sign up and sell) costs little; *launching* there (recruiting photographers, organizer and results access, marketing) is the expensive part, and an empty region looks dead. So:
+- **At launch:** any photographer in English Canada can use LapSnap. Promote only in Ontario, where it can be filled with photographers and Race Stories.
+- **Other provinces are invitations:** when a photographer elsewhere signs up and does well, that region gets a push (importers for its timers, outreach, marketing).
+- **Quebec:** French is legally required before opening to Quebec riders. Decide whether it happens before launch or in year 2.
+- **US:** after the fall 2027 decision point.
+
+Let photographer demand decide timing: a keen photographer in a region matters more than market size on paper.
+
+What depends on what:
+- **The buyer's location** decides sales tax (place of supply for digital goods). Checkout already asks for the province.
+- **The race's location** decides time zone, results sources, media accreditation and language.
+- **The photographer's country** decides their Stripe account and payout currency.
+
+Already in place: per-province tax table (GST/HST verified; BC PST, SK PST, MB RST and QC QST included but unverified, so not charged until an accountant confirms), `events.country` and `events.region`, a currency on every gallery, and a per-currency payout ledger. Media accreditation is a per-event flag, not Ontario-specific.
+
+**Before launch (needed to open English Canada):**
+- **Event time zone:** events have none, and CrossMgr imports assume America/Toronto. Add `events.timezone`; a BC race would otherwise be 3 hours off.
+- **Region filtering and discovery:** see **Discovery across regions and years** below, so riders see their region's events first.
+- **Provincial sales tax:** the accountant confirms BC PST, SK PST and MB RST on digital photos (buyers from those provinces can already buy).
+
+**Groundwork to do in Season 1 (cheap now, expensive later):**
+- **One currency per checkout:** a cart can't mix CAD and USD galleries.
+- **Stripe account country from the photographer**, not hard-coded `'CA'` in `createConnectAccount`.
+- **Translation setup:** move UI text into message files (English only at first), so French is translation, not a rewrite.
+
+**BC and Alberta (open at launch; first to promote after Ontario):** same currency, tax setup and payouts. Zone4 (already imported) is common out West. Needs the time zone fix; research which other timers western races use.
+
+**Quebec (when ready to go bilingual):**
+- Quebec's language law requires a French version of a commercial site selling to Quebec consumers: UI, emails, share cards, and the terms and refund policy.
+- French UI: drafted by Claude, reviewed by a Quebec French speaker. Terms and refund policy: professional translation.
+- Locale formatting: dates ("25 oct. 2026"), prices ("12,00 $"), ordinals ("1er, 2e").
+- QST: sellers outside Quebec may need to register once Quebec sales pass $30k. Confirm with the accountant.
+- Research which timers Quebec races use (Coupe du Québec, etc.); CSV upload as the fallback.
+
+**US (after the fall 2027 decision point):**
+- **Ask Stripe first** whether a Canadian Connect platform can pay US photographers. If not, a US entity or Stripe account is needed.
+- Price US events in USD with a USD balance (avoids ~2% conversion; US cards cost ~1% more).
+- State sales tax: about half the states tax digital photos, and marketplace facilitator laws require collection once sales into a state pass its threshold (commonly $100k or 200 orders a year). Track sales by state from day one; enable Stripe Tax before reaching a threshold. Checkout needs a state picker.
+- Privacy: confirm with a US lawyer that kit/body re-ID isn't "biometric" under Illinois (BIPA), Texas and Washington law. The kit matching model licence matters more too.
+- Results: RaceResult is already imported; research other US timers.
+- Start near the border and with US photographers who already know LapSnap.
+
+### Discovery across regions and years (added Dec 18, 2026)
+As built, lists and search are global and newest-first: fine for one province and one season, not for several of each.
+
+**Problems as data grows:**
+- Home "Recent events" shows the newest events anywhere, including results-only events with no photos.
+- The events page is one flat list (no region, discipline or year filters).
+- Plate search matches every rider with that plate in every race, region and year; name search lists a person once per race.
+- The same race across years (Christie Cross 2025/2026/2027) isn't linked.
+- Photographers pick an event by searching every event by name.
+
+**Plan:**
+1. **Region everywhere:** guess the visitor's province/state from the CDN's viewer-region header, show it as "Ontario ▾", remember the choice in a cookie. Photographers set a home region on their profile.
+2. **Home page shows only events with photos:** "New photos near you" and "This season", nearest region first.
+3. **Events page filters:** region, discipline, year, series; "has photos" on by default; grouped by month.
+4. **Series and seasons:** series pages (e.g. "O-Cup 2027" with every round); each event links "Other years: 2025 · 2024". Event slugs already include the year, so old links never break.
+5. **Search ranking:** results with photos first, then recent seasons, then the visitor's region. Plate searches default to the last 12 months ("show older" for the rest). Name searches group by person ("Robert Meneguzzi: 6 races, 23 photos").
+6. **Rider history:** one page per rider across all their races, matched by name and region: a light version of racer profiles, and the reason riders come back in year 3.
+7. **Photographer event picker:** their region's recent and upcoming events first, with date and location, and a warning when an event already exists (same results link).
+
+**When:** before launch: 1 (region filtering, needed to open English Canada), 2, 3 and the ranking in 5. During Season 1: 4 and 7. Year 2: grouping by person in 5, and 6.
 
 ### Simplifications for a side-project budget
 | Full plan | Season 1 |
