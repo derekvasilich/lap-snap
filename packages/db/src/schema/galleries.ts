@@ -20,8 +20,8 @@ import { users, type WatermarkConfig } from './identity';
 import { events, raceMoments, raceParticipants, races } from './results';
 import { createdAt, galleryState, photoStatus, tagSource, tagState, updatedAt } from './types';
 
-/** Embedding size for rider re-ID crops (OSNet x1.0 outputs 512 dimensions). */
-export const REID_EMBEDDING_DIMENSIONS = 512;
+/** Kit fingerprint size: Youtu ReID (services/tagging kit_models.py) outputs 768 numbers. */
+export const REID_EMBEDDING_DIMENSIONS = 768;
 
 /** One photographer's gallery for one event. */
 export const galleries = pgTable(

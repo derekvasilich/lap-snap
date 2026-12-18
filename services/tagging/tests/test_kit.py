@@ -211,3 +211,46 @@ def test_match_photo_ranks_flagged_teammates_lower() -> None:
     [flagged] = match_photo("q", figures, np.stack([A]), index, set(), team, {}, PLATES)
     [plain] = match_photo("q", figures, np.stack([A]), index, set(), {}, {}, PLATES)
     assert flagged.confidence < plain.confidence
+
+
+def test_kit_finder_loads_models_once_and_fingerprints_riders(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+) -> None:
+    import io
+
+    from PIL import Image
+
+    from lapsnap_tagging import kit_models
+    from lapsnap_tagging.kit import KitFinder
+
+    loaded: list[str] = []
+
+    class Detector:
+        def __init__(self, path: Any) -> None:
+            loaded.append(str(path))
+
+        def detect(self, pixels: Any) -> list[Detection]:
+            return [det(PERSON, (0.1, 0.1, 0.3, 0.5)), det(BICYCLE, (0.1, 0.4, 0.3, 0.4))]
+
+    class Fingerprinter:
+        def __init__(self, path: Any) -> None:
+            loaded.append(str(path))
+
+        def fingerprints(self, pixels: Any, boxes: list[Any]) -> Any:
+            return np.ones((len(boxes), 3), np.float32)
+
+    def ensure(name: str, directory: Any) -> str:
+        return f"{directory}/{name}"
+
+    monkeypatch.setattr(kit_models, "YoloxDetector", Detector)
+    monkeypatch.setattr(kit_models, "ReidFingerprinter", Fingerprinter)
+    monkeypatch.setattr(kit_models, "ensure_model", ensure)
+    jpeg = io.BytesIO()
+    Image.new("RGB", (64, 48)).save(jpeg, "JPEG")
+
+    finder = KitFinder(tmp_path)
+    [(box, vector)] = finder.find(jpeg.getvalue(), [])
+    assert box == pytest.approx((0.1, 0.1, 0.3, 0.7))
+    assert vector == [1.0, 1.0, 1.0]
+    finder.find(jpeg.getvalue(), [])
+    assert loaded == [f"{tmp_path}/yolox_s", f"{tmp_path}/youtu_reid"]

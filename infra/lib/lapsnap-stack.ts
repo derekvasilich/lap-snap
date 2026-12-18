@@ -408,16 +408,25 @@ export class LapSnapStack extends Stack {
       lambda.DockerImageCode.fromImageAsset(taggingDir, {
         platform: ecrAssets.Platform.LINUX_ARM64,
         cmd: [`lapsnap_tagging.handler.${handler}`],
-        exclude: ['.venv', '.pytest_cache', '.ruff_cache', 'tests', '**/__pycache__'],
+        exclude: [
+          '.venv',
+          '.cache',
+          '.pytest_cache',
+          '.ruff_cache',
+          'benchmarks',
+          'tests',
+          '**/__pycache__',
+        ],
       });
     const tagFn = new lambda.DockerImageFunction(this, 'TagPhotos', {
-      description: 'Read plate numbers in photos (ONNX OCR) and match them to the roster',
+      description: "Read plate numbers and fingerprint riders' kit in photos (ONNX on CPU)",
       code: taggingImage('tagging_handler'),
       architecture: lambda.Architecture.ARM_64,
-      // OCR is CPU-bound; Lambda CPU scales with memory.
+      // OCR and kit models are CPU-bound; Lambda CPU scales with memory.
       memorySize: 3008,
       timeout: tagTimeout,
-      environment: taggingEnv,
+      // Kit models are baked into the image (see services/tagging/Dockerfile).
+      environment: { ...taggingEnv, KIT_MODELS_DIR: '/opt/kit-models' },
       logGroup: new logs.LogGroup(this, 'TagPhotosLogs', {
         retention: logs.RetentionDays.THREE_MONTHS,
         removalPolicy: RemovalPolicy.DESTROY,

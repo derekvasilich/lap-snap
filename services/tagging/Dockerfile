@@ -1,4 +1,4 @@
-# Tagging Lambdas (plate reading + timing solver): Python 3.12 on arm64, ONNX models on CPU.
+# Tagging Lambdas (plate reading + kit fingerprints + timing solver): Python 3.12 on arm64, ONNX models on CPU.
 # Built by CDK (DockerImageCode.fromImageAsset); dependencies come from uv.lock.
 FROM ghcr.io/astral-sh/uv:0.11 AS uv
 
@@ -14,4 +14,7 @@ RUN uv export --frozen --no-dev --no-emit-project --no-hashes -o /tmp/requiremen
 COPY src/lapsnap_tagging "${LAMBDA_TASK_ROOT}/lapsnap_tagging"
 # Load the OCR models at build time so a broken model download fails the build, not a photo.
 RUN python -c "from rapidocr_onnxruntime import RapidOCR; RapidOCR()"
+# Kit matching models (YOLOX-S, Youtu ReID; both Apache-2.0), downloaded and checksum-verified
+# at build time. KIT_MODELS_DIR is set on the tagging function.
+RUN python -c "from pathlib import Path; from lapsnap_tagging.kit_models import MODELS, ensure_model; [ensure_model(m, Path('/opt/kit-models')) for m in MODELS]"
 CMD ["lapsnap_tagging.handler.tagging_handler"]

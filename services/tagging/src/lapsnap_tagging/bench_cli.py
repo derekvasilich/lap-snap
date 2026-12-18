@@ -159,31 +159,25 @@ def load_figures(
     version: str,
     fresh: bool,
 ) -> dict[str, PhotoFigures]:
-    """Riders and fingerprints per photo (cached, keyed by the models and reader settings)."""
-    from .kit import rider_boxes
-    from .kit_models import ReidFingerprinter, YoloxDetector, ensure_model
-    from .ocr import prepare
+    """Riders and fingerprints per photo (cached, keyed by the models and reader settings):
+    the same KitFinder tagging runs."""
+    import numpy as np
 
-    figure_version = f"{version}-yolox_s-youtu_reid-v3"
+    from .kit import KitFinder, partial_number
+    from .kit_models import REID_DIMS
+
+    figure_version = f"{version}-yolox_s-youtu_reid-v4"
     if fresh:
         shutil.rmtree(FIGURES / figure_version, ignore_errors=True)
-    models: list[tuple[YoloxDetector, ReidFingerprinter]] = []
+    finder = KitFinder(MODELS)
 
     def compute(photo: LabelledPhoto) -> PhotoFigures | None:
         if photo.sha256 not in reads:
             return None
-        if not models:
-            models.append(
-                (
-                    YoloxDetector(ensure_model("yolox_s", MODELS)),
-                    ReidFingerprinter(ensure_model("youtu_reid", MODELS)),
-                )
-            )
-        detector, embedder = models[0]
-        pixels = prepare(store.get_original(photo.original_key))
-        plates = [r.box for r in reads[photo.sha256] if any(c.isdigit() for c in r.text)]
-        boxes = rider_boxes(detector.detect(pixels), plates)
-        return PhotoFigures(boxes, embedder.fingerprints(pixels, boxes))
+        plates = [r.box for r in reads[photo.sha256] if partial_number(r.text) is not None]
+        found = finder.find(store.get_original(photo.original_key), plates)
+        vectors = np.array([v for _, v in found], dtype=np.float32).reshape(len(found), REID_DIMS)
+        return PhotoFigures([b for b, _ in found], vectors)
 
     return figure_photos(
         benchmark,

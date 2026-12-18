@@ -1,6 +1,6 @@
 """Local development: tag a gallery against the docker-compose database and storage.
 
-    uv run lapsnap-tag <gallery-id>            read plates in every ready photo, then solve
+    uv run lapsnap-tag <gallery-id>            read plates and kit in every ready photo, then solve
     uv run lapsnap-tag <gallery-id> --solve    only re-solve clocks and race placement
     uv run lapsnap-tag <gallery-id> --debug    first list each photo's capture time, camera, size
 
@@ -87,6 +87,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.debug:
         print_photo_metadata(db, args.gallery_id)
     if not args.solve:
+        from .kit import KitFinder
         from .ocr import RapidOcrReader
 
         s3 = boto3.client(
@@ -96,13 +97,14 @@ def main(argv: list[str] | None = None) -> None:
         )
         store = S3OriginalStore(s3, os.environ.get("ORIGINALS_BUCKET", "lapsnap-originals"))
         reader = RapidOcrReader()
+        finder = KitFinder(Path(__file__).resolve().parents[2] / ".cache" / "models")
         photos = db.fetch(
             """select id::text as id from photos where gallery_id = CAST(:g AS uuid)
                and status in ('ready', 'hidden') order by captured_at_raw nulls last""",
             {"g": args.gallery_id},
         )
         for i, p in enumerate(photos, 1):
-            n = tag_photo(db, store, reader, p["id"])
+            n = tag_photo(db, store, reader, p["id"], finder)
             print(f"[{i}/{len(photos)}] {p['id']}: {n} rider(s)")
     result = solve_gallery(
         db, args.gallery_id, os.environ.get("DEFAULT_TIME_ZONE", DEFAULT_TIME_ZONE)
@@ -116,7 +118,10 @@ def main(argv: list[str] | None = None) -> None:
             )
         else:
             print(f"{camera}: not enough agreeing reads to solve the clock")
-    print(f"{result.photos_corrected} capture times corrected, {result.burst_tags} burst tags")
+    print(
+        f"{result.photos_corrected} capture times corrected, {result.burst_tags} burst tags, "
+        f"{result.kit_tags} kit suggestions"
+    )
     db.close()
 
 

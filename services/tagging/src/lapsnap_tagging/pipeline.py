@@ -14,17 +14,35 @@ Manual, racer-confirmed and rejected tags are never overwritten. Both steps are 
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
 from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone, tzinfo
 from typing import Any, Protocol
 from zoneinfo import ZoneInfo
 
+import numpy as np
+
 from .burst import Frame, group_bursts, share_reads
 from .context import NO_CONTEXT, Passing, TagContext, choose_race, context_at
 from .db import Database, Row, as_json
+from .kit import (
+    MIN_MARGIN,
+    MIN_SIMILARITY,
+    Figure,
+    KitIndex,
+    KitMatch,
+    feature_mean,
+    figure_for,
+    kit_space,
+    lone_rider,
+    match_photo,
+    partial_number,
+    team_map,
+)
 from .roster import match_bib
 from .solver import Observation, RiderTiming, Solution, solve_camera
 
@@ -49,6 +67,15 @@ class PlateReader(Protocol):
 
 class OriginalStore(Protocol):
     def get_original(self, key: str) -> bytes: ...
+
+
+class RiderFinder(Protocol):
+    """Riders in a photo (normalized boxes) with their kit fingerprints. ``plates``: where
+    number-like text was read, so a rider without a visible bike still counts."""
+
+    def find(
+        self, image: bytes, plates: Sequence[tuple[float, float, float, float]]
+    ) -> list[tuple[tuple[float, float, float, float], list[float]]]: ...
 
 
 # ── Time ────────────────────────────────────────────────────────────────────────────────────
@@ -267,15 +294,26 @@ def match_reads(
     return pick_reads(candidates)
 
 
-def tag_photo(db: Database, store: OriginalStore, reader: PlateReader, photo_id: str) -> int:
-    """Read plates in one photo. Returns the number of riders tagged; re-running replaces the
-    previous reads."""
+def tag_photo(
+    db: Database,
+    store: OriginalStore,
+    reader: PlateReader,
+    photo_id: str,
+    finder: RiderFinder | None = None,
+) -> int:
+    """Read plates in one photo and, with a ``finder``, record every rider's box and kit
+    fingerprint for kit matching (which runs in the gallery solve). Returns the number of riders
+    tagged; re-running replaces the previous reads."""
     [photo] = db.fetch(_PHOTO_SQL, {"id": photo_id}) or [None]
     if photo is None or photo["status"] not in ("ready", "hidden"):
         return 0
     timing = EventTiming.load(db, photo["event_id"], photo["gallery_id"])
     at_ms = photo["corrected_ms"]
-    best = match_reads(reader.read(store.get_original(photo["original_key"])), timing, at_ms)
+    image = store.get_original(photo["original_key"])
+    reads = reader.read(image)
+    best = match_reads(reads, timing, at_ms)
+    numbers = [r for r in reads if partial_number(r.text) is not None]
+    riders = finder.find(image, [r.box for r in numbers]) if finder else []
 
     db.execute(
         """delete from photo_tags where photo_id = CAST(:id AS uuid) and source = 'ocr'
@@ -283,44 +321,74 @@ def tag_photo(db: Database, store: OriginalStore, reader: PlateReader, photo_id:
         {"id": photo_id},
     )
     db.execute("delete from detected_riders where photo_id = CAST(:id AS uuid)", {"id": photo_id})
-    if not best:
-        return 0
+
+    # One detected rider per figure, holding the number-like reads on them; plate reads on
+    # nobody we found get a detected rider of their own (the read's box).
+    figures = [Figure(photo_id, i, box) for i, (box, _) in enumerate(riders)]
     detections: list[dict[str, Any]] = [
         {
             "id": str(uuid.uuid4()),
-            "participant_id": pid,
-            "bbox": _box(read.box),
-            "ocr": [{"text": read.text, "confidence": round(read.score, 4), "region": "plate"}],
-            "confidence": conf,
+            "bbox": _box(box),
+            "regions": [],
+            "ocr": [],
+            "embedding": "[" + ",".join(f"{x:.5f}" for x in vector) + "]",
         }
-        for pid, (read, conf) in best.items()
+        for box, vector in riders
     ]
-    db.execute(
-        """
-        insert into detected_riders (id, photo_id, bbox, number_regions, ocr_candidates)
-        select CAST(d.id AS uuid), CAST(:photo_id AS uuid), d.bbox, jsonb_build_array(d.bbox), d.ocr
-        from jsonb_to_recordset(CAST(:rows AS jsonb)) as d(id text, bbox jsonb, ocr jsonb)
-        """,
-        {"photo_id": photo_id, "rows": as_json(detections)},
-    )
+    for read in numbers:
+        if (f := figure_for(read.box, figures)) is not None:
+            detections[f.index]["regions"].append(_box(read.box))
+            detections[f.index]["ocr"].append(_candidate(read))
+    tagged: list[tuple[str, float, str]] = []  # participant, confidence, detected rider
+    for pid, (read, conf) in best.items():
+        if (f := figure_for(read.box, figures)) is not None:
+            tagged.append((pid, conf, detections[f.index]["id"]))
+            continue
+        alone: dict[str, Any] = {
+            "id": str(uuid.uuid4()),
+            "bbox": _box(read.box),
+            "regions": [_box(read.box)],
+            "ocr": [_candidate(read)],
+            "embedding": None,
+        }
+        detections.append(alone)
+        tagged.append((pid, conf, alone["id"]))
+    if detections:
+        db.execute(
+            """
+            insert into detected_riders (id, photo_id, bbox, number_regions, ocr_candidates,
+                                         embedding)
+            select CAST(d.id AS uuid), CAST(:photo_id AS uuid), d.bbox, d.regions, d.ocr,
+                   CAST(d.embedding AS vector)
+            from jsonb_to_recordset(CAST(:rows AS jsonb))
+              as d(id text, bbox jsonb, regions jsonb, ocr jsonb, embedding text)
+            """,
+            {"photo_id": photo_id, "rows": as_json(detections)},
+        )
+    if not tagged:
+        return 0
     rows: list[Row] = []
-    for d in detections:
-        rider = timing.participant(d["participant_id"])
+    for pid, conf, detected_rider_id in tagged:
+        rider = timing.participant(pid)
         assert rider is not None
         rows.append(
             _tag_row(
                 photo_id,
-                d["participant_id"],
+                pid,
                 "ocr",
-                d["confidence"],
-                tag_state(d["confidence"], timing_agrees=False),
+                conf,
+                tag_state(conf, timing_agrees=False),
                 rider["race_id"],
-                timing.context(d["participant_id"], at_ms),
-                detected_rider_id=d["id"],
+                timing.context(pid, at_ms),
+                detected_rider_id=detected_rider_id,
             )
         )
     db.execute(_UPSERT_TAGS_SQL, {"rows": as_json(rows)})
     return len(rows)
+
+
+def _candidate(read: TextRead) -> dict[str, Any]:
+    return {"text": read.text, "confidence": round(read.score, 4), "region": "plate"}
 
 
 def _box(box: tuple[float, float, float, float]) -> dict[str, float]:
@@ -342,6 +410,7 @@ where p.gallery_id = CAST(:gallery_id AS uuid) and p.status in ('ready', 'hidden
 
 _GALLERY_TAGS_SQL = """
 select t.id::text as id, t.photo_id::text as photo_id, t.participant_id::text as participant_id,
+       t.detected_rider_id::text as detected_rider_id,
        t.source::text as source, t.state::text as state, t.confidence,
        t.race_id::text as race_id, t.lap_number, t.position_at_capture as position,
        t.gap_to_leader_ms as gap, t.group_number as grp
@@ -355,6 +424,7 @@ class GallerySolve:
     cameras: dict[str, Solution | None]
     photos_corrected: int
     burst_tags: int
+    kit_tags: int = 0
 
 
 def solve_gallery(
@@ -362,21 +432,23 @@ def solve_gallery(
 ) -> GallerySolve:
     photos = db.fetch(_GALLERY_PHOTOS_SQL, {"gallery_id": gallery_id, "unknown": UNKNOWN_CAMERA})
     if not photos:
-        return GallerySolve({}, 0, 0)
-    timing = EventTiming.load(db, photos[0]["event_id"])
+        return GallerySolve({}, 0, 0, 0)
+    timing = EventTiming.load(db, photos[0]["event_id"], gallery_id)
     riders = timing.timings()
     bases = {p["id"]: base_ms(p["captured_raw"], p["captured_offset"], time_zone) for p in photos}
     camera_of = {p["id"]: p["camera"] for p in photos}
 
-    # Stale burst proposals are recomputed from scratch.
+    # Stale burst and kit proposals are recomputed from scratch.
     db.execute(
         """delete from photo_tags t using photos p where p.id = t.photo_id
-           and p.gallery_id = CAST(:g AS uuid) and t.source = 'burst'
+           and p.gallery_id = CAST(:g AS uuid) and t.source in ('burst', 'reid')
            and t.state in ('auto', 'possible')""",
         {"g": gallery_id},
     )
     all_tags = [
-        t for t in db.fetch(_GALLERY_TAGS_SQL, {"gallery_id": gallery_id}) if t["source"] != "burst"
+        t
+        for t in db.fetch(_GALLERY_TAGS_SQL, {"gallery_id": gallery_id})
+        if t["source"] not in ("burst", "reid")
     ]
     tags = [t for t in all_tags if t["state"] != "rejected"]
 
@@ -484,11 +556,174 @@ def solve_gallery(
                     timing.context(participant_id, corrected[photo_id]),
                 )
             )
+
+    # Kit matching: riders identified somewhere in the gallery, suggested where they appear
+    # unidentified. Never over a rider already tagged (or rejected) in that photo.
+    taken: dict[str, set[str]] = defaultdict(set)
+    for t in all_tags:
+        taken[t["photo_id"]].add(t["participant_id"])
+    for photo_id, extra in shared.items():
+        taken[photo_id] |= set(extra)
+    kit = kit_matches(db, gallery_id, timing, all_tags, taken)
+    for detected_rider_id, m in kit:
+        photo_id = m.figure.photo
+        rider = timing.participant(m.rider)
+        assert rider is not None
+        rows.append(
+            _tag_row(
+                photo_id,
+                m.rider,
+                "reid",
+                m.confidence,
+                "possible",
+                rider["race_id"],
+                timing.context(m.rider, corrected[photo_id]),
+                detected_rider_id=detected_rider_id,
+            )
+        )
     if rows:
         db.execute(_UPSERT_TAGS_SQL, {"rows": as_json(rows)})
 
     _save_offsets(db, gallery_id, cameras, overrides)
-    return GallerySolve(cameras, len(changes), sum(len(v) for v in shared.values()))
+    return GallerySolve(cameras, len(changes), sum(len(v) for v in shared.values()), len(kit))
+
+
+_GALLERY_RIDERS_SQL = """
+select d.id::text as id, d.photo_id::text as photo_id, d.bbox, d.ocr_candidates,
+       d.embedding::text as embedding
+from detected_riders d join photos p on p.id = d.photo_id
+where p.gallery_id = CAST(:gallery_id AS uuid) and p.status in ('ready', 'hidden')
+  and d.embedding is not null
+order by d.photo_id, d.created_at, d.id
+"""
+
+
+def _trusted(tag: Row) -> bool:
+    return tag["source"] in ("manual", "racer_confirmed") or tag["state"] == "confirmed"
+
+
+@dataclass(frozen=True)
+class KitRider:
+    """A detected rider with a kit fingerprint."""
+
+    id: str
+    photo_id: str
+    box: tuple[float, float, float, float]
+    # Number-like text read on them (normalized), e.g. a partial plate.
+    numbers: tuple[str, ...]
+    vector: Sequence[float]
+
+
+def kit_matches(
+    db: Database,
+    gallery_id: str,
+    timing: EventTiming,
+    tags: Sequence[Row],
+    taken: Mapping[str, set[str]],
+) -> list[tuple[str, KitMatch]]:
+    """Kit suggestions for a gallery, from its detected riders: see ``suggest_kit``."""
+    riders: list[KitRider] = []
+    for d in db.fetch(_GALLERY_RIDERS_SQL, {"gallery_id": gallery_id}):
+        b = _json(d["bbox"])
+        numbers = (partial_number(c["text"]) for c in _json(d["ocr_candidates"]))
+        riders.append(
+            KitRider(
+                d["id"],
+                d["photo_id"],
+                (b["x"], b["y"], b["w"], b["h"]),
+                tuple(n for n in numbers if n is not None),
+                json.loads(d["embedding"]),
+            )
+        )
+    return suggest_kit(riders, tags, timing, taken)
+
+
+def suggest_kit(
+    riders: Sequence[KitRider],
+    tags: Sequence[Row],
+    timing: EventTiming,
+    taken: Mapping[str, set[str]],
+    min_similarity: float = MIN_SIMILARITY,
+    min_margin: float = MIN_MARGIN,
+) -> list[tuple[str, KitMatch]]:
+    """Kit suggestions: (detected rider id, match). No database access,
+    so the accuracy benchmark runs exactly what the solve runs.
+
+    Known riders (anchors): the photographer's and racers' tags, confirmed tags, and confident
+    plate reads, on the detected rider they name; or, for a tag with no detected rider (added
+    by hand), the photo's one prominent unnamed rider when that tag is the only one left.
+    Riders already named by any tag aren't matched again. ``tags``: the gallery's tags except
+    burst and kit proposals. ``taken``: riders already tagged or rejected per photo."""
+    if not riders:
+        return []
+    figures: dict[str, list[Figure]] = defaultdict(list)
+    ids: dict[Figure, str] = {}
+    reads: dict[Figure, list[str]] = {}
+    raw: list[list[float]] = []
+    for r in riders:
+        f = Figure(r.photo_id, len(raw), r.box)
+        figures[r.photo_id].append(f)
+        ids[f] = r.id
+        reads[f] = list(r.numbers)
+        raw.append(list(r.vector))
+    vectors = np.array(raw, dtype=np.float32)
+    space = kit_space(vectors, feature_mean(vectors))
+    by_id = {i: f for f, i in ids.items()}
+
+    # Which figures are named, and by whom.
+    named: dict[Figure, str] = {}
+    anchors: list[tuple[str, str, Any]] = []
+    by_photo: dict[str, list[Row]] = defaultdict(list)
+    for t in tags:
+        if t["state"] != "rejected":
+            by_photo[t["photo_id"]].append(t)
+    for photo_id, photo_tags in by_photo.items():
+        known = [
+            t
+            for t in photo_tags
+            if _trusted(t) or (t["source"] == "ocr" and t["confidence"] >= AUTO_MIN_CONFIDENCE)
+        ]
+        identified: dict[Figure, str] = {}
+        for t in photo_tags:
+            if (f := by_id.get(t.get("detected_rider_id") or "")) is not None:
+                named[f] = t["participant_id"]
+                if t in known:
+                    identified[f] = t["participant_id"]
+        left = [t["participant_id"] for t in known if t["participant_id"] not in named.values()]
+        unnamed = [f for f in figures.get(photo_id, []) if f not in named]
+        if len(left) == 1 and (f := lone_rider(unnamed)) is not None:
+            named[f] = identified[f] = left[0]
+        anchors += [(pid, photo_id, space[f.index]) for f, pid in identified.items()]
+    if not anchors:
+        return []
+
+    index = KitIndex.build(anchors)
+    teammates = team_map(timing.readable(), lambda r: r["participant_id"])
+    plate_of = {r["participant_id"]: r["bib"].lower() for r in timing.roster}
+    out: list[tuple[str, KitMatch]] = []
+    for photo_id, figs in figures.items():
+        open_figs = [f for f in figs if f not in named]
+        if not open_figs:
+            continue
+        for m in match_photo(
+            photo_id,
+            open_figs,
+            space[[f.index for f in open_figs]],
+            index,
+            taken.get(photo_id, set()),
+            teammates,
+            reads,
+            plate_of,
+            min_similarity,
+            min_margin,
+        ):
+            out.append((ids[m.figure], m))
+    return out
+
+
+def _json(value: Any) -> Any:
+    """jsonb arrives parsed (psycopg) or as text (Data API)."""
+    return json.loads(value) if isinstance(value, str) else value
 
 
 def _changed(current: Row, row: Row) -> bool:

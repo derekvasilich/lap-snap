@@ -115,6 +115,9 @@ function TagList({
               {tag.label}
             </span>
             {tag.detail && <span className="block text-zinc-500">{tag.detail}</span>}
+            {tag.source === 'reid' && tag.state === 'possible' && (
+              <span className="block text-amber-800">Matched by kit</span>
+            )}
           </span>
           {tag.state !== 'confirmed' && (
             <button

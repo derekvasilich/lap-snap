@@ -14,6 +14,7 @@ from lapsnap_tagging.db import DataApiDatabase, as_json, data_api_parameter, to_
 from lapsnap_tagging.ocr import RapidOcrReader, prepare
 from lapsnap_tagging.pipeline import (
     EventTiming,
+    GallerySolve,
     TextRead,
     base_ms,
     pick_reads,
@@ -329,7 +330,7 @@ def test_tagging_handler_reads_plates_then_requests_one_solve_per_gallery(
     tagged: list[str] = []
     requested: list[str] = []
 
-    def fake_tag(_db: Any, _store: Any, _reader: Any, photo_id: str) -> int:
+    def fake_tag(_db: Any, _store: Any, _reader: Any, photo_id: str, _finder: Any) -> int:
         if photo_id == "boom":
             raise RuntimeError("bad image")
         tagged.append(photo_id)
@@ -373,7 +374,7 @@ def test_solve_handler_merges_requests_per_gallery(monkeypatch: pytest.MonkeyPat
         if gallery == "g-broken":
             raise RuntimeError("db down")
         solved.append(gallery)
-        return type("R", (), {"cameras": {"cam": None}, "photos_corrected": 0, "burst_tags": 0})
+        return GallerySolve({"cam": None}, 0, 0, 0)
 
     monkeypatch.setattr(handler_mod, "solve_gallery", fake_solve)
     deps = handler_mod.Deps(db=None, store=None, reader=None, request_solve=print)  # type: ignore[arg-type]

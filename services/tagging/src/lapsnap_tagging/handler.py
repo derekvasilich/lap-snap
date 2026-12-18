@@ -1,12 +1,13 @@
 """Lambda entry points.
 
 ``tagging_handler`` (standard queue, runs in parallel) — messages ``{"photoId": ...}``: read
-plates in newly processed photos, then ask for each touched gallery to be re-solved.
+plates in newly processed photos and fingerprint every rider's kit (models from
+``KIT_MODELS_DIR``; unset skips it), then ask for each touched gallery to be re-solved.
 
 ``solve_handler`` (FIFO queue, message group = gallery) — messages ``{"galleryId": ...}``: solve
-clocks, bursts and race placement. FIFO groups mean one gallery is never solved twice at once,
-and a solve requested after the last plate read always runs after it. Requests for the same
-gallery within one batch are merged.
+clocks, bursts, kit matches and race placement. FIFO groups mean one gallery is never solved
+twice at once, and a solve requested after the last plate read always runs after it. Requests
+for the same gallery within one batch are merged.
 
 Both report failed records individually so only they are retried (then dead-lettered).
 """
@@ -19,10 +20,18 @@ import os
 import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from .db import Database, database_from_env
-from .pipeline import DEFAULT_TIME_ZONE, OriginalStore, PlateReader, solve_gallery, tag_photo
+from .pipeline import (
+    DEFAULT_TIME_ZONE,
+    OriginalStore,
+    PlateReader,
+    RiderFinder,
+    solve_gallery,
+    tag_photo,
+)
 
 log = logging.getLogger("lapsnap.tagging")
 log.setLevel(logging.INFO)
@@ -37,6 +46,7 @@ class Deps:
     reader: PlateReader
     request_solve: Callable[[str], None]
     time_zone: str = DEFAULT_TIME_ZONE
+    finder: RiderFinder | None = None
 
 
 class S3OriginalStore:
@@ -81,7 +91,7 @@ def handle_tagging(event: Mapping[str, Any], deps: Deps) -> Failures:
             photo_id = json.loads(record["body"]).get("photoId")
             if not isinstance(photo_id, str):
                 raise ValueError("Message has no photoId")
-            tag_photo(deps.db, deps.store, deps.reader, photo_id)
+            tag_photo(deps.db, deps.store, deps.reader, photo_id, deps.finder)
             if gallery := gallery_of(deps.db, photo_id):
                 galleries.setdefault(gallery, []).append(message_id)
         except Exception as err:  # noqa: BLE001 - retry this record only
@@ -119,6 +129,7 @@ def handle_solve(event: Mapping[str, Any], deps: Deps) -> Failures:
                         "cameraOffsetsMs": cameras,
                         "photosCorrected": result.photos_corrected,
                         "burstTags": result.burst_tags,
+                        "kitTags": result.kit_tags,
                     }
                 )
             )
@@ -132,10 +143,14 @@ def deps_from_env(env: Mapping[str, str] = os.environ, read_plates: bool = True)
     import boto3
 
     reader: PlateReader
+    finder: RiderFinder | None = None
     if read_plates:
+        from .kit import KitFinder
         from .ocr import RapidOcrReader
 
         reader = RapidOcrReader()
+        if models := env.get("KIT_MODELS_DIR"):
+            finder = KitFinder(Path(models))
     else:
         reader = _NoReader()
     solve_url = env.get("SOLVE_QUEUE_URL")
@@ -147,6 +162,7 @@ def deps_from_env(env: Mapping[str, str] = os.environ, read_plates: bool = True)
         if solve_url
         else lambda _g: None,
         time_zone=env.get("DEFAULT_TIME_ZONE", DEFAULT_TIME_ZONE),
+        finder=finder,
     )
 
 

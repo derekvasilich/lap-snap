@@ -24,8 +24,9 @@ their plate has been read or the photographer has tagged them somewhere in the g
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -144,13 +145,19 @@ def anchor_labels(
         if rider in plate_reads and (f := figure_for(plate_reads[rider], figures)) and f not in out:
             out[f] = rider
     left = [r for r in riders if r not in out.values()]
-    rest = [f for f in figures if f not in out]
-    if len(left) == 1 and rest:
-        biggest = max(_area(f.box) for f in rest)
-        prominent = [f for f in rest if _area(f.box) >= 0.4 * biggest]
-        if len(prominent) == 1:
-            out[prominent[0]] = left[0]
+    if len(left) == 1 and (f := lone_rider([f for f in figures if f not in out])):
+        out[f] = left[0]
     return out
+
+
+def lone_rider(figures: Sequence[Figure]) -> Figure | None:
+    """The one prominent rider among ``figures`` (others under 40% of its size), if there is
+    exactly one."""
+    if not figures:
+        return None
+    biggest = max(_area(f.box) for f in figures)
+    prominent = [f for f in figures if _area(f.box) >= 0.4 * biggest]
+    return prominent[0] if len(prominent) == 1 else None
 
 
 def fits(read: str, plate: str) -> bool:
@@ -271,7 +278,9 @@ def match_photo(
     return chosen
 
 
-def team_map(roster: Sequence[Mapping[str, Any]], key: Any) -> dict[str, frozenset[str]]:
+def team_map(
+    roster: Sequence[dict[str, Any]], key: Callable[[dict[str, Any]], str]
+) -> dict[str, frozenset[str]]:
     """rider key → the other riders with the same (non-empty) team name."""
     by_team: dict[str, set[str]] = defaultdict(set)
     for row in roster:
@@ -288,3 +297,27 @@ def team_map(roster: Sequence[Mapping[str, Any]], key: Any) -> dict[str, frozens
 def partial_number(text: str) -> str | None:
     """A number-like read that may be part of a plate."""
     return normalize(text)
+
+
+class KitFinder:
+    """Riders in a photo and their kit fingerprints, from the original's bytes. Models load on
+    first use from ``models`` (downloaded there if missing)."""
+
+    def __init__(self, models: Path) -> None:
+        self._dir = models
+        self._models: tuple[Any, Any] | None = None
+
+    def find(self, image: bytes, plates: Sequence[Box]) -> list[tuple[Box, list[float]]]:
+        from .kit_models import ReidFingerprinter, YoloxDetector, ensure_model
+        from .ocr import prepare
+
+        if self._models is None:
+            self._models = (
+                YoloxDetector(ensure_model("yolox_s", self._dir)),
+                ReidFingerprinter(ensure_model("youtu_reid", self._dir)),
+            )
+        detector, fingerprinter = self._models
+        pixels = prepare(image)
+        boxes = rider_boxes(detector.detect(pixels), plates)
+        vectors = fingerprinter.fingerprints(pixels, boxes)
+        return [(b, [float(x) for x in v]) for b, v in zip(boxes, vectors, strict=True)]

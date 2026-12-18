@@ -315,3 +315,112 @@ def test_gallery_waves_limit_which_riders_a_plate_read_can_name(
     finally:
         scope(None)
         tag_photo(db, FakeStore(), reader, str(photo["id"]))
+
+
+class FakeFinder:
+    """Riders per photo key: (box, kit) with kits as basis directions (768 numbers)."""
+
+    def __init__(self, riders: dict[str, list[tuple[tuple[float, float, float, float], int]]]):
+        self.riders = riders
+
+    def find(
+        self, image: bytes, plates: object
+    ) -> list[tuple[tuple[float, float, float, float], list[float]]]:
+        out: list[tuple[tuple[float, float, float, float], list[float]]] = []
+        for box, kit in self.riders.get(image.decode(), []):
+            vector = [0.02] * 768
+            vector[kit] = 1.0
+            out.append((box, vector))
+        return out
+
+
+def test_kit_matching_suggests_riders_seen_elsewhere_in_the_gallery(
+    db: PsycopgDatabase,
+) -> None:
+    [user] = db.fetch(
+        """insert into users (cognito_sub, email) values ('kit-test', 'kit@example.com')
+           returning id::text as id"""
+    )
+    [gallery] = db.fetch(
+        """insert into galleries (photographer_id, event_id, single_price_cents, title)
+           select CAST(:u AS uuid), id, 1500, 'Kit test' from events where slug = :slug
+           returning id::text as id""",
+        {"u": user["id"], "slug": EVENT},
+    )
+    g = gallery["id"]
+    [x, y] = db.fetch(
+        """select rp.id::text as id, rp.bib from race_participants rp
+           join races r on r.id = rp.race_id join events e on e.id = r.event_id
+           where e.slug = :slug and r.name = :race order by rp.bib limit 2""",
+        {"slug": EVENT, "race": RACE},
+    )
+    left, right = (0.1, 0.2, 0.3, 0.7), (0.6, 0.2, 0.3, 0.7)
+    plate = (0.2, 0.5, 0.05, 0.04)  # on `left`
+    keys = [f"kit/{g}/{n}.jpg" for n in range(1, 5)]
+    finder = FakeFinder(
+        {
+            keys[0]: [(left, 0), (right, 1)],  # x (plate read) and y
+            keys[1]: [(left, 0)],  # x again, plate hidden
+            keys[2]: [(left, 2)],  # somebody nobody has tagged
+            keys[3]: [(left, 1)],  # y, tagged by hand
+        }
+    )
+    reader = FakeReader({keys[0]: [TextRead(x["bib"], 0.97, plate), TextRead("TREK", 0.9, plate)]})
+    ids = {
+        r["original_key"]: r["id"]
+        for r in db.fetch(
+            """insert into photos (gallery_id, original_key, sha256, status)
+               select CAST(:g AS uuid), k, md5(k), 'ready' from unnest(CAST(:keys AS text[])) k
+               returning id::text as id, original_key""",
+            {"g": g, "keys": keys},
+        )
+    }
+    photo = [ids[k] for k in keys]
+    for p in photo:
+        tag_photo(db, FakeStore(), reader, p, finder)
+
+    def kit_tags() -> list[tuple[str, str, str, bool]]:
+        rows = db.fetch(
+            """select t.photo_id::text as photo, t.participant_id::text as rider,
+                      t.state::text as state, t.detected_rider_id is not null as linked
+               from photo_tags t join photos p on p.id = t.photo_id
+               where p.gallery_id = CAST(:g AS uuid) and t.source = 'reid'
+               order by 1, 2""",
+            {"g": g},
+        )
+        return [(r["photo"], r["rider"], r["state"], r["linked"]) for r in rows]
+
+    # Every rider's box and fingerprint is kept; the plate read is on x's.
+    riders = db.fetch(
+        """select d.photo_id::text as photo, jsonb_array_length(d.ocr_candidates) as reads,
+                  d.embedding is not null as fingerprinted
+           from detected_riders d where d.photo_id = CAST(:p AS uuid) order by d.bbox->>'x'""",
+        {"p": photo[0]},
+    )
+    assert [(r["reads"], r["fingerprinted"]) for r in riders] == [(1, True), (0, True)]
+
+    result = solve_gallery(db, g)
+    assert result.kit_tags == 1
+    assert kit_tags() == [(photo[1], x["id"], "possible", True)]
+
+    # The photographer tags y by hand on the 4th photo: y is now known, so y's figure in the
+    # 1st photo is suggested too.
+    db.execute(
+        """insert into photo_tags (photo_id, participant_id, source, confidence, state)
+           values (CAST(:p AS uuid), CAST(:r AS uuid), 'manual', 1, 'confirmed')""",
+        {"p": photo[3], "r": y["id"]},
+    )
+    assert solve_gallery(db, g).kit_tags == 2
+    assert kit_tags() == sorted(
+        [(photo[1], x["id"], "possible", True), (photo[0], y["id"], "possible", True)]
+    )
+
+    # A rejected suggestion stays rejected and isn't suggested again.
+    db.execute(
+        """update photo_tags set state = 'rejected'
+           where photo_id = CAST(:p AS uuid) and source = 'reid'""",
+        {"p": photo[1]},
+    )
+    solve_gallery(db, g)
+    assert (photo[1], x["id"], "rejected", True) in kit_tags()
+    assert (photo[1], x["id"], "possible", True) not in kit_tags()

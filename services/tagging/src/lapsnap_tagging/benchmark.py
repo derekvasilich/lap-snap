@@ -17,13 +17,21 @@ identifiable rider, so any other rider the tagger names is a wrong tag.
 from __future__ import annotations
 
 import json
+from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
 from .db import Database, Row
-from .pipeline import AUTO_MIN_CONFIDENCE, EventTiming, TextRead, match_reads
+from .pipeline import (
+    AUTO_MIN_CONFIDENCE,
+    EventTiming,
+    KitRider,
+    TextRead,
+    match_reads,
+    suggest_kit,
+)
 
 FORMAT_VERSION = 1
 
@@ -448,92 +456,100 @@ def predict_kit(
     min_similarity: float | None = None,
     min_margin: float | None = None,
 ) -> list[Prediction]:
-    """Kit-match predictions. ``anchors_from``: "reads" (only the tagger's confident plate
-    reads: what happens before review) or "labels" (the photographer's tags in *other*
-    photos: what happens once they've tagged a rider somewhere)."""
-    import numpy as np
+    """Kit-match predictions, through the solve's own ``suggest_kit``. ``anchors_from``:
 
-    from .kit import (
-        MIN_MARGIN,
-        MIN_SIMILARITY,
-        Figure,
-        KitIndex,
-        anchor_labels,
-        feature_mean,
-        figure_for,
-        kit_space,
-        match_photo,
-        partial_number,
-        team_map,
-    )
+    - "reads": only the tagger's plate reads (what happens before any review);
+    - "labels": the photographer has reviewed every *other* photo (their tags confirmed or
+      added by hand, wrong reads rejected), and the photo being scored has only its plate
+      reads (what happens to new or unreviewed photos once they've tagged riders elsewhere).
+    """
+    from .kit import MIN_MARGIN, MIN_SIMILARITY, Figure, figure_for, partial_number
 
-    rows = timing.readable()
-    plate_of = {rider_key(r): r["bib"].lower() for r in rows}
-    usable = [f.vectors for f in figures.values() if len(f.boxes)]
-    mean = feature_mean(np.concatenate(usable)) if usable else None
-    space = {sha: kit_space(f.vectors, mean) for sha, f in figures.items() if len(f.boxes)}
-    teammates = team_map(rows, rider_key)
-
-    photo_figs: dict[str, list[Figure]] = {}
-    plate_reads: dict[str, dict[str, tuple[float, float, float, float]]] = {}
-    known: dict[str, set[str]] = {}
-    partials: dict[str, dict[Figure, list[str]]] = {}
-    anchors: list[tuple[str, str, Any]] = []
+    riders: list[KitRider] = []
+    unreviewed: dict[str, list[Row]] = {}  # photo → its OCR tags
+    reviewed: dict[str, list[Row]] = {}  # photo → its tags after review
     for photo in benchmark.photos:
         sha = photo.sha256
         if sha not in figures or sha not in reads:
             continue
-        figs = [Figure(sha, i, b) for i, b in enumerate(figures[sha].boxes)]
-        photo_figs[sha] = figs
-        matched = match_reads(reads[sha], timing, photo.captured_ms)
-        by_rider: dict[str, tuple[float, float, float, float]] = {}
-        confident: dict[str, tuple[float, float, float, float]] = {}
-        for pid, (read, conf) in matched.items():
-            rider = timing.participant(pid)
-            assert rider is not None
-            by_rider[rider_key(rider)] = read.box
-            if conf >= AUTO_MIN_CONFIDENCE:
-                confident[rider_key(rider)] = read.box
-        plate_reads[sha] = by_rider
-        known[sha] = set(by_rider)
-        matched_boxes = {read.box for read, _ in matched.values()}
-        per_figure: dict[Figure, list[str]] = {}
+        found = figures[sha]
+        figs = [Figure(sha, i, b) for i, b in enumerate(found.boxes)]
+        numbers: list[list[str]] = [[] for _ in figs]
         for read in reads[sha]:
-            number = partial_number(read.text)
-            if number is None or read.box in matched_boxes:
-                continue
-            if (f := figure_for(read.box, figs)) is not None:
-                per_figure.setdefault(f, []).append(number)
-        partials[sha] = per_figure
+            n = partial_number(read.text)
+            if n is not None and (f := figure_for(read.box, figs)) is not None:
+                numbers[f.index].append(n)
+        riders += [
+            KitRider(
+                f"{sha}#{f.index}", sha, f.box, tuple(numbers[f.index]), found.vectors[f.index]
+            )
+            for f in figs
+        ]
+        ocr: list[Row] = []
+        labelled = set(photo.riders)
+        after: list[Row] = []
+        confirmed: set[str] = set()
+        for pid, (read, conf) in match_reads(reads[sha], timing, photo.captured_ms).items():
+            f = figure_for(read.box, figs)
+            tag = {
+                "photo_id": sha,
+                "participant_id": pid,
+                "detected_rider_id": f"{sha}#{f.index}" if f else None,
+                "source": "ocr",
+                "state": "auto" if conf >= AUTO_MIN_CONFIDENCE else "possible",
+                "confidence": conf,
+            }
+            ocr.append(tag)
+            rider = timing.participant(pid)
+            right = rider is not None and rider_key(rider) in labelled
+            after.append({**tag, "state": "confirmed" if right else "rejected"})
+        confirmed = {
+            rider_key(r)
+            for t in after
+            if t["state"] == "confirmed"
+            if (r := timing.participant(t["participant_id"]))
+        }
+        by_key = {rider_key(r): r["participant_id"] for r in timing.roster}
+        after += [
+            {
+                "photo_id": sha,
+                "participant_id": by_key[key],
+                "detected_rider_id": None,
+                "source": "manual",
+                "state": "confirmed",
+                "confidence": 1.0,
+            }
+            for key in photo.riders
+            if key not in confirmed and key in by_key
+        ]
+        unreviewed[sha], reviewed[sha] = ocr, after
 
-        if anchors_from == "labels":
-            identified = anchor_labels(figs, photo.riders, by_rider)
-        else:
-            identified = {}
-            for rider, box in confident.items():
-                if (f := figure_for(box, figs)) is not None and f not in identified:
-                    identified[f] = rider
-        for f, rider in identified.items():
-            anchors.append((rider, sha, space[sha][f.index]))
-
-    index = KitIndex.build(anchors)
-    out: list[Prediction] = []
-    for sha, figs in photo_figs.items():
-        if not figs:
-            continue
-        for m in match_photo(
-            sha,
-            figs,
-            space[sha],
-            index,
-            known[sha],
-            teammates,
-            partials[sha],
-            plate_of,
+    def run(tags: list[Row], photos: set[str] | None) -> list[Prediction]:
+        taken: dict[str, set[str]] = defaultdict(set)
+        for t in tags:
+            taken[t["photo_id"]].add(t["participant_id"])
+        out: list[Prediction] = []
+        for _, m in suggest_kit(
+            riders,
+            tags,
+            timing,
+            taken,
             min_similarity if min_similarity is not None else MIN_SIMILARITY,
             min_margin if min_margin is not None else MIN_MARGIN,
         ):
+            if photos is not None and m.figure.photo not in photos:
+                continue
+            rider = timing.participant(m.rider)
+            assert rider is not None
             note = f", {m.note}" if m.note else ""
             evidence = f"look {m.similarity:.2f}, +{m.margin:.2f} over next{note}"
-            out.append(Prediction(sha, m.rider, m.confidence, "kit", evidence))
+            out.append(Prediction(m.figure.photo, rider_key(rider), m.confidence, "kit", evidence))
+        return out
+
+    if anchors_from != "labels":
+        return run([t for tags in unreviewed.values() for t in tags], None)
+    out: list[Prediction] = []
+    for sha in unreviewed:
+        tags = [t for other, ts in reviewed.items() if other != sha for t in ts]
+        out += run(tags + unreviewed[sha], {sha})
     return out

@@ -192,6 +192,7 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
           SOLVE_QUEUE_URL: Match.anyValue(),
           ORIGINALS_BUCKET: Match.anyValue(),
           DB_CLUSTER_ARN: Match.anyValue(),
+          KIT_MODELS_DIR: '/opt/kit-models',
         }),
       },
     });
