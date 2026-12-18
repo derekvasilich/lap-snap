@@ -28,6 +28,7 @@ export interface EmailUrls {
 
 const downloadUrl = (urls: EmailUrls, token: string) => `${urls.appUrl}/downloads/${token}`;
 const lostLinkUrl = (urls: EmailUrls) => `${urls.appUrl}/downloads`;
+const refundPolicyUrl = (urls: EmailUrls) => `${urls.appUrl}/refunds`;
 
 /** Each photo bought in an order, with who took it and where. */
 async function orderPhotos(db: AnyDatabase, orderIds: string[]) {
@@ -87,6 +88,7 @@ export async function sendOrderConfirmation(
         to: order.buyerEmail,
         downloadUrl: downloadUrl(urls, order.downloadToken),
         lostLinkUrl: lostLinkUrl(urls),
+        refundPolicyUrl: refundPolicyUrl(urls),
         currency: order.currency,
         subtotalCents: order.subtotalCents,
         serviceFeeCents: order.serviceFeeCents,

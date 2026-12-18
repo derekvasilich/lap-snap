@@ -1,5 +1,6 @@
 'use client';
 import { useActionState } from 'react';
+import Link from 'next/link';
 import { Field, FormMessage, inputClass, SubmitButton, valueOf } from '@/components/form';
 import type { FormState } from '@/lib/schemas';
 import { checkoutAction, setProvinceAction } from './actions';
@@ -65,6 +66,11 @@ export function CheckoutForm({ total, enabled }: { total: string; enabled: boole
       )}
       <p className="text-xs text-zinc-500">
         You&apos;ll pay on Stripe&apos;s secure page. Photographers receive their full price.
+        Something wrong with a photo? See our{' '}
+        <Link href="/refunds" className="underline hover:text-ink">
+          refund policy
+        </Link>
+        .
       </p>
     </form>
   );

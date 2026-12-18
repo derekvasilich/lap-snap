@@ -1,5 +1,6 @@
 'use client';
 import { useActionState } from 'react';
+import Link from 'next/link';
 import {
   checkedOf,
   Field,
@@ -144,6 +145,15 @@ export function ProfileForm({
         />
       </Field>
       <SubmitButton>{profile ? 'Save profile' : 'Create profile'}</SubmitButton>
+      {!profile && (
+        <p className="text-xs text-zinc-500">
+          By creating a profile you agree to the{' '}
+          <Link href="/terms/photographers" target="_blank" className="underline hover:text-ink">
+            photographer terms
+          </Link>
+          .
+        </p>
+      )}
     </form>
   );
 }

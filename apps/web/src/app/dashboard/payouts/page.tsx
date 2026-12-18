@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ExternalLink } from '@/components/external-link';
 import { requireUser } from '@/lib/auth/session';
@@ -84,6 +85,13 @@ function StripeCard({ data }: { data: PayoutsDashboard }) {
       >
         {data.status === 'none' ? 'Connect with Stripe' : 'Continue Stripe setup'}
       </a>
+      <p className="text-xs text-zinc-500">
+        Payouts, refunds and chargebacks work as set out in the{' '}
+        <Link href="/terms/photographers" className="underline hover:text-ink">
+          photographer terms
+        </Link>
+        .
+      </p>
     </section>
   );
 }

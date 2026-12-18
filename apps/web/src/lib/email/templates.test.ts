@@ -10,6 +10,7 @@ const order: OrderConfirmation = {
   to: 'racer@example.com',
   downloadUrl: 'https://lapsnap.example/downloads/tok123',
   lostLinkUrl: 'https://lapsnap.example/downloads',
+  refundPolicyUrl: 'https://lapsnap.example/refunds',
   currency: 'CAD',
   subtotalCents: 3500,
   serviceFeeCents: 379,
@@ -31,6 +32,8 @@ describe('order confirmation email', () => {
       expect(email.text).toContain(amount);
     }
     expect(email.text).toContain('https://lapsnap.example/downloads/tok123');
+    expect(email.html).toContain('href="https://lapsnap.example/refunds"');
+    expect(email.text).toContain('Refund policy: https://lapsnap.example/refunds');
   });
 
   it('shows up to 8 thumbnails and counts the rest', () => {

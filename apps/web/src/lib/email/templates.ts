@@ -45,6 +45,7 @@ export interface OrderConfirmation {
   to: string;
   downloadUrl: string;
   lostLinkUrl: string;
+  refundPolicyUrl: string;
   currency: string;
   subtotalCents: number;
   serviceFeeCents: number;
@@ -102,7 +103,7 @@ ${row('LapSnap service fee', money(order.serviceFeeCents))}
 ${taxRows.map(([label, value]) => row(label!, value!)).join('')}
 ${row('Total', money(order.totalCents), true)}
 </table>
-<p style="font-size:13px;color:${MUTED};margin-top:24px">Photographers receive their full price. Keep this email: the button above is your link to download your photos again. Lost it? Get a new one at <a href="${escapeHtml(order.lostLinkUrl)}" style="color:${MUTED}">${escapeHtml(order.lostLinkUrl)}</a>.</p>`,
+<p style="font-size:13px;color:${MUTED};margin-top:24px">Photographers receive their full price. Keep this email: the button above is your link to download your photos again. Lost it? Get a new one at <a href="${escapeHtml(order.lostLinkUrl)}" style="color:${MUTED}">${escapeHtml(order.lostLinkUrl)}</a>. Something wrong with a photo? See our <a href="${escapeHtml(order.refundPolicyUrl)}" style="color:${MUTED}">refund policy</a>.</p>`,
   );
 
   const text = [
@@ -120,6 +121,7 @@ ${row('Total', money(order.totalCents), true)}
     `Total: ${money(order.totalCents)}`,
     '',
     `Keep this email: the link above is how you download your photos again. Lost it? ${order.lostLinkUrl}`,
+    `Something wrong with a photo? Refund policy: ${order.refundPolicyUrl}`,
   ].join('\n');
 
   return { to: order.to, subject, html, text };
