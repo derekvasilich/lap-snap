@@ -43,7 +43,7 @@ MIN_MARGIN = 0.15
 # Confidence multiplier when the rider has teammates nobody has tagged yet.
 TEAMMATE_PENALTY = 0.8
 # More untagged teammates than this and a kit match is dropped (without a fitting plate read).
-MAX_UNTAGGED_TEAMMATES = 4
+MAX_UNTAGGED_TEAMMATES = 3
 # Kit matches stay below AUTO_MIN_CONFIDENCE: always reviewed.
 MAX_CONFIDENCE = 0.85
 # Riders smaller than this (box height, fraction of the photo) are background.

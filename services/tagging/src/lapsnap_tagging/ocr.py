@@ -8,11 +8,17 @@ Small numbers (a CX number pinned on a sleeve is ~40 px tall on a 2048 px photo)
 partial from the whole-frame pass: "26" for 266. So every read containing a digit gets a second,
 zoomed look: crop around it with a margin, enlarge, read again. Both reads are returned and the
 roster constraint keeps the best match.
+
+Every rider kit matching finds gets a third look (``read_chests``): their upper body, at full
+resolution and enlarged. That finds plates the whole frame missed (8 more riders on the
+Christie Cross benchmark) and reads jersey text ("MIDWEEK", "GCC Guelph Cycling Club") for the
+reviewer.
 """
 
 from __future__ import annotations
 
 import io
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -32,6 +38,14 @@ ZOOM_MARGIN = 1.0
 ZOOM_SCALE = 3
 ZOOM_MAX_EDGE = 1200
 ZOOM_MAX_READS = 12
+
+# Chest reads: the part of a rider box read (fractions of its width/height), the resolution
+# the crop comes from, and the largest enlarged crop.
+CHEST_SIDE = 0.1
+CHEST_TOP = 0.08
+CHEST_BOTTOM = 0.55
+CHEST_LONG_EDGE = 6000
+CHEST_MAX_EDGE = 1000
 
 
 def prepare(image: bytes, long_edge: int = OCR_LONG_EDGE) -> Pixels:
@@ -53,6 +67,33 @@ def zoom_region(box: Box, width: int, height: int) -> tuple[int, int, int, int]:
     return left, top, right, bottom
 
 
+def chest_region(box: Box, width: int, height: int) -> tuple[int, int, int, int]:
+    """Pixel crop (left, top, right, bottom) of a rider's upper body."""
+    x, y, w, h = box
+    left, right = int((x + CHEST_SIDE * w) * width), int((x + (1 - CHEST_SIDE) * w) * width)
+    top, bottom = int((y + CHEST_TOP * h) * height), int((y + CHEST_BOTTOM * h) * height)
+    return max(0, left), max(0, top), min(width, right), min(height, bottom)
+
+
+def _to_read(
+    points: list[tuple[float, float]],
+    text: str,
+    score: float,
+    size: tuple[int, int],
+    offset: tuple[float, float] = (0, 0),
+    scale: float = 1,
+) -> TextRead:
+    """An OCR box in crop pixels → a read with a box normalized to the whole photo."""
+    w, h = size
+    xs = [offset[0] + px / scale for px, _ in points]
+    ys = [offset[1] + py / scale for _, py in points]
+    return TextRead(
+        text=text,
+        score=score,
+        box=(min(xs) / w, min(ys) / h, (max(xs) - min(xs)) / w, (max(ys) - min(ys)) / h),
+    )
+
+
 def _wants_zoom(read: TextRead) -> bool:
     return any(c.isdigit() for c in read.text)
 
@@ -72,34 +113,35 @@ class RapidOcrReader:
             for box, text, score in result or []
         ]
 
+    def _read_crop(
+        self, pixels: Pixels, region: tuple[int, int, int, int], max_scale: float, max_edge: int
+    ) -> list[TextRead]:
+        left, top, right, bottom = region
+        h, w = pixels.shape[:2]
+        if right - left < 2 or bottom - top < 2:
+            return []
+        scale = min(max_scale, max_edge / max(right - left, bottom - top))
+        crop = Image.fromarray(pixels[top:bottom, left:right])
+        size = (round((right - left) * scale), round((bottom - top) * scale))
+        enlarged = np.asarray(crop.resize(size, Image.Resampling.LANCZOS)).copy()
+        return [_to_read(*r, (w, h), offset=(left, top), scale=scale) for r in self._run(enlarged)]
+
     def read(self, image: bytes) -> list[TextRead]:
         pixels = prepare(image)
         h, w = pixels.shape[:2]
-
-        def to_read(
-            points: list[tuple[float, float]],
-            text: str,
-            score: float,
-            offset: tuple[float, float] = (0, 0),
-            scale: float = 1,
-        ) -> TextRead:
-            xs = [offset[0] + px / scale for px, _ in points]
-            ys = [offset[1] + py / scale for _, py in points]
-            return TextRead(
-                text=text,
-                score=score,
-                box=(min(xs) / w, min(ys) / h, (max(xs) - min(xs)) / w, (max(ys) - min(ys)) / h),
-            )
-
-        reads = [to_read(*r) for r in self._run(pixels)]
+        reads = [_to_read(*r, (w, h)) for r in self._run(pixels)]
         zoomed: list[TextRead] = []
         for read in [r for r in reads if _wants_zoom(r)][:ZOOM_MAX_READS]:
-            left, top, right, bottom = zoom_region(read.box, w, h)
-            if right - left < 2 or bottom - top < 2:
-                continue
-            scale = min(ZOOM_SCALE, ZOOM_MAX_EDGE / max(right - left, bottom - top))
-            crop = Image.fromarray(pixels[top:bottom, left:right])
-            size = (round((right - left) * scale), round((bottom - top) * scale))
-            enlarged = np.asarray(crop.resize(size, Image.Resampling.LANCZOS)).copy()
-            zoomed += [to_read(*r, offset=(left, top), scale=scale) for r in self._run(enlarged)]
+            region = zoom_region(read.box, w, h)
+            zoomed += self._read_crop(pixels, region, ZOOM_SCALE, ZOOM_MAX_EDGE)
         return reads + zoomed
+
+    def read_chests(self, image: bytes, riders: Sequence[Box]) -> list[list[TextRead]]:
+        """Text on each rider's upper body (rider boxes normalized to the photo), per rider."""
+        if not riders:
+            return []
+        pixels = prepare(image, CHEST_LONG_EDGE)
+        h, w = pixels.shape[:2]
+        return [
+            self._read_crop(pixels, chest_region(box, w, h), 3, CHEST_MAX_EDGE) for box in riders
+        ]

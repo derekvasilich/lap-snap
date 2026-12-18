@@ -21,7 +21,7 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone, tzinfo
-from typing import Any, Protocol
+from typing import Any, Protocol, runtime_checkable
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -48,6 +48,8 @@ from .solver import Observation, RiderTiming, Solution, solve_camera
 
 DEFAULT_TIME_ZONE = "America/Toronto"
 AUTO_MIN_CONFIDENCE = 0.9
+# Chest reads below this OCR score are dropped (mostly noise).
+CHEST_MIN_SCORE = 0.5
 # OCR reads below this don't count as evidence for the clock solver.
 SOLVER_MIN_CONFIDENCE = 0.5
 UNKNOWN_CAMERA = "unknown camera"
@@ -63,6 +65,15 @@ class TextRead:
 
 class PlateReader(Protocol):
     def read(self, image: bytes) -> list[TextRead]: ...
+
+
+@runtime_checkable
+class ChestReader(Protocol):
+    """A plate reader that can also read text on riders' upper bodies (see ocr.read_chests)."""
+
+    def read_chests(
+        self, image: bytes, riders: Sequence[tuple[float, float, float, float]]
+    ) -> list[list[TextRead]]: ...
 
 
 class OriginalStore(Protocol):
@@ -311,9 +322,17 @@ def tag_photo(
     at_ms = photo["corrected_ms"]
     image = store.get_original(photo["original_key"])
     reads = reader.read(image)
-    best = match_reads(reads, timing, at_ms)
     numbers = [r for r in reads if partial_number(r.text) is not None]
     riders = finder.find(image, [r.box for r in numbers]) if finder else []
+    chests = [
+        [r for r in chest if r.score >= CHEST_MIN_SCORE]
+        for chest in (
+            reader.read_chests(image, [box for box, _ in riders])
+            if riders and isinstance(reader, ChestReader)
+            else [[] for _ in riders]
+        )
+    ]
+    best = match_reads(reads + [r for chest in chests for r in chest], timing, at_ms)
 
     db.execute(
         """delete from photo_tags where photo_id = CAST(:id AS uuid) and source = 'ocr'
@@ -339,8 +358,17 @@ def tag_photo(
         if (f := figure_for(read.box, figures)) is not None:
             detections[f.index]["regions"].append(_box(read.box))
             detections[f.index]["ocr"].append(_candidate(read))
+    for detection, chest in zip(detections, chests, strict=False):
+        for read in chest:
+            detection["ocr"].append(_candidate(read, "chest"))
+            if partial_number(read.text) is not None:
+                detection["regions"].append(_box(read.box))
+    on_rider = {id(r): i for i, chest in enumerate(chests) for r in chest}
     tagged: list[tuple[str, float, str]] = []  # participant, confidence, detected rider
     for pid, (read, conf) in best.items():
+        if id(read) in on_rider:
+            tagged.append((pid, conf, detections[on_rider[id(read)]]["id"]))
+            continue
         if (f := figure_for(read.box, figures)) is not None:
             tagged.append((pid, conf, detections[f.index]["id"]))
             continue
@@ -387,8 +415,8 @@ def tag_photo(
     return len(rows)
 
 
-def _candidate(read: TextRead) -> dict[str, Any]:
-    return {"text": read.text, "confidence": round(read.score, 4), "region": "plate"}
+def _candidate(read: TextRead, region: str = "plate") -> dict[str, Any]:
+    return {"text": read.text, "confidence": round(read.score, 4), "region": region}
 
 
 def _box(box: tuple[float, float, float, float]) -> dict[str, float]:
@@ -445,11 +473,9 @@ def solve_gallery(
            and t.state in ('auto', 'possible')""",
         {"g": gallery_id},
     )
-    all_tags = [
-        t
-        for t in db.fetch(_GALLERY_TAGS_SQL, {"gallery_id": gallery_id})
-        if t["source"] not in ("burst", "reid")
-    ]
+    # What's left of burst and kit proposals is what the photographer confirmed or rejected:
+    # those count like any other reviewed tag.
+    all_tags = db.fetch(_GALLERY_TAGS_SQL, {"gallery_id": gallery_id})
     tags = [t for t in all_tags if t["state"] != "rejected"]
 
     # Clock offsets: manual overrides win; otherwise solve from reads.

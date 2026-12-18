@@ -141,7 +141,9 @@
    "sha256": "e5b93534ee2cb2f2431b1d85664105b224f81a0838579e68a220c68e9ea7a309",
    "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/01112c46-b5cb-4a46-bb91-4410183cb2d2.jpg",
    "captured_ms": null,
-   "riders": [],
+   "riders": [
+    "master-men-35/204"
+   ],
    "rejected": []
   },
   {
@@ -323,6 +325,7 @@
    "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/e8c9dde0-b5ce-4cf6-a490-5e151d20e4f3.jpg",
    "captured_ms": null,
    "riders": [
+    "cat-b/458",
     "master-men-35/243"
    ],
    "rejected": []
@@ -380,7 +383,9 @@
    "sha256": "d321af13c0b1c33534c3e78201cb6c9eceef92b9db3433bad276a30f58669df2",
    "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/914068bc-4f4d-4387-a93c-e8c0326e77b5.jpg",
    "captured_ms": null,
-   "riders": [],
+   "riders": [
+    "master-men-35/219"
+   ],
    "rejected": []
   },
   {
@@ -802,7 +807,9 @@
    "sha256": "d2109257f73d5c13a0baf858b2c9de115cbdab59ad245bef22f025a19bb38a17",
    "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/78921af6-d625-4445-b17d-75b0868fd6ca.jpg",
    "captured_ms": null,
-   "riders": [],
+   "riders": [
+    "master-men-35/219"
+   ],
    "rejected": []
   },
   {
@@ -1168,7 +1175,9 @@
    "sha256": "bd68c5b764bb9308e38fc01c8d0c94fa2e0d16e5a96eee95ecb3e299d25313ab",
    "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/0c734233-9da7-4648-aaba-f81861cf7dde.jpg",
    "captured_ms": null,
-   "riders": [],
+   "riders": [
+    "cat-b/462"
+   ],
    "rejected": []
   },
   {

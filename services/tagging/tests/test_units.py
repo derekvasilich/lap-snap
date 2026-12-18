@@ -321,6 +321,33 @@ def test_zoom_region_is_clamped_and_capped() -> None:
     assert len(calls) == 1 + ZOOM_MAX_READS
 
 
+def test_reader_reads_riders_chests() -> None:
+    """Each rider's upper body is read from an enlarged crop; boxes map back to the photo."""
+    from lapsnap_tagging.ocr import chest_region
+
+    # Rider box 0.2..0.6 wide, 0.1..0.9 high on a 1000x1000 photo.
+    assert chest_region((0.2, 0.1, 0.4, 0.8), 1000, 1000) == (240, 164, 560, 540)
+    assert chest_region((-0.1, -0.1, 0.5, 0.5), 100, 100) == (0, 0, 35, 17)
+
+    calls: list[tuple[int, int]] = []
+
+    class Engine:
+        def __call__(self, pixels: Any) -> tuple[list[Any], float]:
+            h, w = pixels.shape[:2]
+            calls.append((w, h))
+            # 320x376 crop enlarged 2.66x (to 1000 px tall): read at crop (266, 266).
+            return [[[[266, 266], [532, 266], [532, 532], [266, 532]], "MIDWEEK", 0.9]], 0.1
+
+    reader = RapidOcrReader(Engine())
+    [[read], []] = reader.read_chests(
+        jpeg(1000, 1000), [(0.2, 0.1, 0.4, 0.8), (0.0, 0.0, 0.001, 0.001)]
+    )
+    assert calls == [(851, 1000)]  # the tiny rider is skipped
+    assert read.text == "MIDWEEK"
+    assert read.box[:2] == pytest.approx((0.34, 0.264), abs=0.002)
+    assert reader.read_chests(jpeg(10, 10), []) == []
+
+
 # ── Lambda handler ──────────────────────────────────────────────────────────────────────────
 
 

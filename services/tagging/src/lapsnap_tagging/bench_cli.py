@@ -7,6 +7,7 @@
     uv run lapsnap-benchmark run <name> --kit             add kit matching (from plate reads)
     uv run lapsnap-benchmark run <name> --kit labels      kit matching from the photographer's tags
     uv run lapsnap-benchmark run <name> --kit --sweep     kit thresholds: precision vs recall
+    uv run lapsnap-benchmark run <name> --no-chest        without chest reads (to compare)
 
 Labels live in services/tagging/benchmarks/<name>.json (commit them). OCR output is cached in
 services/tagging/.cache/, so re-scoring after a matching change takes seconds; changing the
@@ -44,6 +45,7 @@ from .benchmark import (
 from .cli import load_env_file
 from .db import PsycopgDatabase
 from .handler import S3OriginalStore
+from .ocr import RapidOcrReader
 from .pipeline import EventTiming, TextRead
 
 SERVICE = Path(__file__).resolve().parents[2]
@@ -51,6 +53,7 @@ BENCHMARKS = SERVICE / "benchmarks"
 CACHE = SERVICE / ".cache" / "reads"
 FIGURES = SERVICE / ".cache" / "figures"
 MODELS = SERVICE / ".cache" / "models"
+FIGURE_MODELS = "yolox_s-youtu_reid-v4"
 
 
 def reader_version() -> str:
@@ -86,6 +89,7 @@ def main(argv: list[str] | None = None) -> None:
         help="add kit matching, anchored on plate reads (default) or the photographer's tags",
     )
     run.add_argument("--sweep", action="store_true", help="kit thresholds: precision vs recall")
+    run.add_argument("--no-chest", action="store_true", help="skip reading riders' chests")
     args = parser.parse_args(argv)
     load_env_file(SERVICE.parents[1] / ".env")
     db = PsycopgDatabase(os.environ["DATABASE_URL"])
@@ -107,8 +111,6 @@ def main(argv: list[str] | None = None) -> None:
     cache = ReadCache(CACHE, version)
 
     import boto3
-
-    from .ocr import RapidOcrReader
 
     s3 = boto3.client(
         "s3",
@@ -134,9 +136,15 @@ def main(argv: list[str] | None = None) -> None:
         read,
         progress=lambda i, n, p: print(f"  reading [{i}/{n}] {p.file}", file=sys.stderr),
     )
+    figures: dict[str, PhotoFigures] = {}
+    if args.kit or not args.no_chest:
+        figures = load_figures(benchmark, reads, store, version, args.fresh)
+    if not args.no_chest:
+        reader = reader or RapidOcrReader()
+        chests = load_chests(benchmark, figures, store, reader, version, args.fresh)
+        reads = {sha: found + chests.get(sha, []) for sha, found in reads.items()}
     predictions = predict_ocr(benchmark, timing, reads)
     if args.kit:
-        figures = load_figures(benchmark, reads, store, version, args.fresh)
         if args.sweep:
             print(kit_sweep(benchmark, timing, reads, figures, predictions, args.kit))
             db.close()
@@ -166,7 +174,7 @@ def load_figures(
     from .kit import KitFinder, partial_number
     from .kit_models import REID_DIMS
 
-    figure_version = f"{version}-yolox_s-youtu_reid-v4"
+    figure_version = f"{version}-{FIGURE_MODELS}"
     if fresh:
         shutil.rmtree(FIGURES / figure_version, ignore_errors=True)
     finder = KitFinder(MODELS)
@@ -184,6 +192,48 @@ def load_figures(
         FigureCache(FIGURES, figure_version),
         compute,
         progress=lambda i, n, p: print(f"  finding riders [{i}/{n}] {p.file}", file=sys.stderr),
+    )
+
+
+def load_chests(
+    benchmark: Benchmark,
+    figures: dict[str, PhotoFigures],
+    store: S3OriginalStore,
+    reader: RapidOcrReader,
+    version: str,
+    fresh: bool,
+) -> dict[str, list[TextRead]]:
+    """Text read on each rider's upper body, as tagging reads it (cached)."""
+    from . import ocr
+    from .pipeline import CHEST_MIN_SCORE
+
+    settings = (
+        ocr.CHEST_SIDE,
+        ocr.CHEST_TOP,
+        ocr.CHEST_BOTTOM,
+        ocr.CHEST_LONG_EDGE,
+        ocr.CHEST_MAX_EDGE,
+        CHEST_MIN_SCORE,
+    )
+    chest_version = (
+        f"{version}-{FIGURE_MODELS}-chest-"
+        + hashlib.sha256(repr(settings).encode()).hexdigest()[:10]
+    )
+    if fresh:
+        shutil.rmtree(CACHE / chest_version, ignore_errors=True)
+
+    def read(photo: LabelledPhoto) -> list[TextRead] | None:
+        found = figures.get(photo.sha256)
+        if found is None:
+            return None
+        chests = reader.read_chests(store.get_original(photo.original_key), found.boxes)
+        return [r for chest in chests for r in chest if r.score >= CHEST_MIN_SCORE]
+
+    return read_photos(
+        benchmark,
+        ReadCache(CACHE, chest_version),
+        read,
+        progress=lambda i, n, p: print(f"  reading chests [{i}/{n}] {p.file}", file=sys.stderr),
     )
 
 

@@ -334,6 +334,23 @@ class FakeFinder:
         return out
 
 
+class ChestFakeReader(FakeReader):
+    """Also reads riders' chests: photo key → text read on each rider found there."""
+
+    def __init__(self, reads: dict[str, list[TextRead]], chests: dict[str, list[str]]) -> None:
+        super().__init__(reads)
+        self.chests = chests
+
+    def read_chests(
+        self, image: bytes, riders: list[tuple[float, float, float, float]]
+    ) -> list[list[TextRead]]:
+        texts = self.chests.get(image.decode(), [])
+        return [
+            [TextRead(t, 0.95, (b[0] + 0.1 * b[2], b[1] + 0.2 * b[3], 0.05, 0.03))] if t else []
+            for b, t in zip(riders, texts + [""] * len(riders), strict=False)
+        ]
+
+
 def test_kit_matching_suggests_riders_seen_elsewhere_in_the_gallery(
     db: PsycopgDatabase,
 ) -> None:
@@ -356,16 +373,20 @@ def test_kit_matching_suggests_riders_seen_elsewhere_in_the_gallery(
     )
     left, right = (0.1, 0.2, 0.3, 0.7), (0.6, 0.2, 0.3, 0.7)
     plate = (0.2, 0.5, 0.05, 0.04)  # on `left`
-    keys = [f"kit/{g}/{n}.jpg" for n in range(1, 5)]
+    keys = [f"kit/{g}/{n}.jpg" for n in range(1, 6)]
     finder = FakeFinder(
         {
             keys[0]: [(left, 0), (right, 1)],  # x (plate read) and y
             keys[1]: [(left, 0)],  # x again, plate hidden
             keys[2]: [(left, 2)],  # somebody nobody has tagged
             keys[3]: [(left, 1)],  # y, tagged by hand
+            keys[4]: [(left, 3), (right, 4)],  # x's plate on his chest; a jersey
         }
     )
-    reader = FakeReader({keys[0]: [TextRead(x["bib"], 0.97, plate), TextRead("TREK", 0.9, plate)]})
+    reader = ChestFakeReader(
+        {keys[0]: [TextRead(x["bib"], 0.97, plate), TextRead("TREK", 0.9, plate)]},
+        {keys[4]: [x["bib"], "MIDWEEK"]},
+    )
     ids = {
         r["original_key"]: r["id"]
         for r in db.fetch(
@@ -399,6 +420,19 @@ def test_kit_matching_suggests_riders_seen_elsewhere_in_the_gallery(
     )
     assert [(r["reads"], r["fingerprinted"]) for r in riders] == [(1, True), (0, True)]
 
+    # Chest reads: x's plate, read only on his chest, tags him on that rider; jersey text is
+    # kept with the rider it was read on.
+    chest = db.fetch(
+        """select d.ocr_candidates as ocr, t.participant_id::text as rider,
+                  t.source::text as source
+           from detected_riders d left join photo_tags t on t.detected_rider_id = d.id
+           where d.photo_id = CAST(:p AS uuid) order by d.bbox->>'x'""",
+        {"p": photo[4]},
+    )
+    assert [(c["rider"], c["source"]) for c in chest] == [(x["id"], "ocr"), (None, None)]
+    assert [o["region"] for o in chest[0]["ocr"]] == ["chest"]
+    assert chest[1]["ocr"][0]["text"] == "MIDWEEK"
+
     result = solve_gallery(db, g)
     assert result.kit_tags == 1
     assert kit_tags() == [(photo[1], x["id"], "possible", True)]
@@ -421,6 +455,15 @@ def test_kit_matching_suggests_riders_seen_elsewhere_in_the_gallery(
            where photo_id = CAST(:p AS uuid) and source = 'reid'""",
         {"p": photo[1]},
     )
-    solve_gallery(db, g)
+    assert solve_gallery(db, g).kit_tags == 1  # only y's suggestion is left
     assert (photo[1], x["id"], "rejected", True) in kit_tags()
     assert (photo[1], x["id"], "possible", True) not in kit_tags()
+
+    # A confirmed suggestion is kept, and counts as knowing that rider's kit.
+    db.execute(
+        """update photo_tags set state = 'confirmed'
+           where photo_id = CAST(:p AS uuid) and source = 'reid'""",
+        {"p": photo[0]},
+    )
+    assert solve_gallery(db, g).kit_tags == 0
+    assert (photo[0], y["id"], "confirmed", True) in kit_tags()

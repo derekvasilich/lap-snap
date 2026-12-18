@@ -167,7 +167,8 @@ export interface BoundingBox {
 export interface OcrCandidate {
   text: string;
   confidence: number;
-  region: 'plate' | 'bib' | 'hip_number' | 'frame_number';
+  /** chest: text read on the rider's upper body (jersey words, sometimes the plate). */
+  region: 'plate' | 'bib' | 'hip_number' | 'frame_number' | 'chest';
 }
 
 /** A rider (person + bike) detected in a photo. */
