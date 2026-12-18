@@ -19,11 +19,12 @@ import {
   taggingProgress,
   type GalleryPhotoTag,
 } from '@/lib/gallery-photos';
-import { kitMatchingStatus, KIT_RETENTION_DAYS, type KitMatchingStatus } from '@/lib/kit-matching';
+import { kitMatchingStatus, type KitMatchingStatus } from '@/lib/kit-matching';
+import { KIT_RETENTION_DAYS } from '@/lib/policies';
 import { mediaUrl } from '@/lib/media';
 import { getGalleryRaceIds, getMyGallery, getProfile, listEventWaves } from '@/lib/photographer';
 import { galleryCovers } from '@/lib/public-gallery';
-import { routes } from '@/lib/routes';
+import { routes, TIPS } from '@/lib/routes';
 import { needsTag } from '@/lib/tag-hints';
 import { galleryRoster } from '@/lib/tag-hints-db';
 import { GalleryForm } from '../gallery-forms';
@@ -80,6 +81,11 @@ function NoCaptureTimes({ untimed, of }: { untimed: number; of: number }) {
           Metadata).
         </li>
       </ul>
+      <p className="mt-2">
+        <Link href={routes.photographerTips(TIPS.captureTimes)} className="underline">
+          More tips for better tagging
+        </Link>
+      </p>
     </section>
   );
 }
@@ -95,6 +101,14 @@ function KitMatchingNote({ kit }: { kit: KitMatchingStatus }) {
   return (
     <p className="text-sm text-zinc-600">
       <span className="font-semibold">Look-alike suggestions are off:</span> {why}.
+      {kit.youthRaces.length > 0 && !kit.expired && (
+        <>
+          {' '}
+          <Link href={routes.photographerTips(TIPS.youth)} className="underline">
+            How to keep them for adult waves
+          </Link>
+        </>
+      )}
     </p>
   );
 }

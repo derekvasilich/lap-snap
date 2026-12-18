@@ -6,6 +6,7 @@ import {
   CLAWBACK_WINDOW_DAYS,
   NEGATIVE_BALANCE_DAYS,
   REFUND_WINDOW_DAYS,
+  KIT_RETENTION_DAYS,
   SUPPORT_EMAIL,
 } from '@/lib/policies';
 import { routes } from '@/lib/routes';
@@ -18,10 +19,11 @@ export default function PhotographerTermsPage() {
   return (
     <PolicyPage
       title="Photographer terms"
-      updated="December 17, 2026"
+      updated="December 18, 2026"
       summary={
         <ul className="ml-5 list-disc space-y-1">
           <li>Your photos stay yours. You let LapSnap show and sell them.</li>
+          <li>LapSnap tags your photos. Look-alike suggestions are never used on youth races.</li>
           <li>You keep 100% of the price you set. Buyers pay LapSnap’s service fee.</li>
           <li>Sales are paid to your bank through Stripe after a {PAYOUT_HOLD_DAYS}-day hold.</li>
           <li>
@@ -63,7 +65,36 @@ export default function PhotographerTermsPage() {
         </ul>
       </PolicySection>
 
-      <PolicySection title="3. Prices and what you’re paid">
+      <PolicySection title="3. Tagging, look-alikes and young riders">
+        <ul>
+          <li>
+            LapSnap tags your photos for you. It reads race plates and jersey text, finds the riders
+            in each photo, and matches them to the event’s results using the time each photo was
+            taken.
+          </li>
+          <li>
+            <strong>Look-alike suggestions.</strong> To find riders whose plates can’t be read,
+            LapSnap can compare what riders are wearing (kit colours and patterns, not faces) with
+            riders it has already tagged in the same gallery. This is on by default and you can turn
+            it off for any gallery. The kit data is used only for tagging that gallery and is
+            deleted {KIT_RETENTION_DAYS} days after you first publish it.
+          </li>
+          <li>
+            <strong>Never for young riders.</strong> Look-alike suggestions never run on a gallery
+            whose waves include a youth race, or a race that starts with one. You agree to turn them
+            off yourself for any gallery you know includes riders under 18 that LapSnap can’t tell
+            from the results, for example a mixed wave whose category names don’t say so. See our{' '}
+            <Link href={routes.photographerTips()}>tips for photographers</Link> for how to keep
+            youth waves in their own gallery.
+          </li>
+          <li>
+            You check the tags. You can fix, add or remove any tag, and only you choose when a
+            gallery is published.
+          </li>
+        </ul>
+      </PolicySection>
+
+      <PolicySection title="4. Prices and what you’re paid">
         <ul>
           <li>You set your prices and packages, and you can change them at any time.</li>
           <li>
@@ -81,7 +112,7 @@ export default function PhotographerTermsPage() {
         </ul>
       </PolicySection>
 
-      <PolicySection title="4. Payouts">
+      <PolicySection title="5. Payouts">
         <ul>
           <li>
             Buyers pay LapSnap. We pay you by Stripe transfer to the Stripe account you connect,
@@ -102,7 +133,7 @@ export default function PhotographerTermsPage() {
         </ul>
       </PolicySection>
 
-      <PolicySection title="5. Refunds and chargebacks">
+      <PolicySection title="6. Refunds and chargebacks">
         <p>
           You buy from LapSnap, so LapSnap handles every refund and bank dispute. Buyers never
           contact you for one. Here’s how they affect your earnings.
@@ -146,11 +177,11 @@ export default function PhotographerTermsPage() {
         </ul>
       </PolicySection>
 
-      <PolicySection title="6. Taking photos down">
+      <PolicySection title="7. Taking photos down">
         <ul>
           <li>
-            You can unpublish a gallery or delete photos at any time. Photos already sold stay
-            available to their buyers.
+            You can unpublish a gallery, delete photos or delete a whole gallery at any time. Photos
+            already sold stay available to their buyers.
           </li>
           <li>
             We may hide a photo when a rider opts out or asks for it to be taken down, and we’ll
@@ -160,7 +191,7 @@ export default function PhotographerTermsPage() {
         </ul>
       </PolicySection>
 
-      <PolicySection title="7. Leaving LapSnap">
+      <PolicySection title="8. Leaving LapSnap">
         <p>
           You can download your originals and your sales history and close your account at any time.
           We pay out what you’re owed, less any refunds or chargebacks still to come within the time
@@ -168,7 +199,7 @@ export default function PhotographerTermsPage() {
         </p>
       </PolicySection>
 
-      <PolicySection title="8. Changes and questions">
+      <PolicySection title="9. Changes and questions">
         <p>
           If we change these terms, we’ll email you at least 30 days before the change applies.
           Questions? Email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.

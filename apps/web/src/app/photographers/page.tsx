@@ -162,6 +162,10 @@ export default function PhotographersPage() {
             Read the{' '}
             <Link href={routes.photographerTerms()} className="underline hover:text-brand">
               photographer terms
+            </Link>{' '}
+            and our{' '}
+            <Link href={routes.photographerTips()} className="underline hover:text-brand">
+              tips for better tagging
             </Link>
             .
           </p>

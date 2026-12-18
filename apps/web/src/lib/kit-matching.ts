@@ -6,10 +6,7 @@
  */
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { detectedRiders, galleries, photos, races, type AnyDatabase } from '@lapsnap/db';
-
-/** Kit fingerprints are only for tagging: deleted this long after first publishing (the
- *  tagger's KIT_RETENTION_DAYS; the Privacy Policy says so). */
-export const KIT_RETENTION_DAYS = 30;
+import { KIT_RETENTION_DAYS } from './policies';
 
 export interface KitMatchingStatus {
   /** The photographer's setting. */

@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useActionState, useState, type FormEvent } from 'react';
 import {
   Checkbox,
@@ -10,6 +11,8 @@ import {
   valueOf,
 } from '@/components/form';
 import { RegionOptions } from '@/components/region-options';
+import { KIT_RETENTION_DAYS } from '@/lib/policies';
+import { routes, TIPS } from '@/lib/routes';
 import { disciplineLabel } from '@/lib/format';
 import { MAX_PACKAGES, type PhotoPackage } from '@lapsnap/core';
 import type { WaveOption } from '@/lib/photographer';
@@ -153,7 +156,8 @@ function KitMatchingChoice({
   const label = 'Look-alike suggestions (kit matching)';
   const hint =
     'Suggests riders whose plate isn’t visible, from the kit they wear in your other photos. ' +
-    'The kit data is deleted 30 days after you publish.';
+    `The kit data is deleted ${KIT_RETENTION_DAYS} days after you publish. ` +
+    'Turn it off if you know riders under 18 are in this gallery.';
   if (youthWaves.length === 0) {
     return (
       <Checkbox
@@ -179,7 +183,10 @@ function KitMatchingChoice({
       >
         Off because this gallery includes youth waves ({youthWaves.join(', ')}). LapSnap never
         matches minors by what they wear. Plate reading still works. Shot adult waves too? Put the
-        youth waves in a gallery of their own to keep look-alike suggestions for the rest.
+        youth waves in a gallery of their own to keep look-alike suggestions for the rest.{' '}
+        <Link href={routes.photographerTips(TIPS.youth)} className="underline" target="_blank">
+          How
+        </Link>
       </p>
     </div>
   );

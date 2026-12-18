@@ -84,6 +84,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <Link href="/terms/photographers" className="hover:text-ink">
               Photographer terms
             </Link>
+            <Link href="/privacy" className="hover:text-ink">
+              Privacy policy
+            </Link>
           </div>
         </footer>
       </body>
