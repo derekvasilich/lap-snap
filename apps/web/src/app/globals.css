@@ -14,3 +14,19 @@ body {
 .tabular {
   font-variant-numeric: tabular-nums;
 }
+
+.lapsnap-authenticator {
+  --amplify-colors-brand-primary-10: #fff1f2;
+  --amplify-colors-brand-primary-80: #b30022;
+  --amplify-colors-brand-primary-90: #8f001b;
+  --amplify-colors-brand-primary-100: #6e0015;
+}
+
+.lapsnap-authenticator [data-amplify-router] {
+  border: 0;
+  box-shadow: none;
+}
+
+.lapsnap-authenticator [data-amplify-form] {
+  padding-inline: 0;
+}

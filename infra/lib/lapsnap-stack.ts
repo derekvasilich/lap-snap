@@ -520,7 +520,7 @@ export class LapSnapStack extends Stack {
       });
     }
 
-    // ── Sign-in: Cognito managed login (OIDC code flow + PKCE from the web server) ────────
+    // ── Sign-in: in-app SRP plus managed-login OIDC code flow ──────────────────────────────
     const userPool = new cognito.UserPool(this, 'Users', {
       selfSignUpEnabled: true,
       signInAliases: { email: true },
@@ -542,7 +542,8 @@ export class LapSnapStack extends Stack {
       // Accounts are photographers (who get paid) and admins only: riders never sign in. Every
       // account sets up a second factor at first sign-in, their choice of an authenticator app,
       // a text message or (once the email domain is set up) an email; managed login walks them
-      // through it. Email codes need Cognito to send through our SES domain.
+      // through it. The app Authenticator handles the same setup in-app. Email codes need
+      // Cognito to send through our SES domain.
       mfa: cognito.Mfa.REQUIRED,
       mfaSecondFactor: { otp: true, sms: true, email: !!props.emailDomain },
       ...(props.emailDomain && {
@@ -563,7 +564,7 @@ export class LapSnapStack extends Stack {
     const webClient = userPool.addClient('WebClient', {
       // Public client: the web server exchanges codes with PKCE, so no secret to manage.
       generateSecret: false,
-      authFlows: {},
+      authFlows: { userSrp: true },
       oAuth: {
         flows: { authorizationCodeGrant: true },
         scopes: [cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL, cognito.OAuthScope.PROFILE],
