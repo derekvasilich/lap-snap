@@ -77,6 +77,13 @@ npx cdk deploy -c stage=prod -c webOrigins=https://your.domain
 
 This deploys the backend. The website is deployed separately: see [Web app (Amplify Hosting)](#web-app-amplify-hosting).
 
+On each push to `develop` (including a merged PR), CI runs the checks and then deploys `LapSnap-dev` if they all pass. The workflow uses GitHub OIDC; configure an AWS IAM OIDC provider for `token.actions.githubusercontent.com` and a role whose trust policy is restricted to this repository's `develop` branch (`repo:derekvasilich/lap-snap:ref:refs/heads/develop`). The role must be able to assume the CDK bootstrap deploy, file-publishing, image-publishing, and lookup roles in `ca-central-1`. Bootstrap the account/region with `npx cdk bootstrap aws://<account-id>/ca-central-1` first.
+
+Set these GitHub **repository variables** (Settings → Secrets and variables → Actions → Variables):
+
+- `AWS_DEPLOY_ROLE_ARN`: ARN of the OIDC role above.
+- `AMPLIFY_DEV_WEB_ORIGIN`: exact public origin for the Amplify `develop` branch, e.g. `https://develop.<app-id>.amplifyapp.com` (no trailing slash). Include comma-separated origins if the dev site also uses a custom domain.
+
 Add `-c alertEmail=you@example.com` to be emailed when anything fails for good (a message in a dead-letter queue, or a failed payout or cleanup run); confirm the subscription email AWS sends after the deploy. Add `-c emailDomain=lapsnap.ca` once the domain is decided: it creates the SES identity (add the `EmailDkimRecord*` outputs to DNS), sends Cognito's emails from `no-reply@` that domain, and turns on email sign-in codes. Migrations run automatically during each deploy.
 
 ### Web app (Amplify Hosting)
@@ -94,29 +101,30 @@ Use **Amplify Hosting**, the product the AWS CLI calls `aws amplify`, not the ne
      --query "Stacks[0].Outputs[].[OutputKey,OutputValue]" --output table
    ```
 
-2. **Create the app.** In the Amplify console (same region as the stack, `ca-central-1`), choose **Create new app**, then **GitHub**, then authorize access to the repository. Pick the repo and the branch to deploy (`main`).
+2. **Create the app.** In the Amplify console (same region as the stack, `ca-central-1`), choose **Create new app**, then **GitHub**, then authorize access to the repository. Pick the repo and the `develop` branch. Amplify watches this branch; a push to `develop` (including a merged PR) starts a new deployment.
    - Tick **My app is a monorepo** and enter `apps/web`. This sets `AMPLIFY_MONOREPO_APP_ROOT=apps/web` for you.
    - Build settings: Amplify picks up [`amplify.yml`](amplify.yml) from the repo root. Don't edit the build spec in the console.
+   - In the `develop` branch settings, make sure **Auto build** is enabled. If it is disabled, merges won't trigger deployments.
    - **Service role:** let Amplify create one. It's only used for the build.
    - Under **Advanced settings**, add the environment variables from the table below. You won't know `APP_URL` until the app exists, so leave it out for now. Each variable's value is copied into the build, so a change only takes effect after a redeploy.
    - Save and deploy. The first build may fail or give a site that can't sign in. Steps 3 to 5 fix that.
 
 3. **Set the compute role.** Go to **App settings**, then **IAM roles**, then **Compute role**, and choose the `WebComputeRoleArn` output. Without this, the server has no AWS credentials, so every page that touches the database, S3 or SQS fails.
 
-4. **Set `APP_URL`.** The app's address is shown on its overview page: `https://main.<app-id>.amplifyapp.com`, or a custom domain once you add one under **Hosting**, then **Custom domains**. Add it as `APP_URL`, with no trailing slash.
+4. **Set `APP_URL`.** The app's address is shown on its overview page: `https://develop.<app-id>.amplifyapp.com`, or a custom domain once you add one under **Hosting**, then **Custom domains**. Add it as `APP_URL`, with no trailing slash.
 
 5. **Allow the site's address in CDK and redeploy the stack.** Browser uploads to S3 (CORS) and the Cognito sign-in callback only accept listed origins:
 
    ```sh
    cd infra
-   npx cdk deploy -c stage=dev -c webOrigins=https://main.<app-id>.amplifyapp.com
+   npx cdk deploy -c stage=dev -c webOrigins=https://develop.<app-id>.amplifyapp.com
    ```
 
    Dev always allows `http://localhost:3000` as well. Separate several origins with commas, for example when adding a custom domain. Pass the same `-c webOrigins` on every later deploy of that stage. Otherwise the origin is removed again.
 
-6. **Redeploy the site.** On the branch page, choose **Redeploy this version** so the build picks up `APP_URL` and the role. Open the site and sign in to check it works.
+6. **Deploy and verify.** After setting the compute role and `APP_URL`, trigger one initial redeploy from the branch page so the build picks them up. Open the site and sign in to check it works. From then on, each push to `develop` automatically builds and deploys; merging a PR into `develop` is enough. Check the branch's **Auto build** setting if a merge doesn't start a build.
 
-To do steps 2 to 4 from the command line instead, run `aws amplify create-app --platform WEB_COMPUTE --repository https://github.com/<owner>/lap-snap --access-token <GitHub token> --compute-role-arn <WebComputeRoleArn> --environment-variables AMPLIFY_MONOREPO_APP_ROOT=apps/web,...`. Then run `aws amplify create-branch --app-id <id> --branch-name main --framework "Next.js - SSR"` and `aws amplify start-job --app-id <id> --branch-name main --job-type RELEASE`.
+To do steps 2 to 4 from the command line instead, run `aws amplify create-app --platform WEB_COMPUTE --repository https://github.com/<owner>/lap-snap --access-token <GitHub token> --compute-role-arn <WebComputeRoleArn> --environment-variables AMPLIFY_MONOREPO_APP_ROOT=apps/web,...`. Then run `aws amplify create-branch --app-id <id> --branch-name develop --framework "Next.js - SSR"` and `aws amplify start-job --app-id <id> --branch-name develop --job-type RELEASE`.
 
 **Environment variables.** Set them on the Amplify app. The build copies the server-side ones into `.env.production` inside the SSR artifact (see `amplify.yml`), because Amplify doesn't pass its variables to the server at runtime. The build also fails if either required database ARN is missing. If you add a server-side variable, add its name to the `grep` in `amplify.yml` too.
 

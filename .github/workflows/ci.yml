@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
 
 permissions:
   contents: read
@@ -85,3 +85,35 @@ jobs:
       - uses: actions/checkout@v5
       - name: Build (not pushed); the build loads the OCR models
         run: docker build -t lapsnap-tagging services/tagging
+
+  deploy-dev:
+    name: Deploy dev backend
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: [checks, database, tagging, tagging-image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ca-central-1
+      AMPLIFY_DEV_WEB_ORIGIN: ${{ vars.AMPLIFY_DEV_WEB_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify deployment configuration
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          test -n "$AWS_DEPLOY_ROLE_ARN" || { echo "::error::Set the AWS_DEPLOY_ROLE_ARN repository variable"; exit 1; }
+          test -n "$AMPLIFY_DEV_WEB_ORIGIN" || { echo "::error::Set the AMPLIFY_DEV_WEB_ORIGIN repository variable"; exit 1; }
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Deploy LapSnap-dev
+        run: npx cdk deploy LapSnap-dev --require-approval never -c stage=dev -c webOrigins="$AMPLIFY_DEV_WEB_ORIGIN"
+        working-directory: infra
