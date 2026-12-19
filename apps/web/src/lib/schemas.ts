@@ -209,11 +209,15 @@ export const importSchema = z.object({
     .refine((v) => v === undefined || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Pick the race date'),
 });
 
-/** FormData → plain object; fields listed in `arrays` (checkbox groups) become arrays. */
+/**
+ * FormData → plain object; fields listed in `arrays` (checkbox groups) become arrays. Files are
+ * left out.
+ */
 export function formToObject(form: FormData, arrays: string[] = []): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const key of new Set(form.keys())) {
     if (key.startsWith('$')) continue; // React's internal action fields
+    if (form.get(key) instanceof Blob) continue; // uploaded files are read separately
     out[key] = arrays.includes(key) ? form.getAll(key).map(String) : String(form.get(key));
   }
   for (const key of arrays) out[key] ??= [];

@@ -14,6 +14,7 @@ import {
   regionFromLocation,
   detectRaceMoments,
   ImporterError,
+  isYouthEvent,
   isYouthRace,
   RaceDataError,
   slugify,
@@ -119,6 +120,8 @@ export async function persistResults(
     if (!revision && !input.force) return { ...summary, status: 'unchanged' as const };
 
     const existingRaces = await tx.select().from(races).where(eq(races.eventId, event.id));
+    // A school meet's races are all minors, even "Senior Men".
+    const youthEvent = isYouthEvent(results.event.name);
     const byExternalId = new Map(existingRaces.map((r) => [r.externalRaceId, r]));
     const takenSlugs = new Set(existingRaces.map((r) => r.slug));
 
@@ -128,7 +131,7 @@ export async function persistResults(
       const values = {
         name: race.name,
         wave: race.wave,
-        youth: isYouthRace(race.name),
+        youth: youthEvent || isYouthRace(race.name),
         expectedLaps: race.expectedLaps,
         actualStartAt: start.atMs === null ? null : new Date(start.atMs),
         startSource: start.source,

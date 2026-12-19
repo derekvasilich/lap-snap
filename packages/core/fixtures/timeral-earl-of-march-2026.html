@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Test&nbsp;Cycling&nbsp;Club&nbsp;14 High School Invitational</title>
+<meta name"viewport" content="width=device-width, initial-scale=1" />
+<meta name = "description" content="Off road bicycle race, mass start, grades 7 to 12" />
+<meta name = "geo.lmk" content="Wesley Clover Parks, Ottawa, ON" />
+<meta name = "subject-datetime" content="2026-10-06" />
+<meta name = "keywords" content="Race, Results, TimerAl" />
+<style type="text/css" media="print">
+.RaceResults { font-family: Lato, sans-serif; text-align: center; font-size: 9pt; }
+.RaceTitleAndLocation { width: 100%; text-align: center; font-family: Sans-Serif; }
+.RaceTitle { font-family: "Lato", sans-serif; font-weight: bold; font-size: 180%; text-align: center; }
+.RaceLocation { font-weight: bold; text-align: center; }
+.RaceCatLinks { display: none; }
+.ReturnToRaceCats { display: none; }
+.RaceCategory { font-family: Lato, sans-serif; font-weight: bold; font-size: 150%; width: 100%; border-width: thick; border-style: outset; }
+table.rr { font-size: 10pt; font-family: Lato, sans-serif; text-align: left; border-collapse: collapse; }
+.rr caption { font-weight: bold; font-size: 150%; border-width: thick; border-style: outset; }
+.rr thead th { font-weight: bold; border-bottom: thick groove; padding: 1px 4px 1px 4px; }
+.rr tbody td { padding: 1px 4px 1px 4px; }
+.rr tbody tr { border-bottom: thin dotted Gray; }
+.rr tbody tr:nth-child(5n+5) { border-bottom: thin dashed Gray; }
+.rrInfo { border: medium, inset Silver; text-align: center; font-weight: bold; font-size: 90%; }
+.PageBreak  { page-break-before: always;  text-align: center;  }
+.ucid { min-width: 110px; display: -webkit-flex; /* Safari */ -webkit-justify-content: space-between; display: flex; justify-content: space-between; }
+
+</style>
+<style type="text/css" media="screen">
+.RaceResults { font-family: Verdana, Arial, Tahoma, helvetica, Sans-Serif, sans-serif; text-align: center; }
+.RaceTitleAndLocation { width: 100%; text-align: center; }
+.RaceTitle { font-family: "Arial Black", Verdana, Arial, Tahoma, helvetica, Sans-Serif, sans-serif; font-size: 180%; }
+.RaceLocation { font-weight: bold; }
+#pr { border: thin dashed Gray; background-color: White; }
+.RaceCatLinks { border: thin solid Black; }
+select.RaceCatLinks { border: none; }
+.RaceFind { width: 100%;  color: Black;  background-color: #eeeeee; border-left: thin dotted Black; text-align: center; }
+.ReturnToRaceCats { text-align: center; }
+table.rr { font-size: 10pt; font-family: Verdana, Arial, Tahoma, helvetica, Sans-Serif, sans-serif; text-align: left; background-color: transparent; border-collapse: collapse; }
+.rr caption { font-weight: bold; font-size: 180%; border-width: thick; border-style: outset; border-color: Gray Black; }
+.rr thead th, .rr tbody th { font-weight: bold; border-bottom-style: groove; border-bottom-width: thick; padding: 1px 4px 1px 4px; }
+.rr tbody td { padding: 1px 4px 1px 4px; }
+.rr tbody tr {border-bottom: thin dotted Gray; }
+.rr tbody tr:nth-child(5n+5) { border-bottom: thin dashed Gray; }
+.rr tbody tr:hover { background: linear-gradient(#ccc, white, #ccc); }
+.rrInfo { border-style: inset; border-color: Gray; border-width: medium;  width: 100%; text-align: center; font-family: Verdana, Arial, Tahoma, helvetica, Sans-Serif, sans-serif; font-weight: bold; font-size: 90%; }
+.ucid { min-width: 110px; display: -webkit-flex; /* Safari */ -webkit-justify-content: space-between; display: flex; justify-content: space-between; }
+
+</style>
+<script type="text/javascript">
+var languages = ['English','Français','English+French','Español'];
+var languageChoice = 0;
+var howToDisplayNames = [['First and last name together','Prénom et nom ensemble','First and last name together / Prénom et nom ensemble','Nombre y apellido juntos'],['LAST NAME, First Name','NOM, Prénom','LAST NAME, First Name / NOM, Prénom','APELLIDO, Nombre'],['Last Name, First Name','Nom, Prénom','Last Name, First Name / Nom, Prénom','Apellido, nombre'],['Last Name, Initial','Nom, initiale','Last Name, Initial / Nom, initiale','Apellido, Inicial'],['Initial and Last Name','Initiale et Nom','Initial and Last Name / Initiale et Nom','Inicial y apellido'],['Just First Name','Juste le prénom','Just First Name / Juste le prénom','Solo nombre'],['Just Last name','Juste le nom de famille','Just last name/Juste le nom de famille','Solo apellido'],['Separately: First, Last','Séparément: prénom, nom','Separately: First, Last/ Séparément: prénom, nom','Por separado: nombre, apellido'],['Separately: Last, First','Séparément: nom, prénom','Separately: Last, First / Séparément: nom, prénom','Por separado: apellido, nombre']];
+var howToDisplayLaps = [['Do not show','Ne pas montrer','No / Ne pas','No mostrar'],['Times','les Temps','Times / temps','Mostrar tiempos'],['Cummulative','cumulés','Cumulative/cumulés','Acumulados'],['When crossed','Une fois traversé','When / Quand','Cuando se cruzó'],['Rank','Rang','Rank/Rang','Rango'],['Position','Placement','Position/Placement','Posición'],['Speed','la Vitesse','Speed/Vitesse','Velocidad'],['Gap from leader','Écart de leader','Leader Gap/Écarts de leader','brecha de líder'],['Gap from fastest','Écart du plus rapide','<>Fastest/Du plus rapide','Separación del más rápido'],['Percent','Pour cent','%','Ciento'],['Distance behind','Distance derrière','Distance behind/derrière','Distancia detrás'],['Pace','Rythme','Pace/Rythme','Paso']];
+var howToDisplayTimes =[['(H:)mm:ss.dd (5:36.12)','(H:)mm:ss.dd (5:36,12)','(H:)mm:ss.dd (5:36.12)','(H:)mm:ss.dd (5:36,12)'],['hr:mm:ss.dd (00:05:36.12)','hr:mm:ss.dd (00:05:36.12)','hr:mm:ss.dd (00:05:36,12)','hr:mm:ss.dd (00:05:36,12)'],['(h) \' " (5\'36.12")','(h) \' " (5\'36,12")','(h) \' " (5\'36.12")','(h) \' " (5\'36,12")'],['h \' " (0h5\'36.12"','h \' " (0h5\'36,12"','h \' " (0h5\'36.12"','h \' " (0h5\'36,12"'],['No decimals (5:36)','Sans décimales (5:36)','No/Sans décimales (5:36)','Sin decimales (5:36)'],['No decimals (00:05:36)','Sans décimales (0:05:36)','No/Sans décimales (0:05:36)','Sin decimales (0:05:36)'],['No - (h) \' " (5\'36")','Sans décimales (5\'36")','No/Sans décimales (5\'36")','Sin decimales (5\'36")'],['No decimals - h \' " (0h5\'36")','Sans décimales (0h5\'36")','No/Sans décimales (0h5\'36")','Sin decimales (0h5\'36")']]
+var howToDisplayDistances=[['Kilometer','Kilomètre','Kilomètre','Kilómetro',3,'km',1,0.62137119223733,0.539957,1000,1093.61,3280.84,198.8387815,4.970969697,546.806649],['Mile','Mile','Mile','Milla',4,'mile',1.609344,1,0.868976,1609.344,1760,5280,320,8,880],['Nautical mile','Mile nautique','Knot/Nœud','Milla náutica',4,'knot',1.852,1.15078,1,1852,2025.37,6076,368.2424,9.2060606,1012.666667],['Meter','Mètre','Mètre','Metro',,'m',0.001,0.00062137119223733,0.000539957,1,1.09361,3.28084,0.198838782,0.00497097,0.546806649],['Yard','Yard','Yard','Yarda',5,'yd',0.0009144,0.000568182,0.000493737,0.9144,1,3,0.02020202,0.004545455,0.5],['Foot','Pied','Ft/Pied','Pie',,'ft',0.0003048,0.000189394,0.000164579,0.3048,0.3333333333,1,0.060606061,0.001515152,0.166666667],['Rod','Canne','Rod/Canne','Varilla',,'',0.0050292,0.003125,0.002715551,5.0292,5.5,16.5,1,0.025,2.75],['Furlong','Furlong','Furlong','Furlong',,'',0.201168,0.125,0.108622,201.168,220,660,40,1,0.009090909],['Fathom','Fathom','Fathom','Fathom',,'',0.0018288,0.00113636,0.000987473,1.8288,2,6,0.363636364,110,1]];
+var howToDisplaySpeed=[['Km per hour','Kilomètres/heure','Km/h / Kilomètres/heure','Kilómetros por hora','# km/h',1,0.62137119223733,0.539957,0.278,0.91,54.68,0.0008],['Miles per hour','Miles par heure','Miles/hr / Miles par heure','Millas por hora','# mph',1.609344,1,0.868976,0.45,1.47,88,0.0013],['Knots','Nœuds','Knots/Nœuds','Nudos','# knots',1.852,1.15078,1,0.51,1.69,101.3,0.0015],['Meters per second','Mètres par seconde','Meters/sec / Mètres/s','Metros por segundo','# m/s',3.6,2.24,1.94,1,3.28,196.9,0],['Feet per second','Pieds par seconde','Feet/s / Pieds par seconde','Pies por segundo','# ft/s',1.097,0.682,0.592,0.305,1,60,0],['Feet per minute','Pieds par minute','Feet/min /Pieds/minute','Pies por minuto','# ft/min',0.0183,0.0114,0.00987,0.00508,0.016667,0],['Mach','Mach','Mach','Mach','Mach #',0.000822223860032644,0.0013,0.0015,0,0,0]];
+var displayNameChoice = 0;
+var twoNameColumns = false;
+var decimalsToShow = 2;
+var timeChoice=0;
+var mergeChoice=true;
+var translations = {'totalP':['Total Participants','Total des participants','Total Participants / Total des participants','Participantes totales'],'sameTime':['Finished together','Terminé ensemble','Finished together / Terminé ensemble','Terminado juntos'],'from':['from ','est de ','from/est de ','es de '],'have':[' have ',' ont ','have / ont ',' tienen '],'laps2Go':[' laps to go. ',' tours à faire. ',' laps to go/tours à faire. ','vueltas para el final. '],'onLast':[' have started their last lap. ',' ont commencé leur dernier tour. ',' have started their last lap / ont commencé leur dernier tour. ',' han comenzado su última vuelta. '],'waiting4':[' complete, waiting for ',' complet, en attente de ',' complete, waiting for / complet, en attente de ',' lleno, esperando '],'prelim':['Preliminary Results - ','Résultats préliminaires - ','Preliminary Results - Résultats préliminaires - ','Resultados preliminares - '],'updated':['Updated @ ','Mise à jour à ','Updated @/Mise à jour à ','Actualizado @ '],'returnTo':['return to list of categories','retour à la liste des catégories','return to list of categories / retour à la liste des catégories','volver a la lista de categorías'],'FindBy':['Quick lookup by ','Recherche rapide par ','Quick lookup by/Recherche rapide par ','Búsqueda rápida por '],'participants':['Participants: ','Les Participants: ','Participants: ','Participantes: '],'start':['Start','Départ','Start/Départ','Inicio'],'scheduled':['Scheduled: ','Prévu: ','Scheduled/Prévu: ','Programada: '],'actual':['Actual: ','Réelle: ','Actual/Réelle: ','Real: '],'mergeFromIntoLabel':['Merge from into club column','Fusionner la ville en équipe','Merge From into club column/Fusionner la ville en équipe','Fusionar ciudad en equipo'],'overal.label':['Overall','Dans ce groupe','Overall/Dans ce groupe','Todo incluido'],'winner':['Winner','Gagnant','Winner/Gagnant','Ganador'],'incompleteReg':['Did not complete registration process','N’a pas terminé le processus d’inscription','Did not complete registration process\nN’a pas terminé le processus d’inscription','No completó el proceso de registro'],'dnf+':['Did not finish','N’a pas terminé','Did not finish\nN’a pas terminé','No terminó'],'dns+':['Did not start','N’a pas commencé','Did not start\nN’a pas commencé','No empezó'],'timeShownLabel':['Time: ','Temps: ','Time/Temps: ','Tiempo: '],'decimalsLabel':['Decimals: ','Décimales: ','Decimals/Décimales: ','Decimales: '],'distanceLabel':['Distance: ','Distance: ','Distance: ','Distancia:'],'speedLabel':['Speed: ','La vitesse:','Speed/La vitesse: ','Velocidad: '],'lap.fastest':['fastest','le plus rapide','fastest/le plus rapide','más rápida'],'best.gap':['Gap-fastest: ','Écart du plus rapide: ','Gap/Écart du plus rapide: ','Separación del más rápido: '],'lap.slower':[' slower than ',' plus lent que ',' slower than/plus lent que ',' más lento que '],'lap.leader':['Leader of the race','Leader de la course','Leader/le Chef','Líder de la carrera'],'lap.behind':[' behind ','  de retard sur ',' behind/de retard sur ',' detrás de '],'lap.pace':['Pace: ','Rythme: ','Pace/Rythme: ','Paso: '],'lap.per':[' per ',' par ',' / ',' por '],'lap.v':['Average Speed: ','La Vitesse moyenne: ','Speed/Vitesse moyenne: ','La Velocidad media: '],'lap.gap':['Difference/Gap: ','Écarts: ','Gap/Écarts: ','Diferencia: '],'lap.rank':['Rank For This Lap: ','Classement pour ce tour: ','Rank / Rang: ','Clasificación para esta vuelta: '],'lap.place':['Current place in race: ','Place actuelle en course: ','Place / Position actuelle en course: ','Lugar actual en carrera: '],'lap.clock':['Crossed Line at: ','Ligne croisée à: ','Clock / Ligne croisée à: ','Línea cruzada en: '],'lap.cumulative':['Cumulative time: ','Temps cumulé: ','Cumulative / Temps cumulé: ','Tiempo acumulado: '],'lap.time':['Lap time: ','Chrono: ','Lap time/Chrono: ','Tiempo de vuelta: '],'lap':['Lap','Tour','Lap/Tour','Vueltas'],'prolog':['Prologue','Prologue','Prologue','Prólogo'],'preferencesLabel':['Preferences: ','Préférences: ','Preference/Préférences: ','Preferencias: '],'displayNameLabel':['Display Name: ','Afficher un nom: ','Display Name / Afficher un nom: ','Nombre para mostrar: '],'lapLabel':['Show lap: ','Afficher le tour: ','Show Lap/Afficher le tour: ','Mostrar vuelta: '],'lapAnd':['and','et','and/et','y'],'lapAlso':['also: ','aussi: ','also/aussi: ','además: '],'combinedCategories':['Combined Categories','Catégories Combinées','Combined Categories / Catégories Combinées','Categorías Combinadas']};
+var quickDisplaying = '';
+var regGrpTranslations = {'A':['9:00am Start','09h00 Début','9:00am Start / 09h00 Début','9:00 am Inicio'],'B':['10:00am Start','10h00 Début','10:00am Start / 10h00 Début','10:00 am Inicio'],'C':['11:00am Start','11h00 Début','11:00am Start / 11h00 Début','11:00 am Inicio'],'D':['12:30pm Start','12h30 Début','12:30pm Start / 12h30 Début','12:30 am Inicio']};
+var nameHeaders=[['Name','Nom','Name/Nom','Nombre'],['LAST NAME, First','NOM, Prénom','LAST NAME, First<br />NOM, Prénom','APELLIDO, Nombre'],['Last Name, First','Nom, Prénom','Last Name, First<br />Nom, Prénom','Apellido, Nombre'],['Last, Initial','Nom, initiale','Last, Initial<br />Nom, initiale','Apellido, Inicial'],['Initial Last Name','Initiale et nom','Initial Last Name<br />Initiale Nom','Inicial Apellido']];
+var colAlign = ['left','left','left','center','Right','center','left','right','right'];
+var colType = ['first','last','catIndex','bib','time','pos','text','speed','gap'];
+var colTips=[,,,,,,,['Average speed in %v','Vitesse moyenne en %v','Average speed in %v / Vitesse moyenne en %v','Velocidad media en %v'],['Time behind the leader','Temps derrière le finisseur premier','Time behind the leader / Temps derrière le finisseur premier','Tiempo detrás del primer finalista']];
+var participants = [
+['Rowan','Saddler',0,'285',2314.7623,1,'Test&nbsp;Cycling&nbsp;Club&nbsp;7',22.0595,,[[1,1,734.1393,47167.4167],[1,1,783.4572,47950.8739],[1,2,797.1658,48748.0397]]],
+['Avery','Chainey',0,'316',2315.4569,2,'Test&nbsp;Cycling&nbsp;Club&nbsp;6',22.0528,0.6946,[[2,2,734.558,47167.8354],[2,2,783.5333,47951.3687],[2,3,797.3656,48748.7343]]],
+['Alex','Crankford',0,'305',2446.0303,3,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',20.8756,131.268,[[3,3,796.883,47230.1604],[3,4,842.4997,48072.6601],[3,4,806.6476,48879.3077]]],
+['Jamie','Saddler',0,'296',2470.0974,4,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',20.6722,155.3351,[[6,6,826.1948,47259.4722],[6,6,863.9512,48123.4234],[4,1,779.9514,48903.3748]]],
+['Quinn','Sprocket',0,'304',2481.1647,5,'Test&nbsp;Cycling&nbsp;Club&nbsp;6',20.58,166.4024,[[4,4,815.6058,47248.8832],[4,3,842.2862,48091.1694],[5,5,823.2727,48914.4421]]],
+['Hayden','Rimsby',0,'286',2539.5547,6,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',20.1068,224.7924,[[5,5,826.0161,47259.2935],[5,5,863.8467,48123.1402],[6,6,849.6919,48972.8321]]],
+['Alex','Wheelock',0,'287',2628.7748,7,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',19.4244,314.0125,[[7,7,832.9786,47266.256],[7,9,907.1171,48173.3731],[7,10,888.6791,49062.0522]]],
+['Jordan','Gearwood',0,'308',2656.4033,8,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',19.2224,341.641,[[8,8,853.4139,47286.6913],[10,12,936.9464,48223.6377],[8,8,866.043,49089.6807]]],
+['Skyler','Brakeley',0,'302',2671.3578,9,'Test&nbsp;Cycling&nbsp;Club&nbsp;4',19.1148,356.5955,[[12,12,892.0142,47325.2916],[12,11,916.8157,48242.1073],[9,7,862.5279,49104.6352]]],
+['Rowan','Brakeley',0,'313',2675.9233,10,'Test&nbsp;Cycling&nbsp;Club&nbsp;6',19.0822,361.161,[[13,13,892.1507,47325.4281],[9,8,894.1932,48219.6213],[10,11,889.5794,49109.2007]]],
+['Emerson','Saddler',0,'282',2690.6152,11,'Test&nbsp;Cycling&nbsp;Club&nbsp;8',18.978,375.8529,[[11,11,891.4745,47324.7519],[11,10,913.7909,48238.5428],[11,9,885.3498,49123.8926]]],
+['Skyler','Spokesman',0,'291',2718.9475,12,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',18.7802,404.1852,[[15,15,892.9457,47326.2231],[8,7,887.7478,48213.9709],[12,13,938.254,49152.2249]]],
+['Sam','Gearwood',0,'301',2799.5117,13,'Test&nbsp;Cycling&nbsp;Club&nbsp;1',18.2398,484.7494,[[10,10,883.3111,47316.5885],[14,13,949.4087,48265.9972],[13,14,966.7919,49232.7891]]],
+['Rowan','Pedalton',0,'275',2811.5429,14,'Test&nbsp;Cycling&nbsp;Club&nbsp;12',18.1617,496.7806,[[9,9,861.8744,47295.1518],[13,15,960.347,48255.4988],[14,15,989.3215,49244.8203]]],
+['Hayden','Sprocket',0,'303',2927.6961,15,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',17.4412,612.9338,[[16,16,894.6269,47327.9043],[15,14,956.4814,48284.3857],[15,19,1076.5878,49360.9735]]],
+['Drew','Wheelock',0,'293',2967.1239,16,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',17.2094,652.3616,[[17,17,930.9594,47364.2368],[16,18,1028.9385,48393.1753],[16,16,1007.226,49400.4013]]],
+['Morgan','Spokesman',0,'311',3009.1849,17,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',16.9689,694.4226,[[22,22,1028.8974,47462.1748],[20,19,1065.4262,48527.601],[17,12,914.8613,49442.4623]]],
+['Jordan','Treadwell',0,'315',3032.3546,18,'Test&nbsp;Cycling&nbsp;Club&nbsp;12',16.8392,717.5923,[[18,18,949.7776,47383.055],[17,17,1014.8369,48397.8919],[18,18,1067.7401,49465.632]]],
+['Drew','Cogsworth',0,'310',3097.4834,19,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',16.4851,782.7211,[[19,19,971.2977,47404.5751],[18,16,1010.3986,48414.9737],[19,21,1115.7871,49530.7608]]],
+['Drew','Sprocket',0,'314',3136.1966,20,'Test&nbsp;Cycling&nbsp;Club&nbsp;12',16.2816,821.4343,[[20,20,1014.1087,47447.3861],[19,20,1070.8449,48518.231],[20,17,1051.243,49569.474]]],
+['Emerson','Barend',0,'307',3184.6306,21,'Test&nbsp;Cycling&nbsp;Club&nbsp;12',16.034,869.8683,[[21,21,1016.9546,47450.232],[21,21,1080.9231,48531.1551],[21,20,1086.7529,49617.908]]],
+['Rowan','Hubbard',0,'306','DNF','DNF','Test&nbsp;Cycling&nbsp;Club&nbsp;17',,,[[14,14,892.4509,47325.7283]]],
+['Hayden','Barend',1,'161',2944.9416,1,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',17.339,,[[1,1,944.6814,47415.6585],[1,1,992.8387,48408.4972],[1,1,1007.4215,49415.9187]]],
+['Hayden','Treadwell',1,'168',3467.27,2,'Test&nbsp;Cycling&nbsp;Club&nbsp;9',14.727,522.3284,[[2,2,1126.514,47597.4911],[2,2,1164.683,48762.1741],[2,2,1176.073,49938.2471]]],
+['Rowan','Hubbard',1,'96',3838.765,3,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',13.3018,893.8234,[[3,3,1267.9708,47738.9479],[3,3,1286.2913,49025.2392],[3,3,1284.5029,50309.7421]]],
+['Casey','Brakeley',1,'93',4112.9385,4,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',12.4151,1167.9969,[[4,4,1304.5359,47775.513],[4,4,1398.7975,49174.3105],[4,4,1409.6051,50583.9156]]],
+['Parker','Fender',1,'95',4611.1208,5,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',11.0738,1666.1792,[[5,5,1383.7887,47854.7658],[5,5,1575.6636,49430.4294],[5,5,1651.6685,51082.0979]]],
+['Alex','Spokesman',2,'243',1613.9263,1,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',21.0924,,[[1,1,828.4703,42045.5909],[1,1,785.456,42831.0469]]],
+['Drew','Derailleur',2,'273',1624.7732,2,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',20.9516,10.8469,[[2,2,831.4466,42048.5672],[2,2,793.3266,42841.8938]]],
+['Casey','Chainey',2,'276',1629.5579,3,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',20.8901,15.6316,[[3,3,833.2336,42050.3542],[3,3,796.3243,42846.6785]]],
+['Drew','Hubbard',2,'290',1684.7137,4,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',20.2062,70.7874,[[4,4,833.5608,42050.6814],[4,4,851.1529,42901.8343]]],
+['Riley','Sprocket',2,'274',1754.5171,5,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',19.4023,140.5908,[[5,5,867.1517,42084.2723],[5,6,887.3654,42971.6377]]],
+['Taylor','Wheelock',2,'244',1779.4089,6,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',19.1309,165.4826,[[9,9,899.4902,42116.6108],[6,5,879.9187,42996.5295]]],
+['Morgan','Cogsworth',2,'294',1786.3806,7,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',19.0562,172.4543,[[6,6,875.3753,42092.4959],[7,7,911.0053,43003.5012]]],
+['Hayden','Derailleur',2,'271',1826.9002,8,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',18.6335,212.9739,[[7,7,887.5867,42104.7073],[8,8,939.3135,43044.0208]]],
+['Casey','Cogsworth',2,'284',1860.391,9,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',18.2981,246.4647,[[8,8,893.9649,42111.0855],[9,10,966.4261,43077.5116]]],
+['Avery','Cogsworth',2,'278',1864.7141,10,'Test&nbsp;Cycling&nbsp;Club&nbsp;10',18.2557,250.7878,[[10,10,907.1868,42124.3074],[10,9,957.5273,43081.8347]]],
+['Taylor','Sprocket',2,'235',1962.9212,11,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',17.3423,348.9949,[[13,13,986.4267,42203.5473],[11,12,976.4945,43180.0418]]],
+['Parker','Fender',2,'292',1963.9636,12,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',17.3331,350.0373,[[11,11,976.1823,42193.3029],[12,13,987.7813,43181.0842]]],
+['Hayden','Hubbard',2,'279',1998.4378,13,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',17.0341,384.5115,[[12,12,984.4392,42201.5598],[13,14,1013.9986,43215.5584]]],
+['Hayden','Crankford',2,'272',2023.4018,14,'Test&nbsp;Cycling&nbsp;Club&nbsp;12',16.824,409.4755,[[17,17,1056.2499,42273.3705],[14,11,967.1519,43240.5224]]],
+['Emerson','Rimsby',2,'280',2068.0395,15,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',16.4608,454.1132,[[14,14,995.5186,42212.6392],[15,15,1072.5209,43285.1601]]],
+['Alex','Brakeley',2,'239',2101.5154,16,'Test&nbsp;Cycling&nbsp;Club&nbsp;8',16.1986,487.5891,[[15,15,1016.6157,42233.7363],[16,16,1084.8997,43318.636]]],
+['Casey','Rimsby',2,'281',2211.3086,17,'Test&nbsp;Cycling&nbsp;Club&nbsp;12',15.3943,597.3823,[[18,18,1080.7038,42297.8244],[17,17,1130.6048,43428.4292]]],
+['Emerson','Pedalton',2,'309',2343.294,18,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',14.5272,729.3677,[[20,19,1125.2114,42342.332],[18,18,1218.0826,43560.4146]]],
+['Taylor','Cogsworth',2,'231',2549.8038,19,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',13.3507,935.8775,[[21,20,1224.3698,42441.4904],[19,19,1325.434,43766.9244]]],
+['Casey','Cogsworth',2,'245',2626.2482,20,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',12.9621,1012.3219,[[16,16,1038.2064,42255.327],[20,22,1588.0418,43843.3688]]],
+['Sam','Chainey',2,'232',2738.7948,21,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',12.4294,1124.8685,[[22,21,1234.8861,42452.0067],[21,20,1503.9087,43955.9154]]],
+['Emerson','Wheelock',2,'277',2834.5114,22,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',12.0097,1220.5851,[[23,22,1275.9405,42493.0611],[22,21,1558.5709,44051.632]]],
+['Taylor','Pedalton',3,'94',2097.7833,1,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',16.2274,,[[1,1,1041.9287,42290.5174],[1,1,1055.8546,43346.372]]],
+['Jordan','Saddler',3,'162',2349.2131,2,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',14.4906,251.4298,[[2,2,1190.9729,42439.5616],[2,2,1158.2402,43597.8018]]],
+['Hayden','Cogsworth',3,'169',2642.5547,3,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',12.8821,544.7714,[[3,3,1264.9903,42513.579],[3,3,1377.5644,43891.1434]]],
+['Parker','Pedalton',3,'170',2799.5683,4,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',12.1596,701.785,[[4,4,1379.6505,42628.2392],[4,4,1419.9178,44048.157]]],
+['Drew','Crankford',4,'251',753.7602,1,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',22.5812,,[[1,1,753.7602,38475.7106]]],
+['Quinn','Brakeley',4,'246',824.4936,2,'Test&nbsp;Cycling&nbsp;Club&nbsp;18',20.644,70.7334,[[2,2,824.4936,38546.444]]],
+['Jordan','Derailleur',4,'236',850.103,3,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',20.0221,96.3428,[[3,3,850.103,38572.0534]]],
+['Alex','Crankford',4,'237',858.2838,4,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',19.8312,104.5236,[[4,4,858.2838,38580.2342]]],
+['Emerson','Sprocket',4,'242',893.0159,5,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',19.0599,139.2557,[[5,5,893.0159,38614.9663]]],
+['Skyler','Chainey',4,'240',899.0181,6,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',18.9327,145.2579,[[6,6,899.0181,38620.9685]]],
+['Jordan','Saddler',4,'288',901.4818,7,'Test&nbsp;Cycling&nbsp;Club&nbsp;3',18.8809,147.7216,[[7,7,901.4818,38623.4322]]],
+['Rowan','Treadwell',4,'247',933.921,8,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',18.2251,180.1608,[[8,8,933.921,38655.8714]]],
+['Alex','Rimsby',4,'283',934.6986,9,'Test&nbsp;Cycling&nbsp;Club&nbsp;3',18.2099,180.9384,[[9,9,934.6986,38656.649]]],
+['Rowan','Crankford',4,'249',944.0294,10,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',18.03,190.2692,[[10,10,944.0294,38665.9798]]],
+['Sam','Hubbard',4,'248',1001.5654,11,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',16.9942,247.8052,[[11,11,1001.5654,38723.5158]]],
+['Jamie','Cogsworth',4,'238',1017.0001,12,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',16.7363,263.2399,[[12,12,1017.0001,38738.9505]]],
+['Quinn','Rimsby',4,'241',1090.6098,13,,15.6067,336.8496,[[0,13,1090.6098,38812.5602]]],
+['Sam','Spokesman',4,'250','DNF','DNF','Test&nbsp;Cycling&nbsp;Club&nbsp;2',,,[[13,14,1896.0021,39617.9525]]],
+['Jamie','Saddler',4,'234','DNS','DNS','Test&nbsp;Cycling&nbsp;Club&nbsp;11',,,],
+['Casey','Spokesman',4,'252','DNS','DNS','Test&nbsp;Cycling&nbsp;Club&nbsp;13',,,],
+['Skyler','Wheelock',5,'154',904.5272,1,'Test&nbsp;Cycling&nbsp;Club&nbsp;18',18.8173,,[[1,1,904.5272,38656.1936]]],
+['Taylor','Saddler',5,'167',1000.6682,2,'Test&nbsp;Cycling&nbsp;Club&nbsp;3',17.0094,96.141,[[2,2,1000.6682,38752.3346]]],
+['Avery','Pedalton',5,'152',1010.7194,3,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',16.8403,106.1922,[[3,3,1010.7194,38762.3858]]],
+['Morgan','Hubbard',5,'156',1013.6834,4,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',16.791,109.1562,[[4,4,1013.6834,38765.3498]]],
+['Rowan','Derailleur',5,'155',1055.5543,5,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',16.125,151.0271,[[5,5,1055.5543,38807.2207]]],
+['Avery','Treadwell',5,'153',1056.0718,6,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',16.1171,151.5446,[[6,6,1056.0718,38807.7382]]],
+['Quinn','Pedalton',5,'164',1060.1716,7,'Test&nbsp;Cycling&nbsp;Club&nbsp;3',16.0548,155.6444,[[7,7,1060.1716,38811.838]]],
+['Quinn','Crankford',5,'166',1145.7084,8,'Test&nbsp;Cycling&nbsp;Club&nbsp;3',14.8561,241.1812,[[8,8,1145.7084,38897.3748]]],
+['Jamie','Derailleur',5,'165',1610.6682,9,'Test&nbsp;Cycling&nbsp;Club&nbsp;3',10.5675,706.141,[[9,9,1610.6682,39362.3346]]],
+['Riley','Hubbard',6,'209',845.5389,1,'Test&nbsp;Cycling&nbsp;Club&nbsp;5',20.1301,,[[1,1,845.5389,33523.2441]]],
+['Casey','Pedalton',6,'213',882.5805,2,'Test&nbsp;Cycling&nbsp;Club&nbsp;18',19.2853,37.0416,[[2,2,882.5805,33560.2857]]],
+['Quinn','Chainey',6,'200',885.7084,3,'Test&nbsp;Cycling&nbsp;Club&nbsp;18',19.2172,40.1695,[[3,3,885.7084,33563.4136]]],
+['Emerson','Derailleur',6,'201',886.2283,4,'Test&nbsp;Cycling&nbsp;Club&nbsp;18',19.2059,40.6894,[[4,4,886.2283,33563.9335]]],
+['Drew','Cogsworth',6,'215',909.6567,5,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',18.7112,64.1178,[[5,5,909.6567,33587.3619]]],
+['Skyler','Crankford',6,'212',919.5769,6,'Test&nbsp;Cycling&nbsp;Club&nbsp;16',18.5094,74.038,[[6,6,919.5769,33597.2821]]],
+['Jordan','Saddler',6,'206',942.7342,7,'Test&nbsp;Cycling&nbsp;Club&nbsp;17',18.0547,97.1953,[[8,8,942.7342,33620.4394]]],
+['Parker','Gearwood',6,'203',954.6217,8,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',17.8299,109.0828,[[9,9,954.6217,33632.3269]]],
+['Jordan','Derailleur',6,'216',972.6616,9,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',17.4992,127.1227,[[10,10,972.6616,33650.3668]]],
+['Quinn','Wheelock',6,'202',973.7203,10,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',17.4802,128.1814,[[11,11,973.7203,33651.4255]]],
+['Sam','Cogsworth',6,'223',974.0374,11,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',17.4745,128.4985,[[12,12,974.0374,33651.7426]]],
+['Casey','Chainey',6,'205',992.0517,12,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',17.1572,146.5128,[[13,13,992.0517,33669.7569]]],
+['Hayden','Saddler',6,'220',1027.3318,13,'Test&nbsp;Cycling&nbsp;Club&nbsp;12',16.568,181.7929,[[14,14,1027.3318,33705.037]]],
+['Hayden','Saddler',6,'219',1046.82,14,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',16.2595,201.2811,[[15,15,1046.82,33724.5252]]],
+['Emerson','Brakeley',6,'211',1055.9014,15,'Test&nbsp;Cycling&nbsp;Club&nbsp;12',16.1197,210.3625,[[16,16,1055.9014,33733.6066]]],
+['Hayden','Gearwood',6,'210',1055.9911,16,'Test&nbsp;Cycling&nbsp;Club&nbsp;17',16.1183,210.4522,[[17,17,1055.9911,33733.6963]]],
+['Alex','Treadwell',6,'224',1061.3358,17,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',16.0372,215.7969,[[18,18,1061.3358,33739.041]]],
+['Riley','Crankford',6,'221',1081.3159,18,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',15.7408,235.777,[[19,19,1081.3159,33759.0211]]],
+['Quinn','Treadwell',6,'204',1182.9905,19,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',14.3879,337.4516,[[20,20,1182.9905,33860.6957]]],
+['Casey','Gearwood',6,'218',1207.0017,20,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',14.1017,361.4628,[[21,21,1207.0017,33884.7069]]],
+['Sam','Barend',6,'214',1221.2949,21,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',13.9367,375.756,[[22,22,1221.2949,33899.0001]]],
+['Casey','Brakeley',6,'208',1294.7027,22,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',13.1465,449.1638,[[23,23,1294.7027,33972.4079]]],
+['Quinn','Brakeley',6,'217',1355.9217,23,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',12.5529,510.3828,[[24,24,1355.9217,34033.6269]]],
+['Jamie','Rimsby',6,'207',1369.647,24,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',12.4271,524.1081,[[25,25,1369.647,34047.3522]]],
+['Sam','Treadwell',6,'222','DNS','DNS','Test&nbsp;Cycling&nbsp;Club&nbsp;15',,,[[7,7,940.4712,33618.1764]]],
+['Riley','Hubbard',7,'332',909.6971,1,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',18.7104,,[[1,1,909.6971,33622.1591]]],
+['Sam','Cogsworth',7,'333',995.3006,2,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',17.1012,85.6035,[[2,2,995.3006,33707.7626]]],
+['Avery','Fender',7,'331',1007.9351,3,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',16.8868,98.238,[[3,3,1007.9351,33720.3971]]],
+['Jordan','Wheelock',8,'102',835.3591,1,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',20.3754,,[[1,1,835.3591,33581.9424]]],
+['Morgan','Crankford',8,'104',880.5712,2,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',19.3293,45.2121,[[2,2,880.5712,33627.1545]]],
+['Jordan','Brakeley',8,'105',945.1114,3,'Test&nbsp;Cycling&nbsp;Club&nbsp;13',18.0093,109.7523,[[3,3,945.1114,33691.6947]]],
+['Avery','Rimsby',8,'114',1115.6204,4,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',15.2568,280.2613,[[4,4,1115.6204,33862.2037]]],
+['Avery','Pedalton',8,'117',1132.9207,5,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',15.0238,297.5616,[[5,5,1132.9207,33879.504]]],
+['Skyler','Brakeley',8,'112',1152.8724,6,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',14.7638,317.5133,[[6,6,1152.8724,33899.4557]]],
+['Sam','Spokesman',8,'109',1216.2881,7,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',13.9941,380.929,[[7,7,1216.2881,33962.8714]]],
+['Jordan','Sprocket',8,'115',1219.5089,8,'Test&nbsp;Cycling&nbsp;Club&nbsp;15',13.9571,384.1498,[[8,8,1219.5089,33966.0922]]],
+['Avery','Chainey',8,'116',1232.9218,9,'Test&nbsp;Cycling&nbsp;Club&nbsp;2',13.8053,397.5627,[[9,9,1232.9218,33979.5051]]],
+['Quinn','Spokesman',8,'103',1250.9902,10,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',13.6059,415.6311,[[10,10,1250.9902,33997.5735]]],
+['Emerson','Crankford',8,'118',1289.522,11,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',13.1993,454.1629,[[11,11,1289.522,34036.1053]]],
+['Emerson','Wheelock',8,'111',1304.5077,12,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',13.0477,469.1486,[[12,12,1304.5077,34051.091]]],
+['Jordan','Hubbard',8,'108',1319.2163,13,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',12.9022,483.8572,[[13,13,1319.2163,34065.7996]]],
+['Morgan','Brakeley',8,'110',1432.4371,14,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',11.8824,597.078,[[14,14,1432.4371,34179.0204]]],
+['Drew','Saddler',8,'107',1433.335,15,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',11.875,597.9759,[[15,15,1433.335,34179.9183]]],
+['Jordan','Derailleur',8,'101',1519.8726,16,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',11.1988,684.5135,[[16,16,1519.8726,34266.4559]]],
+['Skyler','Gearwood',8,'119',1633.7693,17,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',10.4181,798.4102,[[17,17,1633.7693,34380.3526]]],
+['Skyler','Rimsby',8,'106',1799.6538,18,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',9.4578,964.2947,[[18,18,1799.6538,34546.2371]]],
+['Avery','Saddler',8,'113','DNS','DNS','Test&nbsp;Cycling&nbsp;Club&nbsp;15',,,],
+['Avery','Treadwell',9,'182',1293.8245,1,'Test&nbsp;Cycling&nbsp;Club&nbsp;14',13.1554,,[[1,1,1293.8245,34072.5044]]],
+['Emerson','Brakeley',9,'181',1897.1837,2,'Test&nbsp;Cycling&nbsp;Club&nbsp;11',8.9716,603.3592,[[2,2,1897.1837,34675.8636]]]];
+var lap1stChoice = 1;
+var lap2ndChoice = 0;
+var lap3rdChoice = 0;
+var colHeaders = [['First Name','Prénom','First Name / Prénom','Nombre de pila'],['Last Name','Nom de famille','Last Name/Nom de famille','Apellido'],['Category','Catégorie','Category/Catégorie','Categoría'],['Plate','Plaque','Plate<br />Plaque','Placa'],['Time','Temps','Time/Temps','Tiempo'],['Place','Rang','Place<br />Rang','Rango'],['School','École','School/École','Colegio'],['Speed','Vitesse','Speed<br />Vitesse','Velocidad'],['Difference','Écart','Difference<br />Écart','Diferencia']];
+var categories = [['Senior Men','Hommes Senior','Senior Men / Hommes Senior','Hombres Senior',46433.2774,false,14.184,0,[[4.728,47167.4167,0,734.1393,0,,],[4.728,47950.8739,0,783.4572,0,,],[4.728,48748.0397,0,779.9514,3,,]],[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21],2314.7623,[5,3,0,4,8,7,-1],'SRM',46440],
+['Senior Women','Femmes Senior','Senior Women / Femmes Senior','Mujeres Senior',46470.9771,false,14.184,0,[[4.728,47415.6585,22,944.6814,22,,],[4.728,48408.4972,22,992.8387,22,,],[4.728,49415.9187,22,1007.4215,22,,]],[22,23,24,25,26],2944.9416,[5,3,0,4,8,7,-1],'SRF',46470],
+['Junior Boys','Garçons Junior','Junior Boys / Garçons Junior','Niños Júnior',41217.1206,false,9.456,0,[[4.728,42045.5909,27,828.4703,27,,],[4.728,42831.0469,27,785.456,27,,]],[27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48],1613.9263,[5,3,0,4,8,7,-1],'JRM',41160],
+['Junior Girls','Filles Junior','Junior Girls / Filles Junior','Niñas Júnior',41248.5887,false,9.456,0,[[4.728,42290.5174,49,1041.9287,49,,],[4.728,43346.372,49,1055.8546,49,,]],[49,50,51,52],2097.7833,[5,3,0,4,8,7,-1],'JRF',41220],
+['Novice Boys','Garçons Novice','Novice Boys / Garçons Novice','Niños Novice',37721.9504,false,4.728,0,[[4.728,38475.7106,53,753.7602,53,,]],[53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68],753.7602,[5,3,0,4,8,7],'G9M',37800],
+['Novice Girls','Filles Novice','Novice Girls / Filles Novice','Niñas Novice',37751.6664,false,4.728,0,[[4.728,38656.1936,69,904.5272,69,,]],[69,70,71,72,73,74,75,76,77],904.5272,[5,3,0,4,8,7],'G9F',37860],
+['Grade 8 Boys','Garçons de 8e Année','Grade 8  Boys / Garçons de 8e Année','Niños Grado 8',32677.7052,false,4.728,0,[[4.728,33523.2441,78,845.5389,78,,]],[78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102],845.5389,[5,3,0,4,8,7],'G8M',32400],
+['Grade 8 Girls','Filles de 8e Année','Grade 8  Girls / Filles de 8e Année','Niñas Grado 8',32712.462,false,4.728,0,[[4.728,33622.1591,103,909.6971,103,,]],[103,104,105],909.6971,[5,3,0,4,8,7],'G8F',32430],
+['Grade 7 Boys','Garçons de 7e Année','Grade 7 Boys / Garçons de 7e Année','Niños Grado 7',32746.5833,false,4.728,0,[[4.728,33581.9424,106,835.3591,106,,]],[106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124],835.3591,[5,3,0,4,8,7],'G7M',32520],
+['Grade 7 Girls','Filles de 7e Année','Grade 7 Girls / Filles de 7e Année','Niñas Grado 7',32778.6799,false,4.728,0,[[4.728,34072.5044,125,1293.8245,125,,]],[125,126],1293.8245,[5,3,0,4,8,7],'G7F',32535]];
+var distanceChoice=0;
+var speedChoice=0;
+var bibBelongsTo = [[93,'25'],[94,'49'],[95,'26'],[96,'24'],[101,'121'],[102,'106'],[103,'115'],[104,'107'],[105,'108'],[106,'123'],[107,'120'],[108,'118'],[109,'112'],[110,'119'],[111,'117'],[112,'111'],[113,'124'],[114,'109'],[115,'113'],[116,'114'],[117,'110'],[118,'116'],[119,'122'],[152,'71'],[153,'74'],[154,'69'],[155,'73'],[156,'72'],[161,'22'],[162,'50'],[164,'75'],[165,'77'],[166,'76'],[167,'70'],[168,'23'],[169,'51'],[170,'52'],[181,'126'],[182,'125'],[200,'80'],[201,'81'],[202,'87'],[203,'85'],[204,'96'],[205,'89'],[206,'84'],[207,'101'],[208,'99'],[209,'78'],[210,'93'],[211,'92'],[212,'83'],[213,'79'],[214,'98'],[215,'82'],[216,'86'],[217,'100'],[218,'97'],[219,'91'],[220,'90'],[221,'95'],[222,'102'],[223,'88'],[224,'94'],[231,'45'],[232,'47'],[234,'67'],[235,'37'],[236,'55'],[237,'56'],[238,'64'],[239,'42'],[240,'58'],[241,'65'],[242,'57'],[243,'27'],[244,'32'],[245,'46'],[246,'54'],[247,'60'],[248,'63'],[249,'62'],[250,'66'],[251,'53'],[252,'68'],[271,'34'],[272,'40'],[273,'28'],[274,'31'],[275,'13'],[276,'29'],[277,'48'],[278,'36'],[279,'39'],[280,'41'],[281,'43'],[282,'10'],[283,'61'],[284,'35'],[285,'0'],[286,'5'],[287,'6'],[288,'59'],[290,'30'],[291,'11'],[292,'38'],[293,'15'],[294,'33'],[296,'3'],[301,'12'],[302,'8'],[303,'14'],[304,'4'],[305,'2'],[306,'21'],[307,'20'],[308,'7'],[309,'44'],[310,'18'],[311,'16'],[313,'9'],[314,'19'],[315,'17'],[316,'1'],[331,'105'],[332,'103'],[333,'104']];
+var flagLocation = 'http://www.timeral.info/';
+var nationsColumnNames = ['IOC Name','IOC Code','Full Name', 'ISO-Alpha2','FlagURL', 'ISO-Alpha3', 'Numeric'];
+var nations = [['Canada','CAN',['Canada','Canada','Canada','Canadá'],'CA','./images/country/ca.png','CAN',124]];
+var provOrStateColumnNames = ['Short','Full','FlagURL'];
+var provinces = [['ON',['Ontario','L’Ontario','Ontario','Ontario'],'./images/prov/ON.png']];
+function ChangeLanguage() {
+ languageChoice=document.getElementById('languagePreference').selectedIndex;
+ if (quickDisplaying != '') DisplayQuick(quickDisplaying);
+ var labels = document.getElementsByTagName('label');
+ for (var idx = 0; idx < labels.length; idx++) {
+  if (translations[labels[idx].id]!=undefined) {
+   labels[idx].innerText = translations[labels[idx].id][languageChoice];
+  } else if (translations[labels[idx].class]!=undefined) {
+   labels[idx].innerText = translations[labels[idx].class][languageChoice];
+  } else if (labels[idx].id.search('colHeader.')==0) {
+   labels[idx].innerText = colHeaders[labels[idx].id.replace('colHeader.','')][languageChoice];
+  } else if (labels[idx].id.search('rgt.')==0) {
+   labels[idx].innerText = regGrpTranslations[labels[idx].id.replace('rgt.','')][languageChoice];
+ }}
+ FillDDList('namePreference', howToDisplayNames, displayNameChoice);
+ FillDDList('lapPref', howToDisplayLaps, lap1stChoice);
+ FillDDList('lap2ndPref', howToDisplayLaps, lap2ndChoice);
+ FillDDList('lap3rdPref', howToDisplayLaps, lap3rdChoice);
+ FillDDList('distancePref', howToDisplayDistances, distanceChoice);
+ FillDDList('speedPref', howToDisplaySpeed, speedChoice);
+ FillDDList('timePref',howToDisplayTimes, timeChoice);
+ TrnsL8Links()
+}
+function ChangeNames() {
+ displayNameChoice = document.getElementById('namePreference').selectedIndex;
+ if (displayNameChoice >= 7) {twoNameColumns = true;} else {twoNameColumns = false;}
+ if (quickDisplaying != '') DisplayQuick(quickDisplaying);
+ TrnsL8Links()
+}
+function ChangeLapPreferences() {
+ lap1stChoice = document.getElementById('lapPref').selectedIndex;
+ lap2ndChoice = document.getElementById('lap2ndPref').selectedIndex;
+ lap3rdChoice = document.getElementById('lap3rdPref').selectedIndex;
+ if (quickDisplaying!='') DisplayQuick(quickDisplaying);
+ TrnsL8Links()
+}
+function ChangeDistancePreferences() {
+ distanceChoice=document.getElementById('distancePref').selectedIndex;
+ if (quickDisplaying!='') DisplayQuick(quickDisplaying);
+ TrnsL8Links()
+}
+function ChangeSpeedPreferences() {
+ speedChoice=document.getElementById('speedPref').selectedIndex;
+ if (quickDisplaying!='') DisplayQuick(quickDisplaying);
+ TrnsL8Links()
+}
+function ChangeDecimals() {
+ decimalsToShow=document.getElementById('decimalPref').selectedIndex;
+ if (quickDisplaying!='') DisplayQuick(quickDisplaying);
+ TrnsL8Links()
+}
+function ChangeTime() {
+ timeChoice=document.getElementById('timePref').selectedIndex;
+ if (quickDisplaying!='') DisplayQuick(quickDisplaying);
+ TrnsL8Links()
+}
+function ChangeMerge() {
+ mergeChoice=document.getElementById('mergeFromIntoPref').checked;
+ if (quickDisplaying!='') DisplayQuick(quickDisplaying);
+ TrnsL8Links()
+}
+function NameHeader1() {
+ var title;
+ if (twoNameColumns) {
+  if (displayNameChoice==7) {title=colHeaders[0][languageChoice];} else {title=colHeaders[1][languageChoice];}
+ } else if (displayNameChoice>=5) {
+  title=colHeaders[displayNameChoice-5][languageChoice];
+ } else {
+  title=nameHeaders[displayNameChoice][languageChoice];
+ }
+ return title;
+}
+function NameHeader2() {
+  if (displayNameChoice==7) {return colHeaders[1][languageChoice];} else {return colHeaders[0][languageChoice];}
+}
+function DisplayQuick(dropDownId) {
+ quickDisplaying = dropDownId;
+ var dropDownList = document.getElementById(dropDownId);
+ var individualOnes = dropDownList.options[dropDownList.selectedIndex].value.split(',');
+ var prTable = document.getElementById('pr');
+ var prTR = document.createElement('TR');
+ var prHead = prTable.tHead;
+ if (prHead != null)
+  for(var rowIndex = prTable.children.length - 1; rowIndex >= 0; rowIndex--)
+   prTable.removeChild(prTable.children[rowIndex]);
+ prHead = document.createElement('THEAD');
+ var prTH = document.createElement('TH');
+ if (twoNameColumns) {
+  prTH.innerHTML=ConvertTextToHTML(NameHeader1());
+  prTH.style.textAlign=colAlign[0];
+  prTR.appendChild(prTH);
+  prTH = document.createElement('TH');
+  prTH.innerHTML=ConvertTextToHTML(NameHeader2());
+ } else {
+  prTH.innerHTML=ConvertTextToHTML(NameHeader1());
+ }
+ prTH.style.textAlign=colAlign[1].toLowerCase();
+ prTR.appendChild(prTH);
+ for( var fieldIndex = 2; fieldIndex < 9; fieldIndex++) if (colType[fieldIndex]!='from' || !mergeChoice) {
+  prTH = document.createElement('TH');
+  prTH.innerHTML = colHeaders[fieldIndex][languageChoice].replace(' / ', '<br />');
+  if (colType[fieldIndex]=='team' && mergeChoice) prTH.innerHTML+='/'+colHeaders[fieldIndex-1][languageChoice];
+  prTH.style.textAlign=colAlign[fieldIndex];
+  AddToolTip(fieldIndex, prTH);
+  prTR.appendChild(prTH);
+ }
+ prHead.appendChild(prTR);
+ prTable.appendChild(prHead);
+ var prBody;
+ if(prTable.tBodies.length==0){
+  prBody=prTable.createTBody();
+  if(prTable.tBodies.length==0) {prTable.tBodies.appendChild(prBody);}
+ }
+ var sortedOnes = [];
+ for(var individualIndex = 0; individualIndex < individualOnes.length; individualIndex++){
+  var participantID = parseInt(individualOnes[individualIndex]);
+  var individual = participants[participantID];
+  sortedOnes.push(individual);
+ }
+ sortedOnes.sort(function(a,b){
+  if (parseInt(a[4])==parseInt(b[4])) {
+   var x=a[3];
+   var y=b[3];
+   while (x.length<y.length) {x='0'+x;}
+   while (y.length<x.length) {y='0'+y;}
+   if (x<y) {return -1;}
+   else {
+    if (x>y) {
+     return 1;}
+    else {return 0;}}
+  } else {
+   if ((a[4]==undefined) && (b[4]!=undefined)){ return 1; }
+   if ((a[4]!=undefined) && (b[4]==undefined)){ return -1; }   return parseInt(a[4])-parseInt(b[4]);} } );
+ var mostLaps=0;
+ var mostCat=0;
+ for(mostCat=0; mostCat<categories.length && categories[mostCat].length == 0; mostCat++){}
+ var noProLog=1;
+ if (categories[mostCat][8][0][6]=='prolog') noProLog=0
+ for(var oneIndex=0; oneIndex<sortedOnes.length && ((lap1stChoice>0) || (lap2ndChoice>0) ||(lap3rdChoice>0)); oneIndex++){
+  var laps = sortedOnes[oneIndex][9];
+  if (laps != undefined)
+   if (laps.length > mostLaps) {
+    mostCat=sortedOnes[oneIndex][2]; mostLaps=laps.length;}
+ }
+ for(var lapIndex=0; lapIndex<mostLaps; lapIndex++) {
+  prTH = document.createElement('TH');
+  if (categories[mostCat][8][lapIndex][6]==undefined) prTH.innerHTML = translations['lap'][languageChoice]+'&nbsp;'+(lapIndex+noProLog);
+  else if (noProLog==0) prTH.innerHTML=translations['prolog'][languageChoice];
+  else prTH.innerHTML=categories[mostCat][8][lapIndex][6];
+  prTR.appendChild(prTH);
+ }
+ for(var oneIndex=0; oneIndex<sortedOnes.length; oneIndex++){
+  prTR = document.createElement('TR');
+  var prTD = document.createElement('TD');
+  var participantResult = sortedOnes[oneIndex];
+  prTD.innerHTML = ConvertTextToHTML(FirstDisplayName(participantResult[0], participantResult[1]));
+  prTD.style.textAlign=colAlign[0].toLowerCase();
+  prTD.style.fontWeight='bold';
+  prTR.appendChild(prTD);
+  if (twoNameColumns) {
+   prTD = document.createElement('TD');
+   if (displayNameChoice==7) {prTD.innerHTML=participantResult[1];} else {prTD.innerHTML=participantResult[0];}
+   prTD.style.textAlign=colAlign[1].toLowerCase();
+   prTD.style.fontWeight='bold';
+   prTR.appendChild(prTD);
+  }
+  prTD = document.createElement('TD');
+  prTD.innerHTML = ConvertTextToHTML(categories[participantResult[2]][languageChoice]);
+  prTD.style.textAlign=colAlign[2];
+  prTR.appendChild(prTD);
+  var catInfo=categories[participantResult[2]];
+  for( var fieldIndex=3; fieldIndex < 9; fieldIndex++) if (colType[fieldIndex]!='from' || !mergeChoice) {
+   var fieldValue = participantResult[fieldIndex];
+   prTD = document.createElement('TD');
+   if (fieldValue) {
+     if (typeof(fieldValue)=='string') {
+      prTD.innerHTML = ConvertTextToHTML(fieldValue);
+      if (colType[fieldIndex]=='team' && mergeChoice) prTD.innerHTML='<b>'+prTD.innerHTML+'</b>&nbsp;/'+ConvertTextToHTML(participantResult[fieldIndex-1]);
+     } else if (colType[fieldIndex]=='time'||colType[fieldIndex]=='gap') prTD.innerHTML=FormatTime(fieldValue);
+     else if (colType[fieldIndex]=='speed') prTD.innerHTML=FormatV(fieldValue,catInfo[7]);
+     else if (colType[fieldIndex]=='pace') prTD.innerHTML=FormatTime(fieldValue*howToDisplayDistances[distanceChoice][6+catInfo[7]])
+     else prTD.innerHTML = fieldValue;
+     prTD.style.textAlign=colAlign[fieldIndex].toLowerCase();
+     if (colAlign[fieldIndex].substring(0,1)==colAlign[fieldIndex].substring(0,1).toUpperCase())
+       prTD.style.fontWeight='bold';
+   } else if (colType[fieldIndex]=='team' && mergeChoice) {
+    prTD.innerHTML=ConvertTextToHTML(translations['from'][languageChoice]+participantResult[fieldIndex-1]);
+   }
+   prTR.appendChild(prTD);
+  }
+  if (mostLaps>0) AddLaps(participantResult, prTR);
+  prBody.appendChild(prTR);
+ }
+}
+function AddToolTip(colIndex, th){
+ if (colTips[colIndex]!=undefined){
+  th.title=colTips[colIndex][languageChoice];
+  th.title=th.title.replace('%v',howToDisplaySpeed[speedChoice][languageChoice]);
+  th.title=th.title.replace('%d',howToDisplayDistances[distanceChoice][languageChoice]);
+}}
+function AddLaps(result, tr, fromRightHandSide) {
+ if (result==undefined) return;
+ var laps = result[9];
+ var cumulative = 0.0; var cumulativeDist = 0.0;
+ var catInfo=categories[result[2]];
+ if (laps==undefined) return;
+ var prevWinClock=catInfo[4];
+ if (prevWinClock==undefined) prevWinClock=result[3];
+ for (var lapIndex=0; lapIndex<laps.length; lapIndex++) {
+  var lap=laps[lapIndex];
+  var catLapInfo=catInfo[8][lapIndex];
+  cumulative+=lap[2];
+  cumulativeDist+=catLapInfo[0];
+  var td;
+  if (fromRightHandSide!=undefined) {
+   td=tr.cells[tr.cells.length-fromRightHandSide+lapIndex];
+   if (td==undefined)
+    td=tr.cells[tr.cells.length-laps.length+lapIndex];
+   else td.innerHTML='';
+  }
+  else td=document.createElement('TD');
+  AddLapInfo(td,lap,lapIndex,catLapInfo,catInfo,cumulative,cumulativeDist,prevWinClock);
+  if (fromRightHandSide==undefined) tr.appendChild(td);
+}}
+function AddLapInfo(td,lap,lapIndex,catLapInfo,catInfo,cumulative,cumulativeDist,prevWinClock){
+ td.style.textAlign='right';
+ var speed = catLapInfo[0];
+ var noProLog=1;
+ if (catInfo[8][0][6]=='prolog') noProLog=0;
+ if (speed!=undefined) {speed/=lap[2]/3600.0;} else {speed='-';}
+ if (catLapInfo[6]==undefined) td.title=translations['lap'][languageChoice]+': '+(lapIndex+noProLog);
+ else if (noProLog==0) td.title=translations['prolog'][languageChoice];
+ else td.title=catLapInfo[6];
+ td.title+=' ('+FormatDist(catLapInfo[0],catInfo[7])+')\n'+translations['lap.time'][languageChoice]+FormatTime(lap[2])+'\n'+translations['lap.cumulative'][languageChoice]+FormatTime(cumulative)+'\n'+translations['lap.clock'][languageChoice]+FormatClock(lap[3])+'\n'+translations['lap.place'][languageChoice]+lap[0]+'\n'+translations['lap.rank'][languageChoice]+lap[1]+'\n'+translations['lap.v'][languageChoice]+' '+howToDisplaySpeed[speedChoice][languages.length].replace('#',FormatV(speed,catInfo[7]));
+ var winRTm=catLapInfo[1];
+ var bestTm=catLapInfo[3];
+ var gap=0; var purr=100; var gapBest=0; var leader; var fastest;
+ if (winRTm!=undefined) {gap=lap[3]-winRTm; purr=gap*100.0/(winRTm-prevWinClock);}
+ if (bestTm!=undefined) {gapBest=lap[2]-bestTm;}
+ td.title +='\n'+translations['lap.gap'][languageChoice];
+ if (lap[0]==1) td.title+=translations['lap.leader'][languageChoice];
+ else {
+  leader=participants[catLapInfo[2]];
+  if (leader!=undefined) td.title+=FormatTime(gap)+translations['lap.behind'][languageChoice]+FormatName(leader[0],leader[1]);
+ }
+ td.title+='\n'+translations['best.gap'][languageChoice];
+ if (lap[1]==1) td.title+=translations['lap.fastest'][languageChoice];
+ else {
+  fastest=participants[catLapInfo[4]];
+  if (fastest!=undefined) td.title+=FormatTime(gapBest)+translations['lap.slower'][languageChoice]+FormatName(fastest[0],fastest[1]);
+ }
+ td.title +='\n'+howToDisplayLaps[9][languageChoice]+': '+purr.toFixed(decimalsToShow)+'%';
+ var pace=0; var distBehind;
+ if (speed!='-') {pace=lap[2]*howToDisplayDistances[distanceChoice][6+catInfo[7]]/catLapInfo[0]; distBehind=speed*gap/3600.0;}
+ td.title += '\n'+howToDisplayLaps[10][languageChoice]+': '+FormatDist(distBehind,catInfo[7]);
+ td.title +='\n'+translations['lap.pace'][languageChoice]+FormatTime(pace)+translations['lap.per'][languageChoice]+howToDisplayDistances[distanceChoice][languageChoice];
+ var lcs=[lap1stChoice,lap2ndChoice,lap3rdChoice];
+ for (var choiceIndex=0; choiceIndex<lcs.length; choiceIndex++){
+  var choice=lcs[choiceIndex];
+  if (choice==1) {
+   if (td.innerHTML!='') td.innerHTML+='/';
+   td.innerHTML+=FormatTime(lap[2]);
+  } else if (choice==2) {
+   if (td.innerHTML!='') td.innerHTML+='/';
+   td.innerHTML+=FormatTime(cumulative);
+  } else if (choice==3) {
+   if (td.innerHTML!='') td.innerHTML+='/';
+   td.innerHTML+=FormatClock(lap[3]);
+  } else if (choice==4) {
+   if (td.innerHTML!='') td.innerHTML+='/';
+   td.innerHTML+=lap[1];
+  } else if (choice==5) {
+   if (td.innerHTML!='') td.innerHTML+='/';
+   td.innerHTML+=lap[0];
+  } else if (choice==6) {
+   if (td.innerHTML!='') td.innerHTML+='/';
+   td.innerHTML+=FormatV(speed,catInfo[7]);
+  } else if (choice==7) {
+   if (td.innerHTML!='') td.innerHTML+='/';
+   td.innerHTML+=FormatTime(gap);
+  } else if (choice==8) {
+   if (td.innerHTML!='') td.innerHTML+='/';
+   td.innerHTML+=FormatTime(gapBest);
+  } else if (choice==9) {
+   if (td.innerHTML!='') td.innerHTML+='/';
+   td.innerHTML+=FormatV(purr,speedChoice)+'%';
+  } else if (choice==10) {
+   if (td.innerHTML!='') td.innerHTML+='/';
+   td.innerHTML+=FormatDist(distBehind,catInfo[7],true);
+  } else if (choice==11) {
+   if (td.innerHTML!='') td.innerHTML+='/';
+   td.innerHTML+=FormatTime(pace);
+ }}
+}
+function FormatTime(seconds) {
+ if (typeof(seconds)=='string') return seconds;
+ if (seconds<0) return '-'+FormatTime(-1.0*seconds);
+ var hours=0;
+ if (seconds>=3600.0) hours=parseInt(seconds / 3600);
+ var minutes=0;
+ if (seconds>=60.0) minutes=parseInt((seconds - hours*3600.0) / 60);
+ var justSeconds = seconds - hours*3600.0 - minutes*60.0;
+ var value = justSeconds.toFixed(decimalsToShow);
+ if (timeChoice>3) value=justSeconds.toFixed(0);
+ if (value<10) value = '0' + value;
+ if (languageChoice==1 || languageChoice>=3) value = value.replace('.',',');
+ var hmd=':';
+ if ((timeChoice==2)||(timeChoice==3)||(timeChoice==6)||(timeChoice==7)) {hmd='h'; value=minutes+"'"+value+'"';}
+ else value=minutes+':'+value;
+ if ((hours>0)||(timeChoice==1)||(timeChoice==3)||(timeChoice==5)||(timeChoice==7)){
+  if (minutes<10) value= '0'+value;
+  value = hours + hmd + value;
+ }
+ return value;
+}
+function FormatClock(seconds) {
+ var hrs = parseInt(seconds / 3600);
+ var mins = parseInt((seconds - hrs*3600.0) / 60);
+ var justSeconds = parseInt((seconds - hrs*3600.0 - mins*60.0));
+ var value=justSeconds.toString(10);
+ if (justSeconds < 10) value='0'+value;
+ value = mins+':'+value;
+ if (mins<10) value = '0' + value;
+ if (languageChoice==1) {
+  value = hrs+':'+value;
+  if (hrs<10) value='0'+value;
+ } else {
+  if (hrs>11) {
+   if (hrs>12) hrs-=12;
+   value = hrs+':'+value;
+   if (languageChoice==0 || languageChoice==2) value+=' PM'; else value+=' p.m.';
+  } else {
+   value = hrs+':'+value;
+   if (languageChoice==0 || languageChoice==2) {value+=' AM';} else {value+=' a.m.'};
+  }
+ }
+ return value;
+}
+function FormatV(spd,base) {
+ if (spd=='-') return spd;
+ var v=spd*howToDisplaySpeed[base][5+speedChoice];
+ var value=v.toFixed(decimalsToShow);
+ if ((languageChoice==0)||(languageChoice==2)) return value;
+ return value.replace('.',',');
+}
+function FormatDist(baseDist,base,abrv) {
+ if (baseDist<-0.0001) return '-'+FormatDist(-1*baseDist,base,abrv);
+ var d=baseDist; var bestChoice=distanceChoice; var lc=languageChoice; var plural='s';
+ if (abrv) {lc=5; plural='';}
+ if (base!=distanceChoice) d*=howToDisplayDistances[base][6+distanceChoice];
+ if (d==0) {return '0';}
+ if (d<0.5) {
+  while ((howToDisplayDistances[bestChoice][4]!=undefined)&&(d<0.5)) {
+   var shorterDistance=howToDisplayDistances[bestChoice][4];
+   var conversion=howToDisplayDistances[bestChoice][6+shorterDistance];
+   d*=howToDisplayDistances[bestChoice][6+howToDisplayDistances[bestChoice][4]];
+   bestChoice=howToDisplayDistances[bestChoice][4];
+  }
+  if (d<0.00001) return '0 '+howToDisplayDistances[distanceChoice][lc];
+  if ((d<2)||(bestChoice==distanceChoice)) return d.toFixed(decimalsToShow)+' '+howToDisplayDistances[bestChoice][lc]+plural;
+  else return d.toFixed(0)+' '+howToDisplayDistances[bestChoice][lc]+plural;
+ } else {return d.toFixed(decimalsToShow)+' '+howToDisplayDistances[distanceChoice][lc]+plural;}
+}
+function FormatName(first, last) {
+ var name;
+ if ((displayNameChoice==0)||(displayNameChoice==7)) {
+  name=first+' '+last;
+ } else if (displayNameChoice==1) {
+  name=last.toUpperCase()+', '+first;
+ } else if (displayNameChoice==2) {
+  name=last+', '+first;
+ } else if (displayNameChoice==3) {
+  name=last+', '+first.substring(0,1);
+ } else if (displayNameChoice==4) {
+  name=first.substring(0,1)+'. '+last
+ } else if (displayNameChoice==5) {
+  name=first;
+ } else if (displayNameChoice==6) {
+  name=last;
+ } else if (displayNameChoice==8) {
+  name=last+', '+first;
+ }
+ return name;
+}
+function FirstDisplayName(first, last) {
+ var name=first;
+ if (displayNameChoice<7) name=FormatName(first,last);
+ else if (displayNameChoice==7) name=first;
+ else if (displayNameChoice==8) name=last;
+ return name;
+}
+function TrnsL8Links() {
+ var catLinks = document.getElementById('tblCat1');
+ var tr;
+ TrnsL8LinkHdr(catLinks.rows[0]);
+ TrnsL8Cat(catLinks,1,'G8M',6);
+ TrnsL8Cat(catLinks,2,'G8F',7);
+ TrnsL8Cat(catLinks,3,'G7M',8);
+ TrnsL8Cat(catLinks,4,'G7F',9);
+ TrnsL8LinkHdr(catLinks.rows[5]);
+ TrnsL8Cat(catLinks,6,'G9M',4);
+ TrnsL8Cat(catLinks,7,'G9F',5);
+ TrnsL8LinkHdr(catLinks.rows[8]);
+ TrnsL8Cat(catLinks,9,'JRM',2);
+ TrnsL8Cat(catLinks,10,'JRF',3);
+ TrnsL8LinkHdr(catLinks.rows[11]);
+ TrnsL8Cat(catLinks,12,'SRM',0);
+ TrnsL8Cat(catLinks,13,'SRF',1);
+ TrnsL8Total(catLinks.rows[14]);
+ TrnsL8Flags();
+}
+function TrnsL8LinkHdr(tr, link, catId) {
+ tr.cells[2].title=translations['dnf+'][languageChoice];
+ tr.cells[3].title=translations['dns+'][languageChoice];
+ tr.cells[tr.cells.length-1].innerHTML=translations['winner'][languageChoice];
+ if (link != undefined) TrnsL8CatResults(link,categories[catId]);
+}
+function TrnsL8Total(tr){
+ tr.cells[0].innerHTML=translations['totalP'][languageChoice];
+}
+function TrnsL8Cat(catLinksTable, rowIndex, catCode, catId) {
+ catLinksTable.rows[rowIndex].cells[0].innerHTML='<b><a href="#rrCat'+catCode+'">'+categories[catId][languageChoice]+'</a></b>';
+ TrnsL8CatResults(catCode,categories[catId]);
+}
+function TrnsL8TeamTime(crt,cat,displayIndex){
+ var member;
+ for(var ri=0;ri<crt.tBodies[0].rows.length;ri++){
+  var td=crt.tBodies[0].rows[ri].cells[displayIndex];
+  var team=teams[cat[9][ri]];
+  if (team[2]!=undefined) td.innerHTML='<b>'+FormatTime(team[2])+'</b>';
+  td.title='';
+  var sameTime=true;
+  var maxT=team[1][0]; var minT=team[1][0];
+  for(member=1;member<team[0].length;member++){
+   if (maxT<team[1][member]) maxT=team[1][member];
+   if (minT>team[1][member]) minT=team[1][member];
+   if (team[1][member-1]!=team[1][member]) sameTime=false;
+  }
+  if (sameTime) {if (team[1][0]!=0) td.title=translations['sameTime'][languageChoice];}
+  else {
+   for(member=0;member<team[0].length;member++){
+    var p=participants[team[0][member]];
+    if (member>0) td.title +='\n';
+    td.title += FirstDisplayName(p[0],p[1]);
+    if (twoNameColumns){
+     if (displayNameChoice==8) td.innerHTML+=', '+p[0];
+     else td.innerHTML+=' '+p[1];
+    }
+    if (team[1][member]>0)
+     td.title += ' @ '+FormatTime(team[1][member]);
+   }
+   if (maxT!=0 && minT!=0) td.title += '\n'+translations['lap.gap'][languageChoice]+FormatTime(maxT-minT);
+  }
+ }
+}
+function TrnsL8CatResults(catCode,cat) {
+ var catRes=document.getElementById('rrCat'+catCode);
+ var crt=catRes.rows[1].cells[0].firstChild;
+ var prolog=0;
+ crt.caption.innerHTML=ConvertTextToHTML(cat[languageChoice]);
+ if (cat.length>8) {
+  if (cat[8]!==undefined && cat[8][0][6]=='prolog'){
+   prolog=1;
+   crt.tHead.rows[0].cells[0].innerHTML=translations['start'][languageChoice]+', <small>'+translations['scheduled'][languageChoice]+': </small>'+FormatClock(cat[13])+' <small>'+translations['actual'][languageChoice]+'</small>'+FormatTime(cat[4])+', '+translations['distanceLabel'][languageChoice]+FormatDist(cat[6],cat[7])+', '+translations['lap'][languageChoice]+'s: '+(cat[8].length-prolog)+', '+translations['participants'][languageChoice]+cat[9].length;}
+  for(var colIndex=0,displayIndex=0;colIndex<cat[11].length;colIndex++) {
+   var th=crt.tHead.rows[1].cells[displayIndex];
+   var di=cat[11][colIndex]; var ri;
+   if (di===undefined) {
+   } else if (di==-1) {
+    displayIndex=TrnsL8Laps(crt,displayIndex,cat,colIndex,th);
+   } else if (di==0) {
+    displayIndex=TrnsL8NameColumn(th,crt,cat,displayIndex);
+   } else if (colType[di]!='from'||!mergeChoice) {
+    if (th==undefined) {
+     th=document.createElement('TH');
+     crt.tHead.rows[1].appendChild(th);
+     crt.tHead.rows[0].colSpan++;}
+    th.innerHTML=ConvertTextToHTML(colHeaders[di][languageChoice]);
+    AddToolTip(di,th);
+    if (colType[di]=='team') {
+    } else if (colType[di]=='time') {
+     FormatTimeColumn(crt,di,cat[9],displayIndex);
+    } else if (colType[di]=='gap') {
+     TrnsL8Gap(crt,di,cat,displayIndex);
+    } else if (colType[di]=='speed') {
+     TrnsL8Speed(crt,di,cat,displayIndex);
+    } else if (colType[di]=='pace') {
+     TrnsL8Pace(crt,di,cat,displayIndex);
+    } else if (colType[di]=='Prov') {
+     th.innerHTML='&#9873;&nbsp;'+th.innerHTML;
+    } else if (colType[di]=='Nat') {
+     th.innerHTML='&nbsp;&#9872;&nbsp;&nbsp;&nbsp;'+th.innerHTML+'&nbsp;';
+    }
+    displayIndex++;
+  }}
+ }
+ var r2links=catRes.childNodes[0].childNodes[5].childNodes[0];
+ r2links.innerHTML='<a href="#tblCat1">'+translations['returnTo'][languageChoice]+'</a>';
+}
+function TrnsL8Laps(crt,displayIndex,cat,colIndex,th){
+ var lapsStartFromRight=crt.tHead.rows[1].cells.length-displayIndex;
+ if ((lap1stChoice>0)||(lap2ndChoice>0)||(lap3rdChoice>0)) {
+  var addHdrs = lapsStartFromRight <= (cat[11].length-colIndex);
+  var noProlog=1;
+  if (cat[8][0][6]=='prolog') noProlog=0;
+  for(var ri=0;ri<crt.tBodies[0].rows.length;ri++){
+   var tr=crt.tBodies[0].rows[ri];
+   if (addHdrs){
+    for(var li=0;li<cat[8].length;li++) tr.insertCell(tr.cells.length-lapsStartFromRight);
+    AddLaps(participants[cat[9][ri]],tr,lapsStartFromRight+cat[8].length);
+   }
+   else AddLaps(participants[cat[9][ri]],tr,lapsStartFromRight);
+  }
+  for(var lapIndex=0;lapIndex<cat[8].length;lapIndex++){
+   if (addHdrs) {
+    var lth=document.createElement('TH');
+    crt.tHead.rows[1].insertBefore(lth,th);
+    th=lth;
+   }
+   if (cat[8][lapIndex][6]==undefined)
+    th.innerHTML=translations['lap'][languageChoice]+'&nbsp;'+(lapIndex+noProlog);
+   else if (noProlog==0)
+    th.innerHTML=translations['prolog'][languageChoice];
+   else
+    th.innerHTML=cat[8][lapIndex][6];
+   th.title=th.innerText+'\n'+translations['distanceLabel'][languageChoice]+FormatDist(cat[8][lapIndex][0], cat[7]);
+   if (lap1stChoice>0) th.title+='\n->'+howToDisplayLaps[lap1stChoice][languageChoice];
+   if (lap2ndChoice>0) th.title+='\n->'+howToDisplayLaps[lap2ndChoice][languageChoice];
+   if (lap3rdChoice>0) th.title+='\n->'+howToDisplayLaps[lap3rdChoice][languageChoice];
+   displayIndex++;
+   th=crt.tHead.rows[1].cells[displayIndex];
+  }
+ } else if (crt.tHead.rows[1].cells.length-displayIndex > cat[11].length-colIndex) {
+  for(var li=0;li<cat[8].length;li++){
+   crt.tHead.rows[1].removeChild(th);
+   th=crt.tHead.rows[1].cells[displayIndex];
+   for(var ri=0;ri<crt.tBodies[0].rows.length;ri++){
+    var tr=crt.tBodies[0].rows[ri];
+    var l2r=tr.cells.length-lapsStartFromRight+li;
+    if (tr.cells[l2r]!=undefined) tr.removeChild(tr.cells[l2r]);
+ }}}
+ return displayIndex;
+}
+function FormatTimeColumn(crt,di,finishers,displayIndex){
+ for(var ri=0;ri<crt.tBodies[0].rows.length;ri++){
+  if (typeof(participants[finishers[ri]][di])=='string') crt.tBodies[0].rows[ri].cells[displayIndex].innerHTML=participants[finishers[ri]][di];
+  else crt.tBodies[0].rows[ri].cells[displayIndex].innerHTML='<b>'+FormatTime(participants[finishers[ri]][di])+'</b>';
+}}
+function TrnsL8Pace(crt,di,cat,displayIndex){
+ for(var ri=0;ri<crt.tBodies[0].rows.length;ri++){
+  var pace=participants[cat[9][ri]][di];
+  crt.tBodies[0].rows[ri].cells[displayIndex].innerHTML=FormatTime(pace*howToDisplayDistances[distanceChoice][6+cat[7]]);
+}}
+function TrnsL8Speed(crt,di,cat,displayIndex){
+ for(var ri=0;ri<crt.tBodies[0].rows.length;ri++){
+  var speed=participants[cat[9][ri]][di];
+  if (speed!=undefined)
+   crt.tBodies[0].rows[ri].cells[displayIndex].innerHTML=FormatV(speed,cat[7]);
+}}
+function TrnsL8Gap(crt,di,cat,displayIndex){
+ var winner=participants[cat[9][0]];
+ var lc=9;
+ var tc=4;
+ var leaderLaps=0;
+ if (typeof(winner[tc])!='string') leaderLaps=winner[lc].length;
+ var after;
+ for(var ri=1;ri<crt.tBodies[0].rows.length;ri++){
+  var p=participants[cat[9][ri]];
+  if (typeof(p[tc])!='string') {
+   var deltaLeader=p[tc]-cat[10];
+   var lapDiff=leaderLaps-p[lc].length;
+   var td=crt.tBodies[0].rows[ri].cells[displayIndex];
+   if (lapDiff==0) {
+    td.innerHTML=FormatTime(deltaLeader);
+    if (after!=undefined) td.title=FormatTime(p[tc]-after[tc])+translations['lap.behind'][languageChoice]+FormatName(after[0],after[1]);
+   } else {
+    td.innerHTML='&minus;'+lapDiff+'&nbsp;'+translations['lap'][languageChoice];
+    if (lapDiff>1) td.innerHTML+='s';
+    td.title=lapDiff+' '+translations['lap'][languageChoice];
+    if (lapDiff>1) td.title+='s'
+    td.title+=' '+translations['lapAnd'][languageChoice]+' '+FormatTime(deltaLeader)+translations['lap.behind'][languageChoice]+FormatName(winner[0],winner[1]);
+    if (after!=undefined){
+     lapDiff=after[lc].length-p[lc].length;
+     td.title+='\n';
+     if (lapDiff>0) {
+      td.title+=lapDiff+' '+translations['lap'][languageChoice];
+      if (lapDiff>1) td.title+='s';
+      td.title+=' '+translations['lapAnd'][languageChoice]+' ';
+     }
+     td.title+=FormatTime(p[tc]-after[tc])+translations['lap.behind'][languageChoice]+FormatName(after[0],after[1]);
+   }}
+   after=p;
+  }
+ }
+}
+function TrnsL8NameColumn(th,crt,cat,displayIndex) {
+ th.innerHTML=ConvertTextToHTML(NameHeader1());
+ if (twoNameColumns) {
+  var insertN2=false;
+  if ((th.nextSibling.attributes['data-col']==undefined) || (th.nextSibling.attributes['data-col'].value!='Name2')) {
+   var nh2=document.createElement('TH');
+   nh2.setAttribute('data-col','Name2');
+   nh2.innerHTML=ConvertTextToHTML(NameHeader2());
+   crt.tHead.rows[1].insertBefore(nh2,th.nextSibling);
+   insertN2=true;
+   crt.tHead.rows[0].cells[0].colSpan++;
+   crt.tFoot.rows[0].cells[0].colSpan++;
+  }
+  for(ri=0;ri<crt.tBodies[0].rows.length;ri++){
+   var td;
+   if (insertN2) td=crt.tBodies[0].rows[ri].insertCell(displayIndex+1);
+   else td=crt.tBodies[0].rows[ri].cells[displayIndex+1];
+   var p = participants[cat[9][ri]];
+   if (displayNameChoice==7) td.innerHTML='<b>'+ConvertTextToHTML(p[1])+'</b>'; else td.innerHTML='<b>'+ConvertTextToHTML(p[0])+'</b>';
+   td=crt.tBodies[0].rows[ri].cells[displayIndex];
+   td.innerHTML='<b>'+ConvertTextToHTML(FirstDisplayName(p[0],p[1]))+'</b>';
+  }
+  displayIndex++;
+ } else {
+  var removeName2=false;
+  if (th.nextSibling.attributes['data-col']!=undefined) if ((th.nextSibling.attributes['data-col'].value=='Name2')&&!twoNameColumns){
+   removeName2=true;
+   crt.tHead.rows[1].removeChild(th.nextSibling);
+   crt.tHead.rows[0].cells[0].colSpan--;
+   crt.tFoot.rows[0].cells[0].colSpan--;
+  }
+  for(ri=2;ri<crt.rows.length-1;ri++) {
+   var p = participants[cat[9][ri-2]];
+   crt.rows[ri].cells[displayIndex].innerHTML='<b>'+ConvertTextToHTML(FirstDisplayName(p[0],p[1]))+'</b>';
+   if(removeName2) crt.rows[ri].removeChild(crt.rows[ri].cells[displayIndex+1]);
+  }
+ }
+ return ++displayIndex;
+}
+function ConvertTextToHTML(value) {
+ if (value==undefined) return '';
+ var converted = value.replace('<br />','%b').replace(/&#/g, '\t');
+ converted = converted.replace(/&/g, '&amp;').replace(/-/g, '&minus;').replace(/ /g, '&nbsp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+ converted = converted.replace(/\t/g, '&#').replace('%b','<br />');
+ return converted;
+}
+function WhereToAddParticipant(prTable, participant, placeColIndex) {
+ var insertHere = -1;
+ for(var rowIndex=0; (insertHere<0) && (rowIndex<prTable.rows.length); rowIndex++) {
+  if(participant[placeColIndex]<prTable.rows[rowIndex].cells[placeColIndex-1])
+   insertHere=rowIndex;
+  else if (participant[placeColIndex]==prTable.rows[rowIndex].cells[placeColIndex-1])
+   if (participant[placeColIndex-1]<prTable.rows[rowIndex].cells[placeColIndex-2])
+    insertHere=rowIndex;
+ }
+ return insertHere;
+}
+function IndexOfOptionWithSame(options, name) {
+ var index = -1;
+ var matchPlusOne = WhereToAddOption(options, name.toUpperCase(), 0, options.length);
+ if (matchPlusOne > 0){
+  for(var optionIndex = matchPlusOne-1; (index<0) && (optionIndex < options.length) && (options[optionIndex].text.toUpperCase().localeCompare(name.toUpperCase()) == 0); optionIndex++){
+   if (options[optionIndex].text == name){ index = optionIndex; }
+  }
+ }
+ return index;
+}
+function WhereToAddOption(options, name, min, max) {
+ if (min == max) return min;
+ if ((max - min) <= 1) {
+  if (options[min].text.toUpperCase().localeCompare(name) > 0) return min;
+  return max;
+ }
+ var midWay = parseInt((min + max) / 2);
+ if( name.localeCompare(options[midWay].text.toUpperCase()) < 0 )
+  return WhereToAddOption(options, name, min, midWay);
+ else
+  return WhereToAddOption(options, name, midWay+1, max);
+}
+function FillA_DropDown(ddListName, columnIndex) {
+ var ddList = document.getElementById(ddListName);
+ for(var participantIndex = 0; participantIndex < participants.length; participantIndex++){
+  var participant = participants[participantIndex];
+  if (participant[columnIndex] != null) {
+   var optionIndex = IndexOfOptionWithSame(ddList.options, participant[columnIndex]);
+   if(optionIndex >= 0){
+    ddList.options[optionIndex].value += (',' + participantIndex);
+   }
+   else {
+    var newOption = document.createElement('OPTION');
+    newOption.text = participant[columnIndex];
+    newOption.value = participantIndex;
+    var insertLocation = WhereToAddOption(ddList.options, participant[columnIndex].toUpperCase(), 0, ddList.options.length);
+    ddList.add(newOption, insertLocation);
+}}}}
+function FillDDList(ddListName, aItems, current) {
+ var ddList = document.getElementById(ddListName);
+ for(var itemIndex = ddList.children.length-1; itemIndex >= 0; itemIndex--)
+  ddList.removeChild(ddList.children[itemIndex]);
+ for(var itemIndex = 0; itemIndex < aItems.length; itemIndex++) {
+  var ddItem = document.createElement('OPTION');
+  ddItem.text = aItems[itemIndex][languageChoice]
+  ddItem.value = itemIndex;
+  ddList.add(ddItem);
+ }
+ ddList.selectedIndex = current;
+}
+function FillBibDropDownList() {
+ for(var bibIndex=0; bibIndex<bibBelongsTo.length; bibIndex++){
+  var newBibOption = document.createElement('OPTION');
+  newBibOption.text = bibBelongsTo[bibIndex][0];
+  newBibOption.value = bibBelongsTo[bibIndex][1];
+  lookupResultsByBib.add(newBibOption);
+}}
+function SetProvincialFlags(rrTable, colIndex){
+ for(var rowIndex=0;rowIndex<rrTable.tBodies[0].rows.length;rowIndex++){
+  var provCell = rrTable.tBodies[0].rows[rowIndex].cells[colIndex];
+  var provCode = provCell.innerText;
+  var provDetails = GetProvinceDetails(provCode);
+  if ((flagLocation.length > 0)&& (provDetails[2].substring(0,2)=='./')) {
+   provCell.innerHTML= '<img src="'+flagLocation+provDetails[2].substring(2)+'" alt="'+provDetails[1]+'" style="width:24px; height:12px;" />'+provCode;
+  }else{
+   provCell.innerHTML= '<img src="'+provDetails[2]+'" alt="'+provDetails[1][languageChoice]+'" style="width:24px; height:12px;" />'+provCode;
+  }
+  provCell.title=provDetails[1][languageChoice];
+ }
+ if(rrTable.tBodies[0].rows.length>0){
+  var colHeader = rrTable.tHead.getElementsByTagName('th')[colIndex];
+  if(colHeader.innerText.charCodeAt(0)<9872) colHeader.innerHTML = '&#9873;&nbsp;'+colHeader.innerHTML;
+ }
+}
+function GetProvinceDetails(provCode){
+ for(var provIndex=0; provIndex<provinces.length; provIndex++){
+  if (provinces[provIndex][0]==provCode) return provinces[provIndex];
+}}
+function GetNationalDetails(natCode){
+ for(var natIndex=0; natIndex<nations.length; natIndex++){
+  if (nations[natIndex][1]==natCode) return nations[natIndex];
+}}
+function SetNatFlags(rrTable, colIndex){
+ var tBody=rrTable.tBodies[0];
+ for(var rowIndex=0;rowIndex<tBody.rows.length;rowIndex++){
+  var natCell=tBody.rows[rowIndex].cells[colIndex];
+  var natCode=natCell.innerText;
+  var natDetails=GetNationalDetails(natCode);
+  if ((flagLocation.length>0)&&(natDetails[4].substring(0,2)=='./')) {
+   natCell.innerHTML='<img src="'+flagLocation+natDetails[4].substring(2)+'" alt="'+natDetails[2][languageChoice]+'" style="width:24px; height:12px;" />'+natCode;
+  }else{
+   natCell.innerHTML='<img src="'+natDetails[4]+'" alt="'+natDetails[2][languageChoice]+'" style="width:24px; height:12px;" />'+natCode;
+  }
+  natCell.title=natDetails[2][languageChoice]+'\niSO-Alpha2='+natDetails[3]+' iSO-Alpha3='+natDetails[5]+' #='+natDetails[6];
+ }
+ if(tBody.rows.length>0){
+  var colHeader = rrTable.tHead.getElementsByTagName('th')[colIndex];
+  if(colHeader.innerText.charCodeAt(0)<9872) colHeader.innerHTML = '&#9872;&nbsp;&nbsp;&nbsp;'+colHeader.innerHTML;
+ }
+}
+function AddFlags() {
+ var allTables = document.getElementsByTagName('table');
+ for(var tableIndex=0; tableIndex<allTables.length;tableIndex++){
+ if (allTables[tableIndex].id!=null){ if(allTables[tableIndex].id.substring(0,5) == 'rrCat') {
+  var rrTables = allTables[tableIndex].getElementsByClassName('rr');
+  if (rrTables.length > 0) {
+   var rrHeader = rrTables[0].tHead;
+   var columns = rrHeader.getElementsByTagName('th');
+   var provCol = 0;
+   var nationalityCol = 0;
+   for(var colIndex=0;colIndex<columns.length;colIndex++) if(columns[colIndex].attributes['data-col']!= undefined){
+    if ('Prov'==columns[colIndex].attributes['data-col'].value) {provCol=colIndex;}
+    if ('Nat'==columns[colIndex].attributes['data-col'].value) {nationalityCol=colIndex;}
+   }
+   if(provCol>0) SetProvincialFlags(rrTables[0],provCol);
+   if(nationalityCol>0) SetNatFlags(rrTables[0],nationalityCol);
+ }}}}
+}
+function TrnsL8Flags() {
+ var allTables=document.getElementsByTagName('table');
+ for(var tblIndex=0; tblIndex<allTables.length;tblIndex++){
+  if (allTables[tblIndex].id!=null){
+   if (allTables[tblIndex].id.substring(0,5)=='rrCat'){
+    var rrTables=allTables[tblIndex].getElementsByClassName('rr');
+    if (rrTables.length>0) {
+     var rrTbl = rrTables[0];
+     var ths=rrTbl.tHead.getElementsByTagName('th');
+     var provCol=0; var natCol=0;
+     for(var colIndex=0;colIndex<ths.length;colIndex++){
+      var attributes=ths[colIndex].attributes['data-col'];
+      if(attributes!=undefined){
+       if('Prov'==attributes.value) provCol=colIndex;
+       if('Nat'==attributes.value) natCol=colIndex;
+     }}
+     if (provCol+natCol>0)
+      for(var rowIndex=0;rowIndex<rrTbl.tBodies[0].rows.length;rowIndex++){
+       var tr=rrTbl.tBodies[0].rows[rowIndex];
+       if (provCol>0) {var pc=tr.cells[provCol]; pc.title=GetProvinceDetails(pc.innerText)[1][languageChoice];}
+       if (natCol>0) {
+        var nc=tr.cells[natCol]; var details=GetNationalDetails(nc.innerText);
+        nc.title=details[1][languageChoice]+'\niSO-Alpha2='+details[3]+' iSO-Alpha3='+details[5]+' #='+details[6];
+}}}}}}}
+function ExportTo(app){
+ var d='\t';
+ var sr;
+ var hdr='';
+ var line;
+ var p='|';
+ var filename='H1-2026';
+ var dataType='application/vnd.ms-excel';
+ var ext='.xls';
+ if (app=='c') {
+  dataType='text/csv;charset=utf-8;'
+  d=',';
+  ext='.csv';
+ } else if (app=='t') {
+  dataType='text/plain;charset=utf-8;'
+  ext='.txt';
+ }
+ var content='Test&nbsp;Cycling&nbsp;Club&nbsp;14 High School Invitational\n';
+ content+='Tuesday October 6, 2026'+d+'2026-10-06\n'+'Officials'+d+'Organizer: Osmond Bakker, Timing: Allan Hawley\n';
+ for(colIndex=0; colIndex<colHeaders.length; colIndex++)
+  hdr+=colHeaders[colIndex][languageChoice]+d;
+ hdr=hdr.replaceAll('\n',' ');
+ hdr+=translations['lap'][languageChoice]+' 1'+d+translations['lap.rank'][languageChoice]+d+translations['lap.time'][languageChoice]+d+translations['lap.clock'][languageChoice]+d+translations['lap'][languageChoice]+' 2'+d+'repeat for additional laps'; content+=hdr+'\n';
+ for(var id=0; id<participants.length; id++){
+  sr=participants[id];
+  var cat=categories[sr[2]];
+  line = sr[0]+d+sr[1]+d+cat[languageChoice]+d+sr[3]+d+FormatTime(sr[4])+d+sr[5];
+  line+=d;
+  if(sr[6]!==undefined) line+=sr[6];
+  line+=d;
+  if(sr[7]!==undefined) line+=FormatV(sr[7],categories[sr[2]][7]);
+  line+=d;
+  if(sr[8]!==undefined) line+=FormatTime(sr[8]);
+  if (sr[9]!==undefined) for(var li=0; li<sr[9].length; li++){   var lsr=sr[9][li];
+   line+=d+lsr[0]+d+lsr[1]+d+FormatTime(lsr[2])+d+FormatTime(lsr[3]);
+  }
+  content+=line+'\n';
+ }
+ content=content.replaceAll('&nbsp;', ' ');
+ var blob = new Blob([content], { type: dataType });
+ if (navigator.msSaveOrOpenBlob){
+  navigator.msSaveOrOpenBlob(blob, filename+ext);
+ } else {
+  var link = document.createElement('a');
+  if (link.download !== undefined) {
+   var url = URL.createObjectURL(blob);
+   link.setAttribute('href', url);
+   link.setAttribute('download', filename+ext);
+   link.style.visibility = 'hidden';
+   document.body.appendChild(link);
+   link.click();
+   document.body.removeChild(link);
+  } else window.open('data:'+dataType+','+encodeURIComponent(content));
+ }
+}
+function PopulateDropDownLists() {
+ FillA_DropDown('lookupResultsByTeam',6);
+ FillA_DropDown('lookupResultsByLast', 1);
+ FillA_DropDown('lookupResultsBy1st', 0);
+ FillBibDropDownList();
+ AddFlags();
+ FillDDList('namePreference', howToDisplayNames, displayNameChoice);
+ FillDDList('lapPref', howToDisplayLaps, lap1stChoice);
+ FillDDList('lap2ndPref', howToDisplayLaps, lap2ndChoice);
+ FillDDList('lap3rdPref', howToDisplayLaps, lap3rdChoice);
+ FillDDList('distancePref', howToDisplayDistances, distanceChoice);
+ FillDDList('speedPref', howToDisplaySpeed, speedChoice);
+ FillDDList('timePref',howToDisplayTimes, timeChoice);
+}
+
+</script>
+</head>
+<body onload="PopulateDropDownLists()">
+<div class="RaceHeader">
+<table class="RaceTitleAndLocation"><tr><td class="RaceTitle">Test&nbsp;Cycling&nbsp;Club&nbsp;14&nbsp;High&nbsp;School&nbsp;Invitational</td></tr><tr><td class="RaceLocation">Wesley&nbsp;Clover&nbsp;Parks,&nbsp;Ottawa,&nbsp;ON, Tuesday&nbsp;October&nbsp;6,&nbsp;2026</td></tr><tr><td class="RaceOfficials">Organizer: Osmond Bakker, Timing: Allan Hawley</td></tr></table></div><div class="RaceCatLinks RaceFind"><label id="preferencesLabel" for="languagePreference">Preferences: </label><select class="RaceCatLinks" id="languagePreference" onchange="ChangeLanguage()"><option value="0" selected>English</option><option value="1">Français</option><option value="2">English+Français</option><option value="3">Español</option></select>,
+<label id="displayNameLabel" for="namePreference">Display Name: </label><select class="RaceCatLinks" id="namePreference" onchange="ChangeNames()"></select>,
+<label id="lapLabel" for="lapPref">Show Lap: </label><select class="RaceCatLinks" id="lapPref" onchange="ChangeLapPreferences()"></select>,
+<label id="lapAnd" for="lap2ndPref">and</label>: <select class="RaceCatLinks" id="lap2ndPref" onchange="ChangeLapPreferences()"></select>,
+<label id="lapAlso" for="lap3rdPref">also: </label><select class="RaceCatLinks" id="lap3rdPref" onchange="ChangeLapPreferences()"></select>,<br />
+<label id="distanceLabel" for="distancePref">Distances: </label><select class="RaceCatLinks" id="distancePref" onchange="ChangeDistancePreferences()"></select>,
+<label id="speedLabel" for="speedPref">Speeds: </label><select class="RaceCatLinks" id="speedPref" onchange="ChangeSpeedPreferences()"></select>,
+<label id="decimalsLabel" for="decimalPref">Decimals: </label><select class="RaceCatLinks" id="decimalPref" onchange="ChangeDecimals()"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option></select>, 
+<label id="timeShownLabel" for="timePref">Times: </label><select class="RaceCatLinks" id="timePref" onchange="ChangeTime()"></select>,
+<label id="downloadLabel">Download to:</label> <button id="exportToExcel" onclick="ExportTo('xl')">Excel</button> <button id="exportToTab" onclick="ExportTo('t')"><label id="textLabel" for="exportToTab">Text</label></button> <button id="exportToCSV" onclick="ExportTo('c')"><label id="csvLabel" for="exportToCSV">CSV</label></button>, 
+<div class="RaceCatLinks RaceFind"><label id="FindBy">Quick lookup by </label><label id="colHeader.6">School</label>:<select class="RaceCatLinks" id="lookupResultsByTeam" onchange="DisplayQuick('lookupResultsByTeam')" onclick="DisplayQuick('lookupResultsByTeam')"></select>, <label id="colHeader.1" for="lookupResultsByLast">Last&nbsp;Name</label>:<select class="RaceCatLinks" id="lookupResultsByLast" onchange="DisplayQuick('lookupResultsByLast')" onclick="DisplayQuick('lookupResultsByLast')"></select>, <label id="colHeader.0" for="lookupResultsBy1st">First&nbsp;Name</label>:<select class="RaceCatLinks" id="lookupResultsBy1st" onchange="DisplayQuick('lookupResultsBy1st')" onclick="DisplayQuick('lookupResultsBy1st')"></select>, <label id="colHeader.3" for="lookupResultsByBib">Plate</label>:<select class="RaceCatLinks" id="lookupResultsByBib" onchange="DisplayQuick('lookupResultsByBib')" onclick="DisplayQuick('lookupResultsByBib')"></select>
+</div>
+<table class="rr RaceCatLinks" width="100%" id="pr"></table>
+</div>
+<table width="100%"><tr><td align="center"><table id="tblCat1" class="rr RaceCatLinks"><tr><th><label id="rgt.A">9:00am Start</label>&nbsp;(47)</th><th>Total</th><th title="Did not finish">DNF</th><th title="Did not start">DNS</th><th style="text-align: right">Winner</th></tr><tr><td><b><a href="#rrCatG8M">Grade&nbsp;8&nbsp;Boys</a></b></td><td align="right">24</td><td align="right">0</td><td align="right">1</td><td align="right">Riley&nbsp;Hubbard</td></tr><tr><td><b><a href="#rrCatG8F">Grade&nbsp;8&nbsp;Girls</a></b></td><td align="right">3</td><td align="right">0</td><td align="right">0</td><td align="right">Riley&nbsp;Hubbard</td></tr><tr><td><b><a href="#rrCatG7M">Grade&nbsp;7&nbsp;Boys</a></b></td><td align="right">18</td><td align="right">0</td><td align="right">1</td><td align="right">Jordan&nbsp;Wheelock</td></tr><tr><td><b><a href="#rrCatG7F">Grade&nbsp;7&nbsp;Girls</a></b></td><td align="right">2</td><td align="right">0</td><td align="right">0</td><td align="right">Avery&nbsp;Treadwell</td></tr><tr><th><label id="rgt.B">10:00am Start</label>&nbsp;(25)</th><th>Total</th><th title="Did not finish">DNF</th><th title="Did not start">DNS</th><th style="text-align: right">Winner</th></tr><tr><td><b><a href="#rrCatG9M">Novice&nbsp;Boys</a></b></td><td align="right">15</td><td align="right">1</td><td align="right">2</td><td align="right">Drew&nbsp;Crankford</td></tr><tr><td><b><a href="#rrCatG9F">Novice&nbsp;Girls</a></b></td><td align="right">10</td><td align="right">0</td><td align="right">0</td><td align="right">Skyler&nbsp;Wheelock</td></tr><tr><th><label id="rgt.C">11:00am Start</label>&nbsp;(28)</th><th>Total</th><th title="Did not finish">DNF</th><th title="Did not start">DNS</th><th style="text-align: right">Winner</th></tr><tr><td><b><a href="#rrCatJRM">Junior&nbsp;Boys</a></b></td><td align="right">23</td><td align="right">0</td><td align="right">0</td><td align="right">Alex&nbsp;Spokesman</td></tr><tr><td><b><a href="#rrCatJRF">Junior&nbsp;Girls</a></b></td><td align="right">5</td><td align="right">0</td><td align="right">0</td><td align="right">Taylor&nbsp;Pedalton</td></tr><tr><th><label id="rgt.D">12:30pm Start</label>&nbsp;(27)</th><th>Total</th><th title="Did not finish">DNF</th><th title="Did not start">DNS</th><th style="text-align: right">Winner</th></tr><tr><td><b><a href="#rrCatSRM">Senior&nbsp;Men</a></b></td><td align="right">22</td><td align="right">1</td><td align="right">0</td><td align="right">Rowan&nbsp;Saddler</td></tr><tr><td><b><a href="#rrCatSRF">Senior&nbsp;Women</a></b></td><td align="right">5</td><td align="right">0</td><td align="right">0</td><td align="right">Hayden&nbsp;Barend</td></tr><tr><th title="That were racing">Total Participants</th><th align="right">127</th><th align="right">2</th><th align="right">4</th><th></th></tr></table></td></tr></table><br /><div class="RaceResults"><table id="rrCatSRM" class="RaceResults"><tr><td align="center"><table class="RaceTitleAndLocation"><tr><td class="RaceTitle">Test&nbsp;Cycling&nbsp;Club&nbsp;14&nbsp;High&nbsp;School&nbsp;Invitational</td></tr><tr><td class="RaceLocation">Wesley&nbsp;Clover&nbsp;Parks,&nbsp;Ottawa,&nbsp;ON, Tuesday&nbsp;October&nbsp;6,&nbsp;2026</td></tr></table></td></tr><tr><td align="center"><table class="rr"><caption>Senior&nbsp;Men</caption><thead><tr><td colspan="9" class="rrInfo">Start, <small>Scheduled:</small> 12:54 PM <small>Actual:</small> 12:53:53.2, <small>Distance:</small> 14.18 Km, <small>Laps:</small> 3, <small>Participants:</small> 22</td></tr>
+<tr><th>Place</th><th>Plate</th><th>Name</th><th>School</th><th>Time</th><th title="Time behind the leader"><small>Difference</small></th><th title="Average speed in Kilometres per hour per hour">&nbsp;Speed</th><th title="Lap 1
+Distance: 4.728
+-> Lap time">Lap&nbsp;1</th><th title="Lap 2
+Distance: 4.728
+-> Lap time">Lap&nbsp;2</th><th title="Lap 3
+Distance: 4.728
+-> Lap time">Lap&nbsp;3</th></tr>
+</thead><tfoot><tr><td class="rrInfo" colspan="9">Organizer: Osmond Bakker, Timing: Allan Hawley</td></tr></tfoot>
+<tbody><tr><td title="Note: 30s penalty">*1</td><td>285</td><td><b>Rowan&nbsp;Saddler</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;7</b>/Dunrobin</td><td align="right" title="Note: 30s penalty">*&nbsp;38:34.76</td><td></td><td align="right">22.06</td><td align="right" title="Time: 12:14.13
+Cummulative: 12:14.13
+Position: 1 
+Rank For Lap: 1 
+Avg.Speed: 23.18
+Crossed @: 1:06 PM">12:14</td><td align="right" title="Time: 13:03.45
+Cummulative: 25:17.59
+Position: 1 
+Rank For Lap: 1 
+Avg.Speed: 21.73
+Crossed @: 1:19 PM">13:03</td><td align="right" title="Time: 13:17.16
+Cummulative: 38:34.76
+Position: 1 
+Rank For Lap: 2 
+Avg.Speed: 21.35
+Crossed @: 1:32 PM">13:17</td></tr>
+<tr><td title="Note: 30 s penalty">*2</td><td>316</td><td><b>Avery&nbsp;Chainey</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;6</b>&nbsp;from&nbsp;Carp</td><td align="right" title="Note: 30 s penalty">*&nbsp;38:35.45</td><td align="right">0.69</td><td align="right">22.05</td><td align="right" title="Time: 12:14.55
+Cummulative: 12:14.55
+Position: 2 
+Rank For Lap: 2 
+Avg.Speed: 23.17
+Crossed @: 1:06 PM">12:14</td><td align="right" title="Time: 13:03.53
+Cummulative: 25:18.09
+Position: 2 
+Rank For Lap: 2 
+Avg.Speed: 21.72
+Crossed @: 1:19 PM">13:03</td><td align="right" title="Time: 13:17.36
+Cummulative: 38:35.45
+Position: 2 
+Rank For Lap: 3 
+Avg.Speed: 21.35
+Crossed @: 1:32 PM">13:17</td></tr>
+<tr><td title="Note: 30s penalty">*3</td><td>305</td><td><b>Alex&nbsp;Crankford</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right" title="Note: 30s penalty">*&nbsp;40:46.03</td><td align="right" title="2:10.5 behind Avery&nbsp;Chainey">2:11.2</td><td align="right">20.88</td><td align="right" title="Time: 13:16.88
+Cummulative: 13:16.88
+Position: 3 
+Rank For Lap: 3 
+Avg.Speed: 21.36
+Crossed @: 1:07 PM">13:16</td><td align="right" title="Time: 14:02.49
+Cummulative: 27:19.38
+Position: 3 
+Rank For Lap: 4 
+Avg.Speed: 20.20
+Crossed @: 1:21 PM">14:02</td><td align="right" title="Time: 13:26.64
+Cummulative: 40:46.03
+Position: 3 
+Rank For Lap: 4 
+Avg.Speed: 21.10
+Crossed @: 1:34 PM">13:26</td></tr>
+<tr><td>4</td><td>296</td><td><b>Jamie&nbsp;Saddler</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>41:10.09</b></td><td align="right" title="24.0 behind Alex&nbsp;Crankford">2:35.3</td><td align="right">20.67</td><td align="right" title="Time: 13:46.19
+Cummulative: 13:46.19
+Position: 6 
+Rank For Lap: 6 
+Avg.Speed: 20.60
+Crossed @: 1:07 PM">13:46</td><td align="right" title="Time: 14:23.95
+Cummulative: 28:10.14
+Position: 6 
+Rank For Lap: 6 
+Avg.Speed: 19.70
+Crossed @: 1:22 PM">14:23</td><td align="right" title="Time: 12:59.95
+Cummulative: 41:10.09
+Position: 4 
+Rank For Lap: 1 
+Avg.Speed: 21.82
+Crossed @: 1:35 PM">12:59</td></tr>
+<tr><td>5</td><td>304</td><td><b>Quinn&nbsp;Sprocket</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;6</b>&nbsp;from&nbsp;Carp</td><td align="right"><b>41:21.16</b></td><td align="right" title="11.0 behind Jamie&nbsp;Saddler">2:46.4</td><td align="right">20.58</td><td align="right" title="Time: 13:35.60
+Cummulative: 13:35.60
+Position: 4 
+Rank For Lap: 4 
+Avg.Speed: 20.87
+Crossed @: 1:07 PM">13:35</td><td align="right" title="Time: 14:02.28
+Cummulative: 27:37.89
+Position: 4 
+Rank For Lap: 3 
+Avg.Speed: 20.21
+Crossed @: 1:21 PM">14:02</td><td align="right" title="Time: 13:43.27
+Cummulative: 41:21.16
+Position: 5 
+Rank For Lap: 5 
+Avg.Speed: 20.67
+Crossed @: 1:35 PM">13:43</td></tr>
+<tr><td>6</td><td>286</td><td><b>Hayden&nbsp;Rimsby</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>42:19.55</b></td><td align="right" title="58.3 behind Quinn&nbsp;Sprocket">3:44.7</td><td align="right">20.11</td><td align="right" title="Time: 13:46.01
+Cummulative: 13:46.01
+Position: 5 
+Rank For Lap: 5 
+Avg.Speed: 20.61
+Crossed @: 1:07 PM">13:46</td><td align="right" title="Time: 14:23.84
+Cummulative: 28:09.86
+Position: 5 
+Rank For Lap: 5 
+Avg.Speed: 19.70
+Crossed @: 1:22 PM">14:23</td><td align="right" title="Time: 14:09.69
+Cummulative: 42:19.55
+Position: 6 
+Rank For Lap: 6 
+Avg.Speed: 20.03
+Crossed @: 1:36 PM">14:09</td></tr>
+<tr><td>7</td><td>287</td><td><b>Alex&nbsp;Wheelock</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>43:48.77</b></td><td align="right" title="1:29.2 behind Hayden&nbsp;Rimsby">5:14.0</td><td align="right">19.42</td><td align="right" title="Time: 13:52.97
+Cummulative: 13:52.97
+Position: 7 
+Rank For Lap: 7 
+Avg.Speed: 20.43
+Crossed @: 1:07 PM">13:52</td><td align="right" title="Time: 15:07.11
+Cummulative: 29:00.09
+Position: 7 
+Rank For Lap: 9 
+Avg.Speed: 18.76
+Crossed @: 1:22 PM">15:07</td><td align="right" title="Time: 14:48.67
+Cummulative: 43:48.77
+Position: 7 
+Rank For Lap: 10 
+Avg.Speed: 19.15
+Crossed @: 1:37 PM">14:48</td></tr>
+<tr><td>8</td><td>308</td><td><b>Jordan&nbsp;Gearwood</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>44:16.40</b></td><td align="right" title="27.6 behind Alex&nbsp;Wheelock">5:41.6</td><td align="right">19.22</td><td align="right" title="Time: 14:13.41
+Cummulative: 14:13.41
+Position: 8 
+Rank For Lap: 8 
+Avg.Speed: 19.94
+Crossed @: 1:08 PM">14:13</td><td align="right" title="Time: 15:36.94
+Cummulative: 29:50.36
+Position: 10 
+Rank For Lap: 12 
+Avg.Speed: 18.17
+Crossed @: 1:23 PM">15:36</td><td align="right" title="Time: 14:26.04
+Cummulative: 44:16.40
+Position: 8 
+Rank For Lap: 8 
+Avg.Speed: 19.65
+Crossed @: 1:38 PM">14:26</td></tr>
+<tr><td>9</td><td>302</td><td><b>Skyler&nbsp;Brakeley</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;4</b>/Ottawa</td><td align="right"><b>44:31.35</b></td><td align="right" title="14.9 behind Jordan&nbsp;Gearwood">5:56.5</td><td align="right">19.11</td><td align="right" title="Time: 14:52.01
+Cummulative: 14:52.01
+Position: 12 
+Rank For Lap: 12 
+Avg.Speed: 19.08
+Crossed @: 1:08 PM">14:52</td><td align="right" title="Time: 15:16.81
+Cummulative: 30:08.82
+Position: 12 
+Rank For Lap: 11 
+Avg.Speed: 18.57
+Crossed @: 1:24 PM">15:16</td><td align="right" title="Time: 14:22.52
+Cummulative: 44:31.35
+Position: 9 
+Rank For Lap: 7 
+Avg.Speed: 19.73
+Crossed @: 1:38 PM">14:22</td></tr>
+<tr><td>10</td><td>313</td><td><b>Rowan&nbsp;Brakeley</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;6</b>&nbsp;from&nbsp;Carp</td><td align="right"><b>44:35.92</b></td><td align="right" title="4.5 behind Skyler&nbsp;Brakeley">6:01.1</td><td align="right">19.08</td><td align="right" title="Time: 14:52.15
+Cummulative: 14:52.15
+Position: 13 
+Rank For Lap: 13 
+Avg.Speed: 19.08
+Crossed @: 1:08 PM">14:52</td><td align="right" title="Time: 14:54.19
+Cummulative: 29:46.34
+Position: 9 
+Rank For Lap: 8 
+Avg.Speed: 19.03
+Crossed @: 1:23 PM">14:54</td><td align="right" title="Time: 14:49.57
+Cummulative: 44:35.92
+Position: 10 
+Rank For Lap: 11 
+Avg.Speed: 19.13
+Crossed @: 1:38 PM">14:49</td></tr>
+<tr><td>11</td><td>282</td><td><b>Emerson&nbsp;Saddler</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;8</b>/Nepean</td><td align="right"><b>44:50.61</b></td><td align="right" title="14.6 behind Rowan&nbsp;Brakeley">6:15.8</td><td align="right">18.98</td><td align="right" title="Time: 14:51.47
+Cummulative: 14:51.47
+Position: 11 
+Rank For Lap: 11 
+Avg.Speed: 19.09
+Crossed @: 1:08 PM">14:51</td><td align="right" title="Time: 15:13.79
+Cummulative: 30:05.26
+Position: 11 
+Rank For Lap: 10 
+Avg.Speed: 18.63
+Crossed @: 1:23 PM">15:13</td><td align="right" title="Time: 14:45.34
+Cummulative: 44:50.61
+Position: 11 
+Rank For Lap: 9 
+Avg.Speed: 19.22
+Crossed @: 1:38 PM">14:45</td></tr>
+<tr><td>12</td><td>291</td><td><b>Skyler&nbsp;Spokesman</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>45:18.94</b></td><td align="right" title="28.3 behind Emerson&nbsp;Saddler">6:44.1</td><td align="right">18.78</td><td align="right" title="Time: 14:52.94
+Cummulative: 14:52.94
+Position: 15 
+Rank For Lap: 15 
+Avg.Speed: 19.06
+Crossed @: 1:08 PM">14:52</td><td align="right" title="Time: 14:47.74
+Cummulative: 29:40.69
+Position: 8 
+Rank For Lap: 7 
+Avg.Speed: 19.17
+Crossed @: 1:23 PM">14:47</td><td align="right" title="Time: 15:38.25
+Cummulative: 45:18.94
+Position: 12 
+Rank For Lap: 13 
+Avg.Speed: 18.14
+Crossed @: 1:39 PM">15:38</td></tr>
+<tr><td>13</td><td>301</td><td><b>Sam&nbsp;Gearwood</b></td><td title="From Kanata"><b>Test&nbsp;Cycling&nbsp;Club&nbsp;1</b></td><td align="right"><b>46:39.51</b></td><td align="right" title="1:20.5 behind Skyler&nbsp;Spokesman">8:04.7</td><td align="right">18.24</td><td align="right" title="Time: 14:43.31
+Cummulative: 14:43.31
+Position: 10 
+Rank For Lap: 10 
+Avg.Speed: 19.27
+Crossed @: 1:08 PM">14:43</td><td align="right" title="Time: 15:49.40
+Cummulative: 30:32.71
+Position: 14 
+Rank For Lap: 13 
+Avg.Speed: 17.93
+Crossed @: 1:24 PM">15:49</td><td align="right" title="Time: 16:06.79
+Cummulative: 46:39.51
+Position: 13 
+Rank For Lap: 14 
+Avg.Speed: 17.61
+Crossed @: 1:40 PM">16:06</td></tr>
+<tr><td>14</td><td>275</td><td><b>Rowan&nbsp;Pedalton</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;12</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>46:51.54</b></td><td align="right" title="12.0 behind Sam&nbsp;Gearwood">8:16.7</td><td align="right">18.16</td><td align="right" title="Time: 14:21.87
+Cummulative: 14:21.87
+Position: 9 
+Rank For Lap: 9 
+Avg.Speed: 19.75
+Crossed @: 1:08 PM">14:21</td><td align="right" title="Time: 16:00.34
+Cummulative: 30:22.22
+Position: 13 
+Rank For Lap: 15 
+Avg.Speed: 17.72
+Crossed @: 1:24 PM">16:00</td><td align="right" title="Time: 16:29.32
+Cummulative: 46:51.54
+Position: 14 
+Rank For Lap: 15 
+Avg.Speed: 17.20
+Crossed @: 1:40 PM">16:29</td></tr>
+<tr><td>15</td><td>303</td><td><b>Hayden&nbsp;Sprocket</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>48:47.69</b></td><td align="right" title="1:56.1 behind Rowan&nbsp;Pedalton">10:12.9</td><td align="right">17.44</td><td align="right" title="Time: 14:54.62
+Cummulative: 14:54.62
+Position: 16 
+Rank For Lap: 16 
+Avg.Speed: 19.03
+Crossed @: 1:08 PM">14:54</td><td align="right" title="Time: 15:56.48
+Cummulative: 30:51.10
+Position: 15 
+Rank For Lap: 14 
+Avg.Speed: 17.80
+Crossed @: 1:24 PM">15:56</td><td align="right" title="Time: 17:56.58
+Cummulative: 48:47.69
+Position: 15 
+Rank For Lap: 19 
+Avg.Speed: 15.81
+Crossed @: 1:42 PM">17:56</td></tr>
+<tr><td>16</td><td>293</td><td><b>Drew&nbsp;Wheelock</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>49:27.12</b></td><td align="right" title="39.4 behind Hayden&nbsp;Sprocket">10:52.3</td><td align="right">17.21</td><td align="right" title="Time: 15:30.95
+Cummulative: 15:30.95
+Position: 17 
+Rank For Lap: 17 
+Avg.Speed: 18.28
+Crossed @: 1:09 PM">15:30</td><td align="right" title="Time: 17:08.93
+Cummulative: 32:39.89
+Position: 16 
+Rank For Lap: 18 
+Avg.Speed: 16.54
+Crossed @: 1:26 PM">17:08</td><td align="right" title="Time: 16:47.22
+Cummulative: 49:27.12
+Position: 16 
+Rank For Lap: 16 
+Avg.Speed: 16.90
+Crossed @: 1:43 PM">16:47</td></tr>
+<tr><td>17</td><td>311</td><td><b>Morgan&nbsp;Spokesman</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>50:09.18</b></td><td align="right" title="42.0 behind Drew&nbsp;Wheelock">11:34.4</td><td align="right">16.97</td><td align="right" title="Time: 17:08.89
+Cummulative: 17:08.89
+Position: 22 
+Rank For Lap: 22 
+Avg.Speed: 16.54
+Crossed @: 1:11 PM">17:08</td><td align="right" title="Time: 17:45.42
+Cummulative: 34:54.32
+Position: 20 
+Rank For Lap: 19 
+Avg.Speed: 15.98
+Crossed @: 1:28 PM">17:45</td><td align="right" title="Time: 15:14.86
+Cummulative: 50:09.18
+Position: 17 
+Rank For Lap: 12 
+Avg.Speed: 18.60
+Crossed @: 1:44 PM">15:14</td></tr>
+<tr><td>18</td><td>315</td><td><b>Jordan&nbsp;Treadwell</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;12</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>50:32.35</b></td><td align="right" title="23.1 behind Morgan&nbsp;Spokesman">11:57.5</td><td align="right">16.84</td><td align="right" title="Time: 15:49.77
+Cummulative: 15:49.77
+Position: 18 
+Rank For Lap: 18 
+Avg.Speed: 17.92
+Crossed @: 1:09 PM">15:49</td><td align="right" title="Time: 16:54.83
+Cummulative: 32:44.61
+Position: 17 
+Rank For Lap: 17 
+Avg.Speed: 16.77
+Crossed @: 1:26 PM">16:54</td><td align="right" title="Time: 17:47.74
+Cummulative: 50:32.35
+Position: 18 
+Rank For Lap: 18 
+Avg.Speed: 15.94
+Crossed @: 1:44 PM">17:47</td></tr>
+<tr><td>19</td><td>310</td><td><b>Drew&nbsp;Cogsworth</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>51:37.48</b></td><td align="right" title="1:05.1 behind Jordan&nbsp;Treadwell">13:02.7</td><td align="right">16.49</td><td align="right" title="Time: 16:11.29
+Cummulative: 16:11.29
+Position: 19 
+Rank For Lap: 19 
+Avg.Speed: 17.52
+Crossed @: 1:10 PM">16:11</td><td align="right" title="Time: 16:50.39
+Cummulative: 33:01.69
+Position: 18 
+Rank For Lap: 16 
+Avg.Speed: 16.85
+Crossed @: 1:26 PM">16:50</td><td align="right" title="Time: 18:35.78
+Cummulative: 51:37.48
+Position: 19 
+Rank For Lap: 21 
+Avg.Speed: 15.25
+Crossed @: 1:45 PM">18:35</td></tr>
+<tr><td>20</td><td>314</td><td><b>Drew&nbsp;Sprocket</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;12</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>52:16.19</b></td><td align="right" title="38.7 behind Drew&nbsp;Cogsworth">13:41.4</td><td align="right">16.28</td><td align="right" title="Time: 16:54.10
+Cummulative: 16:54.10
+Position: 20 
+Rank For Lap: 20 
+Avg.Speed: 16.78
+Crossed @: 1:10 PM">16:54</td><td align="right" title="Time: 17:50.84
+Cummulative: 34:44.95
+Position: 19 
+Rank For Lap: 20 
+Avg.Speed: 15.89
+Crossed @: 1:28 PM">17:50</td><td align="right" title="Time: 17:31.24
+Cummulative: 52:16.19
+Position: 20 
+Rank For Lap: 17 
+Avg.Speed: 16.19
+Crossed @: 1:46 PM">17:31</td></tr>
+<tr><td>21</td><td>307</td><td><b>Emerson&nbsp;Barend</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;12</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>53:04.63</b></td><td align="right" title="48.4 behind Drew&nbsp;Sprocket">14:29.8</td><td align="right">16.03</td><td align="right" title="Time: 16:56.95
+Cummulative: 16:56.95
+Position: 21 
+Rank For Lap: 21 
+Avg.Speed: 16.74
+Crossed @: 1:10 PM">16:56</td><td align="right" title="Time: 18:00.92
+Cummulative: 34:57.87
+Position: 21 
+Rank For Lap: 21 
+Avg.Speed: 15.75
+Crossed @: 1:28 PM">18:00</td><td align="right" title="Time: 18:06.75
+Cummulative: 53:04.63
+Position: 21 
+Rank For Lap: 20 
+Avg.Speed: 15.66
+Crossed @: 1:46 PM">18:06</td></tr>
+<tr><td>DNF</td><td>306</td><td><b>Rowan&nbsp;Hubbard</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;17</b>&nbsp;from&nbsp;Nepean</td><td align="right">14:52.45</td><td colspan="2" align="center">cramps</td><td align="right" title="Time: 14:52.45
+Cummulative: 14:52.45
+Position: 14 
+Rank For Lap: 14 
+Avg.Speed: 19.07
+Crossed @: 1:08 PM">14:52</td><td></td><td></td></tr>
+</tbody></table></td></tr>
+<tr><td><label id="updated">Updated @ </label>15:42:47 2026-10-06</td></tr>
+<tr><td align="center"><table class="rr"><caption>School Best 3 results for Senior&nbsp;Men</caption><thead><tr><th>School</th><th>Combined Time</th><th>Counting</th><th title="Rider's Time">Rider&nbsp;#1</th><th title="Rider's Time">Rider&nbsp;#2</th><th title="Rider's Time">Rider&nbsp;#3</th></tr></thead>
+<tfoot><tr><td class="rrInfo" colspan="7">School Best 3 results for Senior&nbsp;Men</td></tr></tfoot><tbody>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b></td><td><b>2:04:15.68</b></td><td>3 of 8</td><td title="40:46.03">Alex&nbsp;Crankford</td><td title="41:10.09">Jamie&nbsp;Saddler</td><td title="42:19.55">Hayden&nbsp;Rimsby</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;6</b></td><td><b>2:04:32.54</b></td><td>3 of 3</td><td title="38:35.45">Avery&nbsp;Chainey</td><td title="41:21.16">Quinn&nbsp;Sprocket</td><td title="44:35.92">Rowan&nbsp;Brakeley</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;12</b></td><td><b>2:29:40.09</b></td><td>3 of 4</td><td title="46:51.54">Rowan&nbsp;Pedalton</td><td title="50:32.35">Jordan&nbsp;Treadwell</td><td title="52:16.19">Drew&nbsp;Sprocket</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b></td><td>1:41:46.66</td><td>2 of 2</td><td title="50:09.18">Morgan&nbsp;Spokesman</td><td title="51:37.48">Drew&nbsp;Cogsworth</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;7</b></td><td>38:34.76</td><td>1 of 1</td><td title="38:34.76">Rowan&nbsp;Saddler</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;4</b></td><td>44:31.35</td><td>1 of 1</td><td title="44:31.35">Skyler&nbsp;Brakeley</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;8</b></td><td>44:50.61</td><td>1 of 1</td><td title="44:50.61">Emerson&nbsp;Saddler</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;1</b></td><td>46:39.51</td><td>1 of 1</td><td title="46:39.51">Sam&nbsp;Gearwood</td></tr>
+</tbody></table></td></tr>
+<tr><td><div class="ReturnToRaceCats"><a href="#tblCat1">return to list of categories</a></div></td></tr></table></div>
+<div class="RaceResults"><table id="rrCatSRF" class="RaceResults"><tr><td align="center"><table class="RaceTitleAndLocation"><tr><td class="RaceTitle">Test&nbsp;Cycling&nbsp;Club&nbsp;14&nbsp;High&nbsp;School&nbsp;Invitational</td></tr><tr><td class="RaceLocation">Wesley&nbsp;Clover&nbsp;Parks,&nbsp;Ottawa,&nbsp;ON, Tuesday&nbsp;October&nbsp;6,&nbsp;2026</td></tr></table></td></tr><tr><td align="center"><table class="rr"><caption>Senior&nbsp;Women</caption><thead><tr><td colspan="9" class="rrInfo">Start, <small>Scheduled:</small> 12:54 PM <small>Actual:</small> 12:54:30.9, <small>Distance:</small> 14.18 Km, <small>Laps:</small> 3, <small>Participants:</small> 5</td></tr>
+<tr><th>Place</th><th>Plate</th><th>Name</th><th>School</th><th>Time</th><th title="Time behind the leader"><small>Difference</small></th><th title="Average speed in Kilometres per hour per hour">&nbsp;Speed</th><th title="Lap 1
+Distance: 4.728
+-> Lap time">Lap&nbsp;1</th><th title="Lap 2
+Distance: 4.728
+-> Lap time">Lap&nbsp;2</th><th title="Lap 3
+Distance: 4.728
+-> Lap time">Lap&nbsp;3</th></tr>
+</thead><tfoot><tr><td class="rrInfo" colspan="9">Organizer: Osmond Bakker, Timing: Allan Hawley</td></tr></tfoot>
+<tbody><tr><td>1</td><td>161</td><td><b>Hayden&nbsp;Barend</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>49:04.94</b></td><td></td><td align="right">17.34</td><td align="right" title="Time: 15:44.68
+Cummulative: 15:44.68
+Position: 1 
+Rank For Lap: 1 
+Avg.Speed: 18.02
+Crossed @: 1:10 PM">15:44</td><td align="right" title="Time: 16:32.83
+Cummulative: 32:17.52
+Position: 1 
+Rank For Lap: 1 
+Avg.Speed: 17.14
+Crossed @: 1:26 PM">16:32</td><td align="right" title="Time: 16:47.42
+Cummulative: 49:04.94
+Position: 1 
+Rank For Lap: 1 
+Avg.Speed: 16.90
+Crossed @: 1:43 PM">16:47</td></tr>
+<tr><td>2</td><td>168</td><td><b>Hayden&nbsp;Treadwell</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;9</b>/Nepean</td><td align="right"><b>57:47.27</b></td><td align="right">8:42.3</td><td align="right">14.73</td><td align="right" title="Time: 18:46.51
+Cummulative: 18:46.51
+Position: 2 
+Rank For Lap: 2 
+Avg.Speed: 15.11
+Crossed @: 1:13 PM">18:46</td><td align="right" title="Time: 19:24.68
+Cummulative: 38:11.19
+Position: 2 
+Rank For Lap: 2 
+Avg.Speed: 14.61
+Crossed @: 1:32 PM">19:24</td><td align="right" title="Time: 19:36.07
+Cummulative: 57:47.27
+Position: 2 
+Rank For Lap: 2 
+Avg.Speed: 14.47
+Crossed @: 1:52 PM">19:36</td></tr>
+<tr><td>3</td><td>96</td><td><b>Rowan&nbsp;Hubbard</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>1:03:58.76</b></td><td align="right" title="6:11.4 behind Hayden&nbsp;Treadwell">14:53.8</td><td align="right">13.30</td><td align="right" title="Time: 21:07.97
+Cummulative: 21:07.97
+Position: 3 
+Rank For Lap: 3 
+Avg.Speed: 13.42
+Crossed @: 1:15 PM">21:07</td><td align="right" title="Time: 21:26.29
+Cummulative: 42:34.26
+Position: 3 
+Rank For Lap: 3 
+Avg.Speed: 13.23
+Crossed @: 1:37 PM">21:26</td><td align="right" title="Time: 21:24.50
+Cummulative: 1:03:58.76
+Position: 3 
+Rank For Lap: 3 
+Avg.Speed: 13.25
+Crossed @: 1:58 PM">21:24</td></tr>
+<tr><td>4</td><td>93</td><td><b>Casey&nbsp;Brakeley</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>1:08:32.93</b></td><td align="right" title="4:34.1 behind Rowan&nbsp;Hubbard">19:27.9</td><td align="right">12.42</td><td align="right" title="Time: 21:44.53
+Cummulative: 21:44.53
+Position: 4 
+Rank For Lap: 4 
+Avg.Speed: 13.05
+Crossed @: 1:16 PM">21:44</td><td align="right" title="Time: 23:18.79
+Cummulative: 45:03.33
+Position: 4 
+Rank For Lap: 4 
+Avg.Speed: 12.17
+Crossed @: 1:39 PM">23:18</td><td align="right" title="Time: 23:29.60
+Cummulative: 1:08:32.93
+Position: 4 
+Rank For Lap: 4 
+Avg.Speed: 12.07
+Crossed @: 2:03 PM">23:29</td></tr>
+<tr><td>5</td><td>95</td><td><b>Parker&nbsp;Fender</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>1:16:51.12</b></td><td align="right" title="8:18.1 behind Casey&nbsp;Brakeley">27:46.1</td><td align="right">11.07</td><td align="right" title="Time: 23:03.78
+Cummulative: 23:03.78
+Position: 5 
+Rank For Lap: 5 
+Avg.Speed: 12.30
+Crossed @: 1:17 PM">23:03</td><td align="right" title="Time: 26:15.66
+Cummulative: 49:19.45
+Position: 5 
+Rank For Lap: 5 
+Avg.Speed: 10.80
+Crossed @: 1:43 PM">26:15</td><td align="right" title="Time: 27:31.66
+Cummulative: 1:16:51.12
+Position: 5 
+Rank For Lap: 5 
+Avg.Speed: 10.31
+Crossed @: 2:11 PM">27:31</td></tr>
+</tbody></table></td></tr>
+<tr><td><label id="updated">Updated @ </label>15:42:47 2026-10-06</td></tr>
+<tr><td align="center"><table class="rr"><caption>School Best 3 results for Senior&nbsp;Women</caption><thead><tr><th>School</th><th>Combined Time</th><th>Counting</th><th title="Rider's Time">Rider&nbsp;#1</th><th title="Rider's Time">Rider&nbsp;#2</th><th title="Rider's Time">Rider&nbsp;#3</th></tr></thead>
+<tfoot><tr><td class="rrInfo" colspan="7">School Best 3 results for Senior&nbsp;Women</td></tr></tfoot><tbody>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b></td><td><b>3:29:22.82</b></td><td>3 of 3</td><td title="1:03:58.76">Rowan&nbsp;Hubbard</td><td title="1:08:32.93">Casey&nbsp;Brakeley</td><td title="1:16:51.12">Parker&nbsp;Fender</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b></td><td>49:04.94</td><td>1 of 1</td><td title="49:04.94">Hayden&nbsp;Barend</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;9</b></td><td>57:47.27</td><td>1 of 1</td><td title="57:47.27">Hayden&nbsp;Treadwell</td></tr>
+</tbody></table></td></tr>
+<tr><td><div class="ReturnToRaceCats"><a href="#tblCat1">return to list of categories</a></div></td></tr></table></div>
+<div class="RaceResults"><table id="rrCatJRM" class="RaceResults"><tr><td align="center"><table class="RaceTitleAndLocation"><tr><td class="RaceTitle">Test&nbsp;Cycling&nbsp;Club&nbsp;14&nbsp;High&nbsp;School&nbsp;Invitational</td></tr><tr><td class="RaceLocation">Wesley&nbsp;Clover&nbsp;Parks,&nbsp;Ottawa,&nbsp;ON, Tuesday&nbsp;October&nbsp;6,&nbsp;2026</td></tr></table></td></tr><tr><td align="center"><table class="rr"><caption>Junior&nbsp;Boys</caption><thead><tr><td colspan="8" class="rrInfo">Start, <small>Scheduled:</small> 11:26 AM <small>Actual:</small> 11:26:57.1, <small>Distance:</small> 9.46 Km, <small>Laps:</small> 2, <small>Participants:</small> 23</td></tr>
+<tr><th>Place</th><th>Plate</th><th>Name</th><th>School</th><th>Time</th><th title="Time behind the leader"><small>Difference</small></th><th title="Average speed in Kilometres per hour per hour">&nbsp;Speed</th><th title="Lap 1
+Distance: 4.728
+-> Lap time">Lap&nbsp;1</th><th title="Lap 2
+Distance: 4.728
+-> Lap time">Lap&nbsp;2</th></tr>
+</thead><tfoot><tr><td class="rrInfo" colspan="8">Organizer: Osmond Bakker, Timing: Allan Hawley</td></tr></tfoot>
+<tbody><tr><td>1</td><td>243</td><td><b>Alex&nbsp;Spokesman</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Nepean</td><td align="right"><b>26:53.92</b></td><td></td><td align="right">21.09</td><td align="right" title="Time: 13:48.47
+Cummulative: 13:48.47
+Position: 1 
+Rank For Lap: 1 
+Avg.Speed: 20.54
+Crossed @: 11:40 AM">13:48</td><td align="right" title="Time: 13:05.45
+Cummulative: 26:53.92
+Position: 1 
+Rank For Lap: 1 
+Avg.Speed: 21.67
+Crossed @: 11:53 AM">13:05</td></tr>
+<tr><td>2</td><td>273</td><td><b>Drew&nbsp;Derailleur</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Barrhaven</td><td align="right"><b>27:04.77</b></td><td align="right">10.8</td><td align="right">20.95</td><td align="right" title="Time: 13:51.44
+Cummulative: 13:51.44
+Position: 2 
+Rank For Lap: 2 
+Avg.Speed: 20.47
+Crossed @: 11:40 AM">13:51</td><td align="right" title="Time: 13:13.32
+Cummulative: 27:04.77
+Position: 2 
+Rank For Lap: 2 
+Avg.Speed: 21.45
+Crossed @: 11:54 AM">13:13</td></tr>
+<tr><td>3</td><td>276</td><td><b>Casey&nbsp;Chainey</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>27:09.55</b></td><td align="right" title="4.7 behind Drew&nbsp;Derailleur">15.6</td><td align="right">20.89</td><td align="right" title="Time: 13:53.23
+Cummulative: 13:53.23
+Position: 3 
+Rank For Lap: 3 
+Avg.Speed: 20.43
+Crossed @: 11:40 AM">13:53</td><td align="right" title="Time: 13:16.32
+Cummulative: 27:09.55
+Position: 3 
+Rank For Lap: 3 
+Avg.Speed: 21.37
+Crossed @: 11:54 AM">13:16</td></tr>
+<tr><td>4</td><td>290</td><td><b>Drew&nbsp;Hubbard</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>28:04.71</b></td><td align="right" title="55.1 behind Casey&nbsp;Chainey">1:10.7</td><td align="right">20.21</td><td align="right" title="Time: 13:53.56
+Cummulative: 13:53.56
+Position: 4 
+Rank For Lap: 4 
+Avg.Speed: 20.42
+Crossed @: 11:40 AM">13:53</td><td align="right" title="Time: 14:11.15
+Cummulative: 28:04.71
+Position: 4 
+Rank For Lap: 4 
+Avg.Speed: 20.00
+Crossed @: 11:55 AM">14:11</td></tr>
+<tr><td>5</td><td>274</td><td><b>Riley&nbsp;Sprocket</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>29:14.51</b></td><td align="right" title="1:09.8 behind Drew&nbsp;Hubbard">2:20.5</td><td align="right">19.40</td><td align="right" title="Time: 14:27.15
+Cummulative: 14:27.15
+Position: 5 
+Rank For Lap: 5 
+Avg.Speed: 19.63
+Crossed @: 11:41 AM">14:27</td><td align="right" title="Time: 14:47.36
+Cummulative: 29:14.51
+Position: 5 
+Rank For Lap: 6 
+Avg.Speed: 19.18
+Crossed @: 11:56 AM">14:47</td></tr>
+<tr><td>6</td><td>244</td><td><b>Taylor&nbsp;Wheelock</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Barrhaven</td><td align="right"><b>29:39.40</b></td><td align="right" title="24.8 behind Riley&nbsp;Sprocket">2:45.4</td><td align="right">19.13</td><td align="right" title="Time: 14:59.49
+Cummulative: 14:59.49
+Position: 9 
+Rank For Lap: 9 
+Avg.Speed: 18.92
+Crossed @: 11:41 AM">14:59</td><td align="right" title="Time: 14:39.91
+Cummulative: 29:39.40
+Position: 6 
+Rank For Lap: 5 
+Avg.Speed: 19.34
+Crossed @: 11:56 AM">14:39</td></tr>
+<tr><td>7</td><td>294</td><td><b>Morgan&nbsp;Cogsworth</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>29:46.38</b></td><td align="right" title="6.9 behind Taylor&nbsp;Wheelock">2:52.4</td><td align="right">19.06</td><td align="right" title="Time: 14:35.37
+Cummulative: 14:35.37
+Position: 6 
+Rank For Lap: 6 
+Avg.Speed: 19.44
+Crossed @: 11:41 AM">14:35</td><td align="right" title="Time: 15:11.00
+Cummulative: 29:46.38
+Position: 7 
+Rank For Lap: 7 
+Avg.Speed: 18.68
+Crossed @: 11:56 AM">15:11</td></tr>
+<tr><td>8</td><td>271</td><td><b>Hayden&nbsp;Derailleur</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>30:26.90</b></td><td align="right" title="40.5 behind Morgan&nbsp;Cogsworth">3:32.9</td><td align="right">18.63</td><td align="right" title="Time: 14:47.58
+Cummulative: 14:47.58
+Position: 7 
+Rank For Lap: 7 
+Avg.Speed: 19.18
+Crossed @: 11:41 AM">14:47</td><td align="right" title="Time: 15:39.31
+Cummulative: 30:26.90
+Position: 8 
+Rank For Lap: 8 
+Avg.Speed: 18.12
+Crossed @: 11:57 AM">15:39</td></tr>
+<tr><td>9</td><td>284</td><td><b>Casey&nbsp;Cogsworth</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Nepean</td><td align="right"><b>31:00.39</b></td><td align="right" title="33.4 behind Hayden&nbsp;Derailleur">4:06.4</td><td align="right">18.30</td><td align="right" title="Time: 14:53.96
+Cummulative: 14:53.96
+Position: 8 
+Rank For Lap: 8 
+Avg.Speed: 19.04
+Crossed @: 11:41 AM">14:53</td><td align="right" title="Time: 16:06.42
+Cummulative: 31:00.39
+Position: 9 
+Rank For Lap: 10 
+Avg.Speed: 17.61
+Crossed @: 11:57 AM">16:06</td></tr>
+<tr><td>10</td><td>278</td><td><b>Avery&nbsp;Cogsworth</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;10</b>/Gloucester</td><td align="right"><b>31:04.71</b></td><td align="right" title="4.3 behind Casey&nbsp;Cogsworth">4:10.7</td><td align="right">18.26</td><td align="right" title="Time: 15:07.18
+Cummulative: 15:07.18
+Position: 10 
+Rank For Lap: 10 
+Avg.Speed: 18.76
+Crossed @: 11:42 AM">15:07</td><td align="right" title="Time: 15:57.52
+Cummulative: 31:04.71
+Position: 10 
+Rank For Lap: 9 
+Avg.Speed: 17.78
+Crossed @: 11:58 AM">15:57</td></tr>
+<tr><td>11</td><td>235</td><td><b>Taylor&nbsp;Sprocket</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>32:42.92</b></td><td align="right" title="1:38.2 behind Avery&nbsp;Cogsworth">5:48.9</td><td align="right">17.34</td><td align="right" title="Time: 16:26.42
+Cummulative: 16:26.42
+Position: 13 
+Rank For Lap: 13 
+Avg.Speed: 17.26
+Crossed @: 11:43 AM">16:26</td><td align="right" title="Time: 16:16.49
+Cummulative: 32:42.92
+Position: 11 
+Rank For Lap: 12 
+Avg.Speed: 17.43
+Crossed @: 11:59 AM">16:16</td></tr>
+<tr><td>12</td><td>292</td><td><b>Parker&nbsp;Fender</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Barrhaven</td><td align="right"><b>32:43.96</b></td><td align="right" title="1.0 behind Taylor&nbsp;Sprocket">5:50.0</td><td align="right">17.33</td><td align="right" title="Time: 16:16.18
+Cummulative: 16:16.18
+Position: 11 
+Rank For Lap: 11 
+Avg.Speed: 17.44
+Crossed @: 11:43 AM">16:16</td><td align="right" title="Time: 16:27.78
+Cummulative: 32:43.96
+Position: 12 
+Rank For Lap: 13 
+Avg.Speed: 17.23
+Crossed @: 11:59 AM">16:27</td></tr>
+<tr><td>13</td><td>279</td><td><b>Hayden&nbsp;Hubbard</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Barrhaven</td><td align="right"><b>33:18.43</b></td><td align="right" title="34.4 behind Parker&nbsp;Fender">6:24.5</td><td align="right">17.03</td><td align="right" title="Time: 16:24.43
+Cummulative: 16:24.43
+Position: 12 
+Rank For Lap: 12 
+Avg.Speed: 17.29
+Crossed @: 11:43 AM">16:24</td><td align="right" title="Time: 16:53.99
+Cummulative: 33:18.43
+Position: 13 
+Rank For Lap: 14 
+Avg.Speed: 16.79
+Crossed @: 12:00 PM">16:53</td></tr>
+<tr><td>14</td><td>272</td><td><b>Hayden&nbsp;Crankford</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;12</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>33:43.40</b></td><td align="right" title="24.9 behind Hayden&nbsp;Hubbard">6:49.4</td><td align="right">16.82</td><td align="right" title="Time: 17:36.24
+Cummulative: 17:36.24
+Position: 17 
+Rank For Lap: 17 
+Avg.Speed: 16.11
+Crossed @: 11:44 AM">17:36</td><td align="right" title="Time: 16:07.15
+Cummulative: 33:43.40
+Position: 14 
+Rank For Lap: 11 
+Avg.Speed: 17.60
+Crossed @: 12:00 PM">16:07</td></tr>
+<tr><td>15</td><td>280</td><td><b>Emerson&nbsp;Rimsby</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>34:28.03</b></td><td align="right" title="44.6 behind Hayden&nbsp;Crankford">7:34.1</td><td align="right">16.46</td><td align="right" title="Time: 16:35.51
+Cummulative: 16:35.51
+Position: 14 
+Rank For Lap: 14 
+Avg.Speed: 17.10
+Crossed @: 11:43 AM">16:35</td><td align="right" title="Time: 17:52.52
+Cummulative: 34:28.03
+Position: 15 
+Rank For Lap: 15 
+Avg.Speed: 15.87
+Crossed @: 12:01 PM">17:52</td></tr>
+<tr><td>16</td><td>239</td><td><b>Alex&nbsp;Brakeley</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;8</b>/Nepean</td><td align="right"><b>35:01.51</b></td><td align="right" title="33.4 behind Emerson&nbsp;Rimsby">8:07.5</td><td align="right">16.20</td><td align="right" title="Time: 16:56.61
+Cummulative: 16:56.61
+Position: 15 
+Rank For Lap: 15 
+Avg.Speed: 16.74
+Crossed @: 11:43 AM">16:56</td><td align="right" title="Time: 18:04.89
+Cummulative: 35:01.51
+Position: 16 
+Rank For Lap: 16 
+Avg.Speed: 15.69
+Crossed @: 12:01 PM">18:04</td></tr>
+<tr><td>17</td><td>281</td><td><b>Casey&nbsp;Rimsby</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;12</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>36:51.30</b></td><td align="right" title="1:49.7 behind Alex&nbsp;Brakeley">9:57.3</td><td align="right">15.39</td><td align="right" title="Time: 18:00.70
+Cummulative: 18:00.70
+Position: 18 
+Rank For Lap: 18 
+Avg.Speed: 15.75
+Crossed @: 11:44 AM">18:00</td><td align="right" title="Time: 18:50.60
+Cummulative: 36:51.30
+Position: 17 
+Rank For Lap: 17 
+Avg.Speed: 15.05
+Crossed @: 12:03 PM">18:50</td></tr>
+<tr><td>18</td><td>309</td><td><b>Emerson&nbsp;Pedalton</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>39:03.29</b></td><td align="right" title="2:11.9 behind Casey&nbsp;Rimsby">12:09.3</td><td align="right">14.53</td><td align="right" title="Time: 18:45.21
+Cummulative: 18:45.21
+Position: 20 
+Rank For Lap: 19 
+Avg.Speed: 15.13
+Crossed @: 11:45 AM">18:45</td><td align="right" title="Time: 20:18.08
+Cummulative: 39:03.29
+Position: 18 
+Rank For Lap: 18 
+Avg.Speed: 13.97
+Crossed @: 12:06 PM">20:18</td></tr>
+<tr><td>19</td><td>231</td><td><b>Taylor&nbsp;Cogsworth</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Nepean</td><td align="right"><b>42:29.80</b></td><td align="right" title="3:26.5 behind Emerson&nbsp;Pedalton">15:35.8</td><td align="right">13.35</td><td align="right" title="Time: 20:24.36
+Cummulative: 20:24.36
+Position: 21 
+Rank For Lap: 20 
+Avg.Speed: 13.90
+Crossed @: 11:47 AM">20:24</td><td align="right" title="Time: 22:05.43
+Cummulative: 42:29.80
+Position: 19 
+Rank For Lap: 19 
+Avg.Speed: 12.84
+Crossed @: 12:09 PM">22:05</td></tr>
+<tr><td>20</td><td>245</td><td><b>Casey&nbsp;Cogsworth</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Barrhaven</td><td align="right"><b>43:46.24</b></td><td align="right" title="1:16.4 behind Taylor&nbsp;Cogsworth">16:52.3</td><td align="right">12.96</td><td align="right" title="Time: 17:18.20
+Cummulative: 17:18.20
+Position: 16 
+Rank For Lap: 16 
+Avg.Speed: 16.39
+Crossed @: 11:44 AM">17:18</td><td align="right" title="Time: 26:28.04
+Cummulative: 43:46.24
+Position: 20 
+Rank For Lap: 22 
+Avg.Speed: 10.72
+Crossed @: 12:10 PM">26:28</td></tr>
+<tr><td>21</td><td>232</td><td><b>Sam&nbsp;Chainey</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Barrhaven</td><td align="right"><b>45:38.79</b></td><td align="right" title="1:52.5 behind Casey&nbsp;Cogsworth">18:44.8</td><td align="right">12.43</td><td align="right" title="Time: 20:34.88
+Cummulative: 20:34.88
+Position: 22 
+Rank For Lap: 21 
+Avg.Speed: 13.78
+Crossed @: 11:47 AM">20:34</td><td align="right" title="Time: 25:03.90
+Cummulative: 45:38.79
+Position: 21 
+Rank For Lap: 20 
+Avg.Speed: 11.32
+Crossed @: 12:12 PM">25:03</td></tr>
+<tr><td>22</td><td>277</td><td><b>Emerson&nbsp;Wheelock</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>47:14.51</b></td><td align="right" title="1:35.7 behind Sam&nbsp;Chainey">20:20.5</td><td align="right">12.01</td><td align="right" title="Time: 21:15.94
+Cummulative: 21:15.94
+Position: 23 
+Rank For Lap: 22 
+Avg.Speed: 13.34
+Crossed @: 11:48 AM">21:15</td><td align="right" title="Time: 25:58.57
+Cummulative: 47:14.51
+Position: 22 
+Rank For Lap: 21 
+Avg.Speed: 10.92
+Crossed @: 12:14 PM">25:58</td></tr>
+</tbody></table></td></tr>
+<tr><td><label id="prelim">Preliminary Results - </label>96%<label id="waiting4"> complete, waiting for </label>1. <label id="updated">Updated @ </label>15:42:47 2026-10-06</td></tr>
+<tr><td align="center"><table class="rr"><caption>School Best 3 results for Junior&nbsp;Boys</caption><thead><tr><th>School</th><th>Combined Time</th><th>Counting</th><th title="Rider's Time">Rider&nbsp;#1</th><th title="Rider's Time">Rider&nbsp;#2</th><th title="Rider's Time">Rider&nbsp;#3</th></tr></thead>
+<tfoot><tr><td class="rrInfo" colspan="7">School Best 3 results for Junior&nbsp;Boys</td></tr></tfoot><tbody>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b></td><td><b>1:23:38.10</b></td><td>3 of 9</td><td title="26:53.92">Alex&nbsp;Spokesman</td><td title="27:04.77">Drew&nbsp;Derailleur</td><td title="29:39.40">Taylor&nbsp;Wheelock</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b></td><td><b>1:24:28.78</b></td><td>3 of 7</td><td title="27:09.55">Casey&nbsp;Chainey</td><td title="28:04.71">Drew&nbsp;Hubbard</td><td title="29:14.51">Riley&nbsp;Sprocket</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;12</b></td><td>1:10:34.71</td><td>2 of 2</td><td title="33:43.40">Hayden&nbsp;Crankford</td><td title="36:51.30">Casey&nbsp;Rimsby</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b></td><td>1:13:31.33</td><td>2 of 2</td><td title="34:28.03">Emerson&nbsp;Rimsby</td><td title="39:03.29">Emerson&nbsp;Pedalton</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;10</b></td><td>31:04.71</td><td>1 of 1</td><td title="31:04.71">Avery&nbsp;Cogsworth</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;8</b></td><td>35:01.51</td><td>1 of 1</td><td title="35:01.51">Alex&nbsp;Brakeley</td></tr>
+</tbody></table></td></tr>
+<tr><td><div class="ReturnToRaceCats"><a href="#tblCat1">return to list of categories</a></div></td></tr></table></div>
+<div class="RaceResults"><table id="rrCatJRF" class="RaceResults"><tr><td align="center"><table class="RaceTitleAndLocation"><tr><td class="RaceTitle">Test&nbsp;Cycling&nbsp;Club&nbsp;14&nbsp;High&nbsp;School&nbsp;Invitational</td></tr><tr><td class="RaceLocation">Wesley&nbsp;Clover&nbsp;Parks,&nbsp;Ottawa,&nbsp;ON, Tuesday&nbsp;October&nbsp;6,&nbsp;2026</td></tr></table></td></tr><tr><td align="center"><table class="rr"><caption>Junior&nbsp;Girls</caption><thead><tr><td colspan="8" class="rrInfo">Start, <small>Scheduled:</small> 11:27 AM <small>Actual:</small> 11:27:28.5, <small>Distance:</small> 9.46 Km, <small>Laps:</small> 2, <small>Participants:</small> 5</td></tr>
+<tr><th>Place</th><th>Plate</th><th>Name</th><th>School</th><th>Time</th><th title="Time behind the leader"><small>Difference</small></th><th title="Average speed in Kilometres per hour per hour">&nbsp;Speed</th><th title="Lap 1
+Distance: 4.728
+-> Lap time">Lap&nbsp;1</th><th title="Lap 2
+Distance: 4.728
+-> Lap time">Lap&nbsp;2</th></tr>
+</thead><tfoot><tr><td class="rrInfo" colspan="8">Organizer: Osmond Bakker, Timing: Allan Hawley</td></tr></tfoot>
+<tbody><tr><td>1</td><td>94</td><td><b>Taylor&nbsp;Pedalton</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>34:57.78</b></td><td></td><td align="right">16.23</td><td align="right" title="Time: 17:21.92
+Cummulative: 17:21.92
+Position: 1 
+Rank For Lap: 1 
+Avg.Speed: 16.34
+Crossed @: 11:44 AM">17:21</td><td align="right" title="Time: 17:35.85
+Cummulative: 34:57.78
+Position: 1 
+Rank For Lap: 1 
+Avg.Speed: 16.12
+Crossed @: 12:02 PM">17:35</td></tr>
+<tr><td>2</td><td>162</td><td><b>Jordan&nbsp;Saddler</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Barrhaven</td><td align="right"><b>39:09.21</b></td><td align="right">4:11.4</td><td align="right">14.49</td><td align="right" title="Time: 19:50.97
+Cummulative: 19:50.97
+Position: 2 
+Rank For Lap: 2 
+Avg.Speed: 14.29
+Crossed @: 11:47 AM">19:50</td><td align="right" title="Time: 19:18.24
+Cummulative: 39:09.21
+Position: 2 
+Rank For Lap: 2 
+Avg.Speed: 14.70
+Crossed @: 12:06 PM">19:18</td></tr>
+<tr><td>3</td><td>169</td><td><b>Hayden&nbsp;Cogsworth</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>44:02.55</b></td><td align="right" title="4:53.3 behind Jordan&nbsp;Saddler">9:04.7</td><td align="right">12.88</td><td align="right" title="Time: 21:04.99
+Cummulative: 21:04.99
+Position: 3 
+Rank For Lap: 3 
+Avg.Speed: 13.46
+Crossed @: 11:48 AM">21:04</td><td align="right" title="Time: 22:57.56
+Cummulative: 44:02.55
+Position: 3 
+Rank For Lap: 3 
+Avg.Speed: 12.36
+Crossed @: 12:11 PM">22:57</td></tr>
+<tr><td>4</td><td>170</td><td><b>Parker&nbsp;Pedalton</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Nepean</td><td align="right"><b>46:39.56</b></td><td align="right" title="2:37.0 behind Hayden&nbsp;Cogsworth">11:41.7</td><td align="right">12.16</td><td align="right" title="Time: 22:59.65
+Cummulative: 22:59.65
+Position: 4 
+Rank For Lap: 4 
+Avg.Speed: 12.34
+Crossed @: 11:50 AM">22:59</td><td align="right" title="Time: 23:39.91
+Cummulative: 46:39.56
+Position: 4 
+Rank For Lap: 4 
+Avg.Speed: 11.99
+Crossed @: 12:14 PM">23:39</td></tr>
+</tbody></table></td></tr>
+<tr><td><label id="prelim">Preliminary Results - </label>80%<label id="waiting4"> complete, waiting for </label>1. <label id="updated">Updated @ </label>15:42:47 2026-10-06</td></tr>
+<tr><td align="center"><table class="rr"><caption>School Best 3 results for Junior&nbsp;Girls</caption><thead><tr><th>School</th><th>Combined Time</th><th>Counting</th><th title="Rider's Time">Rider&nbsp;#1</th><th title="Rider's Time">Rider&nbsp;#2</th><th title="Rider's Time">Rider&nbsp;#3</th></tr></thead>
+<tfoot><tr><td class="rrInfo" colspan="7">School Best 3 results for Junior&nbsp;Girls</td></tr></tfoot><tbody>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b></td><td>1:19:00.33</td><td>2 of 2</td><td title="34:57.78">Taylor&nbsp;Pedalton</td><td title="44:02.55">Hayden&nbsp;Cogsworth</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b></td><td>1:25:48.78</td><td>2 of 2</td><td title="39:09.21">Jordan&nbsp;Saddler</td><td title="46:39.56">Parker&nbsp;Pedalton</td></tr>
+</tbody></table></td></tr>
+<tr><td><div class="ReturnToRaceCats"><a href="#tblCat1">return to list of categories</a></div></td></tr></table></div>
+<div class="RaceResults"><table id="rrCatG9M" class="RaceResults"><tr><td align="center"><table class="RaceTitleAndLocation"><tr><td class="RaceTitle">Test&nbsp;Cycling&nbsp;Club&nbsp;14&nbsp;High&nbsp;School&nbsp;Invitational</td></tr><tr><td class="RaceLocation">Wesley&nbsp;Clover&nbsp;Parks,&nbsp;Ottawa,&nbsp;ON, Tuesday&nbsp;October&nbsp;6,&nbsp;2026</td></tr></table></td></tr><tr><td align="center"><table class="rr"><caption>Novice&nbsp;Boys</caption><thead><tr><td colspan="7" class="rrInfo">Start, <small>Scheduled:</small> 10:30 AM <small>Actual:</small> 10:28:41.9, <small>Distance:</small> 4.73 Km, <small>Participants:</small> 15</td></tr>
+<tr><th>Place</th><th>Plate</th><th>Name</th><th>School</th><th>Time</th><th title="Time behind the leader"><small>Difference</small></th><th title="Average speed in Kilometres per hour per hour">&nbsp;Speed</th></tr>
+</thead><tfoot><tr><td class="rrInfo" colspan="7">Organizer: Osmond Bakker, Timing: Allan Hawley</td></tr></tfoot>
+<tbody><tr><td>1</td><td>251</td><td><b>Drew&nbsp;Crankford</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Nepean</td><td align="right"><b>12:33.76</b></td><td></td><td align="right">22.58</td></tr>
+<tr><td>2</td><td>246</td><td><b>Quinn&nbsp;Brakeley</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;18</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>13:44.49</b></td><td align="right">1:10.7</td><td align="right">20.64</td></tr>
+<tr><td>3</td><td>236</td><td><b>Jordan&nbsp;Derailleur</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>14:10.10</b></td><td align="right" title="25.6 behind Quinn&nbsp;Brakeley">1:36.3</td><td align="right">20.02</td></tr>
+<tr><td>4</td><td>237</td><td><b>Alex&nbsp;Crankford</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>14:18.28</b></td><td align="right" title="8.1 behind Jordan&nbsp;Derailleur">1:44.5</td><td align="right">19.83</td></tr>
+<tr><td>5</td><td>242</td><td><b>Emerson&nbsp;Sprocket</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>14:53.01</b></td><td align="right" title="34.7 behind Alex&nbsp;Crankford">2:19.2</td><td align="right">19.06</td></tr>
+<tr><td>6</td><td>240</td><td><b>Skyler&nbsp;Chainey</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>14:59.01</b></td><td align="right" title="6.0 behind Emerson&nbsp;Sprocket">2:25.2</td><td align="right">18.93</td></tr>
+<tr><td>7</td><td>288</td><td><b>Jordan&nbsp;Saddler</b></td><td title="From Ottawa"><b>Test&nbsp;Cycling&nbsp;Club&nbsp;3</b></td><td align="right"><b>15:01.48</b></td><td align="right" title="2.4 behind Skyler&nbsp;Chainey">2:27.7</td><td align="right">18.88</td></tr>
+<tr><td>8</td><td>247</td><td><b>Rowan&nbsp;Treadwell</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Nepean</td><td align="right"><b>15:33.92</b></td><td align="right" title="32.4 behind Jordan&nbsp;Saddler">3:00.1</td><td align="right">18.23</td></tr>
+<tr><td>9</td><td>283</td><td><b>Alex&nbsp;Rimsby</b></td><td title="From Ottawa"><b>Test&nbsp;Cycling&nbsp;Club&nbsp;3</b></td><td align="right"><b>15:34.69</b></td><td align="right" title="0.77 behind Rowan&nbsp;Treadwell">3:00.9</td><td align="right">18.21</td></tr>
+<tr><td>10</td><td>249</td><td><b>Rowan&nbsp;Crankford</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>15:44.02</b></td><td align="right" title="9.3 behind Alex&nbsp;Rimsby">3:10.2</td><td align="right">18.03</td></tr>
+<tr><td>11</td><td>248</td><td><b>Sam&nbsp;Hubbard</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>16:41.56</b></td><td align="right" title="57.5 behind Rowan&nbsp;Crankford">4:07.8</td><td align="right">16.99</td></tr>
+<tr><td>12</td><td>238</td><td><b>Jamie&nbsp;Cogsworth</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Nepean</td><td align="right"><b>16:57.00</b></td><td align="right" title="15.4 behind Sam&nbsp;Hubbard">4:23.2</td><td align="right">16.74</td></tr>
+<tr><td>13</td><td>241</td><td><b>Quinn&nbsp;Rimsby</b></td><td>from&nbsp;Stittsville</td><td align="right"><b>18:10.60</b></td><td align="right" title="1:13.6 behind Jamie&nbsp;Cogsworth">5:36.8</td><td align="right">15.61</td></tr>
+<tr><td>DNF</td><td>250</td><td><b>Sam&nbsp;Spokesman</b></td><td title="From Gloucester"><b>Test&nbsp;Cycling&nbsp;Club&nbsp;2</b></td><td align="right">31:36.00</td><td colspan="2" align="center">Got&nbsp;Lost</td></tr>
+<tr><td>DNS</td><td>234</td><td><b>Jamie&nbsp;Saddler</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"></td><td colspan="2" align="center"></td></tr>
+<tr><td>DNS</td><td>252</td><td><b>Casey&nbsp;Spokesman</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Barrhaven</td><td align="right"></td><td colspan="2" align="center"></td></tr>
+</tbody></table></td></tr>
+<tr><td><label id="prelim">Preliminary Results - </label>94%<label id="waiting4"> complete, waiting for </label>1. <label id="updated">Updated @ </label>15:42:47 2026-10-06</td></tr>
+<tr><td align="center"><table class="rr"><caption>School Best 3 results for Novice&nbsp;Boys</caption><thead><tr><th>School</th><th>Combined Time</th><th>Counting</th><th title="Rider's Time">Rider&nbsp;#1</th><th title="Rider's Time">Rider&nbsp;#2</th><th title="Rider's Time">Rider&nbsp;#3</th></tr></thead>
+<tfoot><tr><td class="rrInfo" colspan="7">School Best 3 results for Novice&nbsp;Boys</td></tr></tfoot><tbody>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b></td><td><b>44:12.41</b></td><td>3 of 3</td><td title="14:10.10">Jordan&nbsp;Derailleur</td><td title="14:18.28">Alex&nbsp;Crankford</td><td title="15:44.02">Rowan&nbsp;Crankford</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b></td><td><b>45:04.68</b></td><td>3 of 4</td><td title="12:33.76">Drew&nbsp;Crankford</td><td title="15:33.92">Rowan&nbsp;Treadwell</td><td title="16:57.00">Jamie&nbsp;Cogsworth</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;3</b></td><td>30:36.18</td><td>2 of 2</td><td title="15:01.48">Jordan&nbsp;Saddler</td><td title="15:34.69">Alex&nbsp;Rimsby</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b></td><td>31:34.58</td><td>2 of 3</td><td title="14:53.01">Emerson&nbsp;Sprocket</td><td title="16:41.56">Sam&nbsp;Hubbard</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;18</b></td><td>13:44.49</td><td>1 of 1</td><td title="13:44.49">Quinn&nbsp;Brakeley</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b></td><td>14:59.01</td><td>1 of 1</td><td title="14:59.01">Skyler&nbsp;Chainey</td></tr>
+</tbody></table></td></tr>
+<tr><td><div class="ReturnToRaceCats"><a href="#tblCat1">return to list of categories</a></div></td></tr></table></div>
+<div class="RaceResults"><table id="rrCatG9F" class="RaceResults"><tr><td align="center"><table class="RaceTitleAndLocation"><tr><td class="RaceTitle">Test&nbsp;Cycling&nbsp;Club&nbsp;14&nbsp;High&nbsp;School&nbsp;Invitational</td></tr><tr><td class="RaceLocation">Wesley&nbsp;Clover&nbsp;Parks,&nbsp;Ottawa,&nbsp;ON, Tuesday&nbsp;October&nbsp;6,&nbsp;2026</td></tr></table></td></tr><tr><td align="center"><table class="rr"><caption>Novice&nbsp;Girls</caption><thead><tr><td colspan="7" class="rrInfo">Start, <small>Scheduled:</small> 10:31 AM <small>Actual:</small> 10:29:11.6, <small>Distance:</small> 4.73 Km, <small>Participants:</small> 10</td></tr>
+<tr><th>Place</th><th>Plate</th><th>Name</th><th>School</th><th>Time</th><th title="Time behind the leader"><small>Difference</small></th><th title="Average speed in Kilometres per hour per hour">&nbsp;Speed</th></tr>
+</thead><tfoot><tr><td class="rrInfo" colspan="7">Organizer: Osmond Bakker, Timing: Allan Hawley</td></tr></tfoot>
+<tbody><tr><td>1</td><td>154</td><td><b>Skyler&nbsp;Wheelock</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;18</b>&nbsp;from&nbsp;Dunrobin</td><td align="right"><b>15:04.52</b></td><td></td><td align="right">18.82</td></tr>
+<tr><td>2</td><td>167</td><td><b>Taylor&nbsp;Saddler</b></td><td title="From Ottawa"><b>Test&nbsp;Cycling&nbsp;Club&nbsp;3</b></td><td align="right"><b>16:40.66</b></td><td align="right">1:36.1</td><td align="right">17.01</td></tr>
+<tr><td>3</td><td>152</td><td><b>Avery&nbsp;Pedalton</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>16:50.71</b></td><td align="right" title="10.0 behind Taylor&nbsp;Saddler">1:46.1</td><td align="right">16.84</td></tr>
+<tr><td>4</td><td>156</td><td><b>Morgan&nbsp;Hubbard</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Nepean</td><td align="right"><b>16:53.68</b></td><td align="right" title="2.9 behind Avery&nbsp;Pedalton">1:49.1</td><td align="right">16.79</td></tr>
+<tr><td>5</td><td>155</td><td><b>Rowan&nbsp;Derailleur</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Nepean</td><td align="right"><b>17:35.55</b></td><td align="right" title="41.8 behind Morgan&nbsp;Hubbard">2:31.0</td><td align="right">16.12</td></tr>
+<tr><td>6</td><td>153</td><td><b>Avery&nbsp;Treadwell</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>17:36.07</b></td><td align="right" title="0.51 behind Rowan&nbsp;Derailleur">2:31.5</td><td align="right">16.12</td></tr>
+<tr><td>7</td><td>164</td><td><b>Quinn&nbsp;Pedalton</b></td><td title="From Ottawa"><b>Test&nbsp;Cycling&nbsp;Club&nbsp;3</b></td><td align="right"><b>17:40.17</b></td><td align="right" title="4.0 behind Avery&nbsp;Treadwell">2:35.6</td><td align="right">16.05</td></tr>
+<tr><td>8</td><td>166</td><td><b>Quinn&nbsp;Crankford</b></td><td title="From Ottawa"><b>Test&nbsp;Cycling&nbsp;Club&nbsp;3</b></td><td align="right"><b>19:05.70</b></td><td align="right" title="1:25.5 behind Quinn&nbsp;Pedalton">4:01.1</td><td align="right">14.86</td></tr>
+<tr><td>9</td><td>165</td><td><b>Jamie&nbsp;Derailleur</b></td><td title="From Ottawa"><b>Test&nbsp;Cycling&nbsp;Club&nbsp;3</b></td><td align="right"><b>26:50.66</b></td><td align="right" title="7:44.9 behind Quinn&nbsp;Crankford">11:46.1</td><td align="right">10.57</td></tr>
+</tbody></table></td></tr>
+<tr><td><label id="prelim">Preliminary Results - </label>90%<label id="waiting4"> complete, waiting for </label>1. <label id="updated">Updated @ </label>15:42:47 2026-10-06</td></tr>
+<tr><td align="center"><table class="rr"><caption>School Best 3 results for Novice&nbsp;Girls</caption><thead><tr><th>School</th><th>Combined Time</th><th>Counting</th><th title="Rider's Time">Rider&nbsp;#1</th><th title="Rider's Time">Rider&nbsp;#2</th><th title="Rider's Time">Rider&nbsp;#3</th></tr></thead>
+<tfoot><tr><td class="rrInfo" colspan="7">School Best 3 results for Novice&nbsp;Girls</td></tr></tfoot><tbody>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;3</b></td><td><b>53:26.54</b></td><td>3 of 4</td><td title="16:40.66">Taylor&nbsp;Saddler</td><td title="17:40.17">Quinn&nbsp;Pedalton</td><td title="19:05.70">Quinn&nbsp;Crankford</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b></td><td>34:29.23</td><td>2 of 2</td><td title="16:53.68">Morgan&nbsp;Hubbard</td><td title="17:35.55">Rowan&nbsp;Derailleur</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;18</b></td><td>15:04.52</td><td>1 of 1</td><td title="15:04.52">Skyler&nbsp;Wheelock</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b></td><td>16:50.71</td><td>1 of 1</td><td title="16:50.71">Avery&nbsp;Pedalton</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b></td><td>17:36.07</td><td>1 of 1</td><td title="17:36.07">Avery&nbsp;Treadwell</td></tr>
+</tbody></table></td></tr>
+<tr><td><div class="ReturnToRaceCats"><a href="#tblCat1">return to list of categories</a></div></td></tr></table></div>
+<div class="RaceResults"><table id="rrCatG8M" class="RaceResults"><tr><td align="center"><table class="RaceTitleAndLocation"><tr><td class="RaceTitle">Test&nbsp;Cycling&nbsp;Club&nbsp;14&nbsp;High&nbsp;School&nbsp;Invitational</td></tr><tr><td class="RaceLocation">Wesley&nbsp;Clover&nbsp;Parks,&nbsp;Ottawa,&nbsp;ON, Tuesday&nbsp;October&nbsp;6,&nbsp;2026</td></tr></table></td></tr><tr><td align="center"><table class="rr"><caption>Grade&nbsp;8&nbsp;Boys</caption><thead><tr><td colspan="7" class="rrInfo">Start, <small>Scheduled:</small> 9:00 AM <small>Actual:</small> 9:04:37.7, <small>Distance:</small> 4.73 Km, <small>Participants:</small> 24</td></tr>
+<tr><th>Place</th><th>Plate</th><th>Name</th><th>School</th><th>Time</th><th title="Time behind the leader"><small>Difference</small></th><th title="Average speed in Kilometres per hour per hour">&nbsp;Speed</th></tr>
+</thead><tfoot><tr><td class="rrInfo" colspan="7">Organizer: Osmond Bakker, Timing: Allan Hawley</td></tr></tfoot>
+<tbody><tr><td>1</td><td>209</td><td><b>Riley&nbsp;Hubbard</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;5</b>/Nepean</td><td align="right"><b>14:05.53</b></td><td></td><td align="right">20.13</td></tr>
+<tr><td>2</td><td>213</td><td><b>Casey&nbsp;Pedalton</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;18</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>14:42.58</b></td><td align="right">37.0</td><td align="right">19.29</td></tr>
+<tr><td>3</td><td>200</td><td><b>Quinn&nbsp;Chainey</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;18</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>14:45.70</b></td><td align="right" title="3.1 behind Casey&nbsp;Pedalton">40.1</td><td align="right">19.22</td></tr>
+<tr><td>4</td><td>201</td><td><b>Emerson&nbsp;Derailleur</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;18</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>14:46.22</b></td><td align="right" title="0.51 behind Quinn&nbsp;Chainey">40.6</td><td align="right">19.21</td></tr>
+<tr><td>5</td><td>215</td><td><b>Drew&nbsp;Cogsworth</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>15:09.65</b></td><td align="right" title="23.4 behind Emerson&nbsp;Derailleur">1:04.1</td><td align="right">18.71</td></tr>
+<tr><td>6</td><td>212</td><td><b>Skyler&nbsp;Crankford</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;16</b>&nbsp;from&nbsp;Ottawa</td><td align="right"><b>15:19.57</b></td><td align="right" title="9.9 behind Drew&nbsp;Cogsworth">1:14.0</td><td align="right">18.51</td></tr>
+<tr><td>7</td><td>206</td><td><b>Jordan&nbsp;Saddler</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;17</b>&nbsp;from&nbsp;Nepean</td><td align="right"><b>15:42.73</b></td><td align="right" title="23.1 behind Skyler&nbsp;Crankford">1:37.1</td><td align="right">18.05</td></tr>
+<tr><td>8</td><td>203</td><td><b>Parker&nbsp;Gearwood</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>15:54.62</b></td><td align="right" title="11.8 behind Jordan&nbsp;Saddler">1:49.0</td><td align="right">17.83</td></tr>
+<tr><td>9</td><td>216</td><td><b>Jordan&nbsp;Derailleur</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>16:12.66</b></td><td align="right" title="18.0 behind Parker&nbsp;Gearwood">2:07.1</td><td align="right">17.50</td></tr>
+<tr><td>10</td><td>202</td><td><b>Quinn&nbsp;Wheelock</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>16:13.72</b></td><td align="right" title="1.0 behind Jordan&nbsp;Derailleur">2:08.1</td><td align="right">17.48</td></tr>
+<tr><td>11</td><td>223</td><td><b>Sam&nbsp;Cogsworth</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>16:14.03</b></td><td align="right" title="0.31 behind Quinn&nbsp;Wheelock">2:08.4</td><td align="right">17.47</td></tr>
+<tr><td>12</td><td>205</td><td><b>Casey&nbsp;Chainey</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>16:32.05</b></td><td align="right" title="18.0 behind Sam&nbsp;Cogsworth">2:26.5</td><td align="right">17.16</td></tr>
+<tr><td>13</td><td>220</td><td><b>Hayden&nbsp;Saddler</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;12</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>17:07.33</b></td><td align="right" title="35.2 behind Casey&nbsp;Chainey">3:01.7</td><td align="right">16.57</td></tr>
+<tr><td>14</td><td>219</td><td><b>Hayden&nbsp;Saddler</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>17:26.82</b></td><td align="right" title="19.4 behind Hayden&nbsp;Saddler">3:21.2</td><td align="right">16.26</td></tr>
+<tr><td>15</td><td>211</td><td><b>Emerson&nbsp;Brakeley</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;12</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>17:35.90</b></td><td align="right" title="9.0 behind Hayden&nbsp;Saddler">3:30.3</td><td align="right">16.12</td></tr>
+<tr><td>16</td><td>210</td><td><b>Hayden&nbsp;Gearwood</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;17</b>&nbsp;from&nbsp;Nepean</td><td align="right"><b>17:35.99</b></td><td align="right" title="0.08 behind Emerson&nbsp;Brakeley">3:30.4</td><td align="right">16.12</td></tr>
+<tr><td>17</td><td>224</td><td><b>Alex&nbsp;Treadwell</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>17:41.33</b></td><td align="right" title="5.3 behind Hayden&nbsp;Gearwood">3:35.7</td><td align="right">16.04</td></tr>
+<tr><td>18</td><td>221</td><td><b>Riley&nbsp;Crankford</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>18:01.31</b></td><td align="right" title="19.9 behind Alex&nbsp;Treadwell">3:55.7</td><td align="right">15.74</td></tr>
+<tr><td>19</td><td>204</td><td><b>Quinn&nbsp;Treadwell</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>19:42.99</b></td><td align="right" title="1:41.6 behind Riley&nbsp;Crankford">5:37.4</td><td align="right">14.39</td></tr>
+<tr><td>20</td><td>218</td><td><b>Casey&nbsp;Gearwood</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>20:07.00</b></td><td align="right" title="24.0 behind Quinn&nbsp;Treadwell">6:01.4</td><td align="right">14.10</td></tr>
+<tr><td>21</td><td>214</td><td><b>Avery&nbsp;Saddler</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>20:21.29</b></td><td align="right" title="14.2 behind Casey&nbsp;Gearwood">6:15.7</td><td align="right">13.94</td></tr>
+<tr><td>22</td><td>208</td><td><b>Casey&nbsp;Brakeley</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>21:34.70</b></td><td align="right" title="1:13.4 behind Avery&nbsp;Saddler">7:29.1</td><td align="right">13.15</td></tr>
+<tr><td>23</td><td>217</td><td><b>Quinn&nbsp;Brakeley</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>22:35.92</b></td><td align="right" title="1:01.2 behind Casey&nbsp;Brakeley">8:30.3</td><td align="right">12.55</td></tr>
+<tr><td>24</td><td>207</td><td><b>Jamie&nbsp;Rimsby</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>22:49.64</b></td><td align="right" title="13.7 behind Quinn&nbsp;Brakeley">8:44.1</td><td align="right">12.43</td></tr>
+<tr><td>DNS</td><td>222</td><td><b>Sam&nbsp;Treadwell</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right">15:40.47</td><td colspan="2" align="center"></td></tr>
+</tbody></table></td></tr>
+<tr><td><label id="updated">Updated @ </label>15:42:47 2026-10-06</td></tr>
+<tr><td align="center"><table class="rr"><caption>School Best 3 results for Grade&nbsp;8&nbsp;Boys</caption><thead><tr><th>School</th><th>Combined Time</th><th>Counting</th><th title="Rider's Time">Rider&nbsp;#1</th><th title="Rider's Time">Rider&nbsp;#2</th><th title="Rider's Time">Rider&nbsp;#3</th></tr></thead>
+<tfoot><tr><td class="rrInfo" colspan="7">School Best 3 results for Grade&nbsp;8&nbsp;Boys</td></tr></tfoot><tbody>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;18</b></td><td><b>44:14.51</b></td><td>3 of 3</td><td title="14:42.58">Casey&nbsp;Pedalton</td><td title="14:45.70">Quinn&nbsp;Chainey</td><td title="14:46.22">Emerson&nbsp;Derailleur</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b></td><td><b>47:36.03</b></td><td>3 of 12</td><td title="15:09.65">Drew&nbsp;Cogsworth</td><td title="16:12.66">Jordan&nbsp;Derailleur</td><td title="16:13.72">Quinn&nbsp;Wheelock</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b></td><td><b>51:37.27</b></td><td>3 of 4</td><td title="15:54.62">Parker&nbsp;Gearwood</td><td title="17:41.33">Alex&nbsp;Treadwell</td><td title="18:01.31">Riley&nbsp;Crankford</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;17</b></td><td>33:18.72</td><td>2 of 2</td><td title="15:42.73">Jordan&nbsp;Saddler</td><td title="17:35.99">Hayden&nbsp;Gearwood</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;12</b></td><td>34:43.23</td><td>2 of 2</td><td title="17:07.33">Hayden&nbsp;Saddler</td><td title="17:35.90">Emerson&nbsp;Brakeley</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;5</b></td><td>14:05.53</td><td>1 of 1</td><td title="14:05.53">Riley&nbsp;Hubbard</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;16</b></td><td>15:19.57</td><td>1 of 1</td><td title="15:19.57">Skyler&nbsp;Crankford</td></tr>
+</tbody></table></td></tr>
+<tr><td><div class="ReturnToRaceCats"><a href="#tblCat1">return to list of categories</a></div></td></tr></table></div>
+<div class="RaceResults"><table id="rrCatG8F" class="RaceResults"><tr><td align="center"><table class="RaceTitleAndLocation"><tr><td class="RaceTitle">Test&nbsp;Cycling&nbsp;Club&nbsp;14&nbsp;High&nbsp;School&nbsp;Invitational</td></tr><tr><td class="RaceLocation">Wesley&nbsp;Clover&nbsp;Parks,&nbsp;Ottawa,&nbsp;ON, Tuesday&nbsp;October&nbsp;6,&nbsp;2026</td></tr></table></td></tr><tr><td align="center"><table class="rr"><caption>Grade&nbsp;8&nbsp;Girls</caption><thead><tr><td colspan="7" class="rrInfo">Start, <small>Scheduled:</small> 9:00 AM <small>Actual:</small> 9:05:12.4, <small>Distance:</small> 4.73 Km, <small>Participants:</small> 3</td></tr>
+<tr><th>Place</th><th>Plate</th><th>Name</th><th>School</th><th>Time</th><th title="Time behind the leader"><small>Difference</small></th><th title="Average speed in Kilometres per hour per hour">&nbsp;Speed</th></tr>
+</thead><tfoot><tr><td class="rrInfo" colspan="7">Organizer: Osmond Bakker, Timing: Allan Hawley</td></tr></tfoot>
+<tbody><tr><td>1</td><td>332</td><td><b>Riley&nbsp;Hubbard</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Ottawa</td><td align="right"><b>15:09.69</b></td><td></td><td align="right">18.71</td></tr>
+<tr><td>2</td><td>333</td><td><b>Sam&nbsp;Cogsworth</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Ottawa</td><td align="right"><b>16:35.30</b></td><td align="right">1:25.6</td><td align="right">17.10</td></tr>
+<tr><td>3</td><td>331</td><td><b>Avery&nbsp;Fender</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>16:47.93</b></td><td align="right" title="12.6 behind Sam&nbsp;Cogsworth">1:38.2</td><td align="right">16.89</td></tr>
+</tbody></table></td></tr>
+<tr><td><label id="updated">Updated @ </label>15:42:47 2026-10-06</td></tr>
+<tr><td align="center"><table class="rr"><caption>School Best 3 results for Grade&nbsp;8&nbsp;Girls</caption><thead><tr><th>School</th><th>Combined Time</th><th>Counting</th><th title="Rider's Time">Rider&nbsp;#1</th><th title="Rider's Time">Rider&nbsp;#2</th><th title="Rider's Time">Rider&nbsp;#3</th></tr></thead>
+<tfoot><tr><td class="rrInfo" colspan="7">School Best 3 results for Grade&nbsp;8&nbsp;Girls</td></tr></tfoot><tbody>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b></td><td>15:09.69</td><td>1 of 1</td><td title="15:09.69">Riley&nbsp;Hubbard</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b></td><td>16:35.30</td><td>1 of 1</td><td title="16:35.30">Sam&nbsp;Cogsworth</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b></td><td>16:47.93</td><td>1 of 1</td><td title="16:47.93">Avery&nbsp;Fender</td></tr>
+</tbody></table></td></tr>
+<tr><td><div class="ReturnToRaceCats"><a href="#tblCat1">return to list of categories</a></div></td></tr></table></div>
+<div class="RaceResults"><table id="rrCatG7M" class="RaceResults"><tr><td align="center"><table class="RaceTitleAndLocation"><tr><td class="RaceTitle">Test&nbsp;Cycling&nbsp;Club&nbsp;14&nbsp;High&nbsp;School&nbsp;Invitational</td></tr><tr><td class="RaceLocation">Wesley&nbsp;Clover&nbsp;Parks,&nbsp;Ottawa,&nbsp;ON, Tuesday&nbsp;October&nbsp;6,&nbsp;2026</td></tr></table></td></tr><tr><td align="center"><table class="rr"><caption>Grade&nbsp;7&nbsp;Boys</caption><thead><tr><td colspan="7" class="rrInfo">Start, <small>Scheduled:</small> 9:02 AM <small>Actual:</small> 9:05:46.5, <small>Distance:</small> 4.73 Km, <small>Participants:</small> 18</td></tr>
+<tr><th>Place</th><th>Plate</th><th>Name</th><th>School</th><th>Time</th><th title="Time behind the leader"><small>Difference</small></th><th title="Average speed in Kilometres per hour per hour">&nbsp;Speed</th></tr>
+</thead><tfoot><tr><td class="rrInfo" colspan="7">Organizer: Osmond Bakker, Timing: Allan Hawley</td></tr></tfoot>
+<tbody><tr><td>1</td><td>102</td><td><b>Jordan&nbsp;Wheelock</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>13:55.35</b></td><td></td><td align="right">20.38</td></tr>
+<tr><td>2</td><td>104</td><td><b>Morgan&nbsp;Crankford</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>14:40.57</b></td><td align="right">45.2</td><td align="right">19.33</td></tr>
+<tr><td>3</td><td>105</td><td><b>Jordan&nbsp;Brakeley</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b>&nbsp;from&nbsp;Nepean</td><td align="right"><b>15:45.11</b></td><td align="right" title="1:04.5 behind Morgan&nbsp;Crankford">1:49.7</td><td align="right">18.01</td></tr>
+<tr><td>4</td><td>114</td><td><b>Avery&nbsp;Rimsby</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>18:35.62</b></td><td align="right" title="2:50.5 behind Jordan&nbsp;Brakeley">4:40.2</td><td align="right">15.26</td></tr>
+<tr><td>5</td><td>117</td><td><b>Avery&nbsp;Pedalton</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>18:52.92</b></td><td align="right" title="17.3 behind Avery&nbsp;Rimsby">4:57.5</td><td align="right">15.02</td></tr>
+<tr><td>6</td><td>112</td><td><b>Skyler&nbsp;Brakeley</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>19:12.87</b></td><td align="right" title="19.9 behind Avery&nbsp;Pedalton">5:17.5</td><td align="right">14.76</td></tr>
+<tr><td>7</td><td>109</td><td><b>Sam&nbsp;Spokesman</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>20:16.28</b></td><td align="right" title="1:03.4 behind Skyler&nbsp;Brakeley">6:20.9</td><td align="right">13.99</td></tr>
+<tr><td>8</td><td>115</td><td><b>Jordan&nbsp;Sprocket</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"><b>20:19.50</b></td><td align="right" title="3.2 behind Sam&nbsp;Spokesman">6:24.1</td><td align="right">13.96</td></tr>
+<tr><td>9</td><td>116</td><td><b>Avery&nbsp;Chainey</b></td><td title="From Gloucester"><b>Test&nbsp;Cycling&nbsp;Club&nbsp;2</b></td><td align="right"><b>20:32.92</b></td><td align="right" title="13.4 behind Jordan&nbsp;Sprocket">6:37.5</td><td align="right">13.81</td></tr>
+<tr><td>10</td><td>103</td><td><b>Quinn&nbsp;Spokesman</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>20:50.99</b></td><td align="right" title="18.0 behind Avery&nbsp;Chainey">6:55.6</td><td align="right">13.61</td></tr>
+<tr><td>11</td><td>118</td><td><b>Emerson&nbsp;Crankford</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>21:29.52</b></td><td align="right" title="38.5 behind Quinn&nbsp;Spokesman">7:34.1</td><td align="right">13.20</td></tr>
+<tr><td>12</td><td>111</td><td><b>Emerson&nbsp;Wheelock</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>21:44.50</b></td><td align="right" title="14.9 behind Emerson&nbsp;Crankford">7:49.1</td><td align="right">13.05</td></tr>
+<tr><td>13</td><td>108</td><td><b>Jordan&nbsp;Hubbard</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>21:59.21</b></td><td align="right" title="14.7 behind Emerson&nbsp;Wheelock">8:03.8</td><td align="right">12.90</td></tr>
+<tr><td>14</td><td>110</td><td><b>Morgan&nbsp;Brakeley</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>23:52.43</b></td><td align="right" title="1:53.2 behind Jordan&nbsp;Hubbard">9:57.0</td><td align="right">11.88</td></tr>
+<tr><td>15</td><td>107</td><td><b>Drew&nbsp;Saddler</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>23:53.33</b></td><td align="right" title="0.89 behind Morgan&nbsp;Brakeley">9:57.9</td><td align="right">11.87</td></tr>
+<tr><td>16</td><td>101</td><td><b>Jordan&nbsp;Derailleur</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>25:19.87</b></td><td align="right" title="1:26.5 behind Drew&nbsp;Saddler">11:24.5</td><td align="right">11.20</td></tr>
+<tr><td>17</td><td>119</td><td><b>Skyler&nbsp;Gearwood</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>27:13.76</b></td><td align="right" title="1:53.8 behind Jordan&nbsp;Derailleur">13:18.4</td><td align="right">10.42</td></tr>
+<tr><td>18</td><td>106</td><td><b>Skyler&nbsp;Rimsby</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>29:59.65</b></td><td align="right" title="2:45.8 behind Skyler&nbsp;Gearwood">16:04.2</td><td align="right">9.46</td></tr>
+<tr><td>DNS</td><td>113</td><td><b>Avery&nbsp;Saddler</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b>&nbsp;from&nbsp;Stittsville</td><td align="right"></td><td colspan="2" align="center"></td></tr>
+</tbody></table></td></tr>
+<tr><td><label id="updated">Updated @ </label>15:42:47 2026-10-06</td></tr>
+<tr><td align="center"><table class="rr"><caption>School Best 3 results for Grade&nbsp;7&nbsp;Boys</caption><thead><tr><th>School</th><th>Combined Time</th><th>Counting</th><th title="Rider's Time">Rider&nbsp;#1</th><th title="Rider's Time">Rider&nbsp;#2</th><th title="Rider's Time">Rider&nbsp;#3</th></tr></thead>
+<tfoot><tr><td class="rrInfo" colspan="7">School Best 3 results for Grade&nbsp;7&nbsp;Boys</td></tr></tfoot><tbody>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b></td><td><b>47:11.55</b></td><td>3 of 8</td><td title="13:55.35">Jordan&nbsp;Wheelock</td><td title="14:40.57">Morgan&nbsp;Crankford</td><td title="18:35.62">Avery&nbsp;Rimsby</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;15</b></td><td><b>58:22.08</b></td><td>3 of 5</td><td title="18:52.92">Avery&nbsp;Pedalton</td><td title="19:12.87">Skyler&nbsp;Brakeley</td><td title="20:16.28">Sam&nbsp;Spokesman</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b></td><td><b>1:04:34.71</b></td><td>3 of 4</td><td title="20:50.99">Quinn&nbsp;Spokesman</td><td title="21:44.50">Emerson&nbsp;Wheelock</td><td title="21:59.21">Jordan&nbsp;Hubbard</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;13</b></td><td>15:45.11</td><td>1 of 1</td><td title="15:45.11">Jordan&nbsp;Brakeley</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;2</b></td><td>20:32.92</td><td>1 of 1</td><td title="20:32.92">Avery&nbsp;Chainey</td></tr>
+</tbody></table></td></tr>
+<tr><td><div class="ReturnToRaceCats"><a href="#tblCat1">return to list of categories</a></div></td></tr></table></div>
+<div class="RaceResults"><table id="rrCatG7F" class="RaceResults"><tr><td align="center"><table class="RaceTitleAndLocation"><tr><td class="RaceTitle">Test&nbsp;Cycling&nbsp;Club&nbsp;14&nbsp;High&nbsp;School&nbsp;Invitational</td></tr><tr><td class="RaceLocation">Wesley&nbsp;Clover&nbsp;Parks,&nbsp;Ottawa,&nbsp;ON, Tuesday&nbsp;October&nbsp;6,&nbsp;2026</td></tr></table></td></tr><tr><td align="center"><table class="rr"><caption>Grade&nbsp;7&nbsp;Girls</caption><thead><tr><td colspan="7" class="rrInfo">Start, <small>Scheduled:</small> 9:02 AM <small>Actual:</small> 9:06:18.6, <small>Distance:</small> 4.73 Km, <small>Participants:</small> 2</td></tr>
+<tr><th>Place</th><th>Plate</th><th>Name</th><th>School</th><th>Time</th><th title="Time behind the leader"><small>Difference</small></th><th title="Average speed in Kilometres per hour per hour">&nbsp;Speed</th></tr>
+</thead><tfoot><tr><td class="rrInfo" colspan="7">Organizer: Osmond Bakker, Timing: Allan Hawley</td></tr></tfoot>
+<tbody><tr><td>1</td><td>182</td><td><b>Avery&nbsp;Treadwell</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>21:33.82</b></td><td></td><td align="right">13.16</td></tr>
+<tr><td>2</td><td>181</td><td><b>Emerson&nbsp;Brakeley</b></td><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b>&nbsp;from&nbsp;Kanata</td><td align="right"><b>31:37.18</b></td><td align="right">10:03.3</td><td align="right">8.97</td></tr>
+</tbody></table></td></tr>
+<tr><td><label id="updated">Updated @ </label>15:42:47 2026-10-06</td></tr>
+<tr><td align="center"><table class="rr"><caption>School Best 3 results for Grade&nbsp;7&nbsp;Girls</caption><thead><tr><th>School</th><th>Combined Time</th><th>Counting</th><th title="Rider's Time">Rider&nbsp;#1</th><th title="Rider's Time">Rider&nbsp;#2</th><th title="Rider's Time">Rider&nbsp;#3</th></tr></thead>
+<tfoot><tr><td class="rrInfo" colspan="7">School Best 3 results for Grade&nbsp;7&nbsp;Girls</td></tr></tfoot><tbody>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;14</b></td><td>21:33.82</td><td>1 of 1</td><td title="21:33.82">Avery&nbsp;Treadwell</td></tr>
+<tr><td><b>Test&nbsp;Cycling&nbsp;Club&nbsp;11</b></td><td>31:37.18</td><td>1 of 1</td><td title="31:37.18">Emerson&nbsp;Brakeley</td></tr>
+</tbody></table></td></tr>
+<tr><td><div class="ReturnToRaceCats"><a href="#tblCat1">return to list of categories</a></div></td></tr></table></div>
+
+</table></div>
+</body>
+</html>

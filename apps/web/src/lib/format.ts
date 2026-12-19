@@ -92,6 +92,29 @@ const DISCIPLINES: Record<string, string> = {
   other: 'Cycling',
 };
 
+/** Timing companies by the site their results are on, so a results link can credit them. */
+const TIMERS: [RegExp, string][] = [
+  [/(^|\.)zone4\.ca$/, 'Zone4'],
+  [/(^|\.)racetiming\.ca$/, 'racetiming.ca'],
+  [/(^|\.)raceresult\.com$/, 'RaceResult'],
+  [/(^|\.)timeral\.(info|ca)$/, 'Timer Al'],
+];
+
+/**
+ * "Official results by Timer Al" for a results link, or plain "Official results" when the
+ * host isn't a timing company (CrossMgr pages live on clubs' own sites).
+ */
+export function resultsLinkLabel(url: string): string {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return 'Official results';
+  }
+  const timer = TIMERS.find(([re]) => re.test(host))?.[1];
+  return timer ? `Official results by ${timer}` : 'Official results';
+}
+
 export function disciplineLabel(d: string | null | undefined): string {
   return (d && DISCIPLINES[d]) || 'Cycling';
 }

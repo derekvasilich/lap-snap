@@ -1,0 +1,36 @@
+# Amplify Hosting build for the web app (apps/web). See "Web app (Amplify Hosting)" in README.md.
+# Amplify also needs the app variable AMPLIFY_MONOREPO_APP_ROOT=apps/web to match appRoot.
+version: 1
+applications:
+  - appRoot: apps/web
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            # The repo targets Node 24 (.nvmrc, engines).
+            - nvm install 24
+            # npm workspaces: install from the repo root so the internal packages resolve.
+            - (cd ../.. && npm ci)
+        build:
+          commands:
+            # Amplify's variables only exist during the build. Next.js server code reads them at
+            # runtime, so copy the server-side ones into the SSR artifact after building.
+            - |
+              set -eu
+              env | grep -E '^(APP_URL|SESSION_SECRET|DB_|ORIGINALS_BUCKET|DERIVATIVES_BUCKET|RAW_PAYLOAD_BUCKET|PHOTO_QUEUE_URL|TAGGING_QUEUE_URL|SOLVE_QUEUE_URL|COGNITO_|EMAIL_FROM|STRIPE_)' > .env.production
+              for key in DB_CLUSTER_ARN DB_SECRET_ARN; do
+                if ! grep -q "^${key}=" .env.production; then
+                  echo "Missing required Amplify environment variable: ${key}" >&2
+                  exit 1
+                fi
+              done
+            - npm run build
+            - cp .env.production .next/.env.production
+      artifacts:
+        baseDirectory: .next
+        files:
+          - '**/*'
+          - '.env.production'
+      cache:
+        paths:
+          - .next/cache/**/*

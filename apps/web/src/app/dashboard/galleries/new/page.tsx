@@ -7,7 +7,7 @@ import { getDb } from '@/lib/db';
 import { visitorRegion } from '@/lib/region';
 import { disciplineLabel, formatEventDate } from '@/lib/format';
 import { getEventForGallery, getProfile, listEventWaves } from '@/lib/photographer';
-import { CustomEventForm, GalleryForm, ImportForm } from '../gallery-forms';
+import { CustomEventForm, GalleryForm, ImportForm, UploadResultsForm } from '../gallery-forms';
 
 export const metadata: Metadata = { title: 'New gallery' };
 
@@ -106,14 +106,26 @@ export default async function NewGalleryPage({
       <section className="space-y-3">
         <h2 className="text-lg font-bold">2. Not listed? Import its results</h2>
         <p className="text-sm text-zinc-600">
-          Paste the results link from Zone4, racetiming.ca or a CrossMgr results page. Riders, laps
-          and times come in automatically, so your photos can be matched to them.
+          Paste the results link from Zone4, racetiming.ca, Timer Al or a CrossMgr results page.
+          Riders, laps and times come in automatically, so your photos can be matched to them.
         </p>
         <ImportForm defaultRegion={region.key === 'all' ? 'CA-ON' : region.key} />
+        <details className="rounded-xl border border-zinc-200 bg-white p-4">
+          <summary className="cursor-pointer font-semibold">
+            Have a results file instead? (Webscorer, Excel, CSV)
+          </summary>
+          <div className="mt-3 space-y-4">
+            <p className="text-sm text-zinc-600">
+              On Webscorer, open the results and download them as an Excel file. Other timers’
+              exports and spreadsheets work too.
+            </p>
+            <UploadResultsForm defaultRegion={region.key === 'all' ? 'CA-ON' : region.key} />
+          </div>
+        </details>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">3. No online results? Create the event</h2>
+        <h2 className="text-lg font-bold">3. No results at all? Create the event</h2>
         <details className="rounded-xl border border-zinc-200 bg-white p-4">
           <summary className="cursor-pointer font-semibold">Create an event by hand</summary>
           <div className="mt-4">

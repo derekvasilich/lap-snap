@@ -61,7 +61,7 @@ const FEATURES = [
 
 const STEPS = [
   'Create your profile and set your default prices.',
-  'Add the event: paste a Zone4, racetiming.ca or CrossMgr results link and pick the waves you shot.',
+  'Add the event: paste a Zone4, racetiming.ca, Timer Al or CrossMgr results link (or upload a Webscorer or spreadsheet file) and pick the waves you shot.',
   'Upload straight from your browser. LapSnap makes watermarked previews and starts tagging.',
   'Review the tags, fix the few it missed, and publish.',
 ];
@@ -84,8 +84,8 @@ const FAQ = [
     a: `No. It finds riders by their number plate, the race timing and what they’re wearing, never their face. Kit matching is never used on youth races, and its data is deleted ${KIT_RETENTION_DAYS} days after you publish.`,
   },
   {
-    q: 'What about races without results online?',
-    a: 'Riders can still find you through your gallery link. Results from other timing systems are coming.',
+    q: 'What about other timing systems?',
+    a: 'Upload the results file instead: a Webscorer download, another timer’s export or a spreadsheet with bib, name and lap columns. With no results at all, riders can still find you through your gallery link.',
   },
 ];
 

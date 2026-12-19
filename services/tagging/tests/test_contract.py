@@ -242,9 +242,33 @@ def test_respects_photographer_decisions_and_is_idempotent(
     tag_photo(db, FakeStore(), reader, str(first["id"]))
     tag_photo(db, FakeStore(), reader, str(second["id"]))
     solve_gallery(db, gallery)
+    burst_sql = """select t.id::text as id, t.photo_id::text as photo_id from photo_tags t
+                   join photos p on p.id = t.photo_id
+                   where p.gallery_id = CAST(:g AS uuid) and t.source = 'burst'
+                   order by t.photo_id, t.id"""
+    bursts = db.fetch(burst_sql, {"g": gallery})
+    assert bursts
     # Nothing changed since: a second solve writes nothing new.
     again = solve_gallery(db, gallery)
     assert again.photos_corrected == 0
+    # Suggestions keep their ids: the photographer's page still holds them, and confirming or
+    # removing one by id must work after the solve their previous click started.
+    assert db.fetch(burst_sql, {"g": gallery}) == bursts
+    # A suggestion the solve no longer makes still goes: its burst partner's read is rejected.
+    partner = next(p for p in photos if p["frame"] == 0 and p["lap"] == 2)
+    dropped = next(p for p in photos if p["frame"] == 1 and p["rider"] == partner["rider"])
+    db.execute(
+        "update photo_tags set state = 'rejected' where photo_id = CAST(:p AS uuid)",
+        {"p": partner["id"]},
+    )
+    solve_gallery(db, gallery)
+    left = db.fetch(burst_sql, {"g": gallery})
+    assert [b for b in bursts if b["photo_id"] != dropped["id"]] == left
+    db.execute(
+        "update photo_tags set state = 'auto' where photo_id = CAST(:p AS uuid)",
+        {"p": partner["id"]},
+    )
+    solve_gallery(db, gallery)
 
     [rejected] = db.fetch(
         "select state::text as s from photo_tags where photo_id = CAST(:p AS uuid)",

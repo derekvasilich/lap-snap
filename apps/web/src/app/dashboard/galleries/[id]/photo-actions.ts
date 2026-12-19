@@ -116,14 +116,14 @@ export async function removeTagAction(tagId: string): Promise<void> {
   const user = await requireUser();
   const galleryId = await removeTag(getDb(), user.id, tagId);
   await resolveGallery(galleryId);
-  if (galleryId) refresh();
+  refresh(); // even when the tag is gone: a page holding a stale id gets the current tags
 }
 
 export async function confirmTagAction(tagId: string): Promise<void> {
   const user = await requireUser();
   const galleryId = await confirmTag(getDb(), user.id, tagId);
   await resolveGallery(galleryId);
-  if (galleryId) refresh();
+  refresh();
 }
 
 /** Confirm tags in one go: a photo's (⌘/Ctrl+Enter in the viewer), or "All look right". */
@@ -131,7 +131,7 @@ export async function confirmTagsAction(tagIds: string[]): Promise<void> {
   const user = await requireUser();
   const galleries = await confirmTags(getDb(), user.id, tagIds);
   for (const galleryId of galleries) await resolveGallery(galleryId);
-  if (galleries.length) refresh();
+  refresh();
 }
 
 export interface ClockState {

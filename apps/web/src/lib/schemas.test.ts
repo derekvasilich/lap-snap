@@ -216,12 +216,13 @@ describe('customEventSchema and importSchema', () => {
 });
 
 describe('formToObject', () => {
-  it('collects fields, arrays and skips React internals', () => {
+  it('collects fields, arrays and skips React internals and files', () => {
     const form = new FormData();
     form.append('displayName', 'Sam');
     form.append('disciplines', 'cx');
     form.append('disciplines', 'road');
     form.append('$ACTION_ID_123', '');
+    form.append('file', new Blob(['Bib,Name']), 'results.csv');
     expect(formToObject(form, ['disciplines', 'other'])).toEqual({
       displayName: 'Sam',
       disciplines: ['cx', 'road'],

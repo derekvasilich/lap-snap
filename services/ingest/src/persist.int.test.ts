@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ImporterError,
   parseRaceResultBundle,
+  parseRaw,
   type FetchLike,
   type NormalizedResults,
   type RawPayload,
@@ -18,7 +19,7 @@ import {
   type AnyDatabase,
 } from '@lapsnap/db';
 import { startTestDatabase, type TestDatabase } from '@lapsnap/db/testing';
-import { importResults, rawPayloadKey, sha256 } from './import';
+import { importResults, importResultsFile, rawPayloadKey, sha256 } from './import';
 import { persistResults } from './persist';
 
 const fixture = (name: string) =>
@@ -27,6 +28,8 @@ const fixture = (name: string) =>
 const ZONE4_URL = 'https://zone4.ca/race/2025-10-05/31a1c7c6/results';
 const RACETIMING_URL = 'https://racetiming.ca/rr4eventpage.php?EventId=2640';
 const CROSSMGR_URL = 'https://www.results.crossmgr.com/2026/NEOcx/Thrill-on-the-Hill-r3.html';
+const TIMERAL_URL = 'http://www.timeral.info/Archive/H1-2026.html';
+const SOLSTICE_URL = 'http://www.timeral.info/Archive/SummerSolstice2026.html';
 
 const routes: Record<string, string> = {
   [ZONE4_URL]: fixture('zone4-hardwood-cx-2025.html'),
@@ -38,6 +41,8 @@ const routes: Record<string, string> = {
     'raceresult-christie-cross-laps.json',
   ),
   [CROSSMGR_URL]: fixture('crossmgr-thrill-on-the-hill-2026-r3.html'),
+  [TIMERAL_URL]: fixture('timeral-earl-of-march-2026.html'),
+  [SOLSTICE_URL]: fixture('timeral-summer-solstice-2026.html'),
 };
 
 const fetchImpl: FetchLike = async (url) => {
@@ -262,6 +267,103 @@ describe('CrossMgr import', () => {
     // The eventual winner came through lap 1 in second.
     expect(laps[0]).toMatchObject({ elapsedMs: 439_081, position: 2 });
     expect(laps.at(-1)!.position).toBe(1);
+  });
+});
+
+describe('Timer Al import', () => {
+  it('imports recorded starts and clock-timed laps, every race youth at a school meet', async () => {
+    const [summary] = await importResults(deps(), {
+      url: TIMERAL_URL,
+      overrides: { region: { country: 'CA', code: 'ON' } as const },
+    });
+    expect(summary).toMatchObject({ status: 'imported', races: 10, warnings: [] });
+    const [event] = await db.select().from(events).where(eq(events.id, summary!.eventId));
+    expect(event).toMatchObject({ sourcePlatform: 'timeral', startsOn: '2026-10-06' });
+    const eventRaces = await db.select().from(races).where(eq(races.eventId, summary!.eventId));
+    expect(eventRaces.every((r) => r.youth)).toBe(true);
+    const seniors = await raceByName(summary!.eventId, 'Senior Men');
+    expect(seniors).toMatchObject({ startSource: 'recorded', wave: 'Start 12:53:53' });
+    const laps = await riderPassings(seniors.id, '285');
+    expect(laps.map((l) => [l.passingAt?.toISOString(), l.position])).toEqual([
+      ['2026-10-06T17:06:07.330Z', 1],
+      ['2026-10-06T17:19:10.790Z', 1],
+      ['2026-10-06T17:32:27.960Z', 1],
+    ]);
+  });
+});
+
+describe('Timer Al 24-hour import', () => {
+  const region = { country: 'CA', code: 'ON' } as const;
+
+  it('asks for the date, then starts every category at the worked-out start', async () => {
+    await expect(
+      importResults(deps(), { url: SOLSTICE_URL, overrides: { region } }),
+    ).rejects.toThrow(/no event date/);
+    const [summary] = await importResults(deps(), {
+      url: SOLSTICE_URL,
+      overrides: { region, eventDate: '2026-06-20' },
+    });
+    expect(summary).toMatchObject({ status: 'imported', races: 4, participants: 147 });
+    const team = await raceByName(summary!.eventId, 'Six to Ten Person Team');
+    expect(team).toMatchObject({ startSource: 'scheduled', youth: false });
+    expect(team.actualStartAt?.toISOString()).toBe('2026-06-20T16:00:00.000Z');
+    const young = await raceByName(summary!.eventId, 'Five Person Age Group Under 100 (Avg. U20)');
+    expect(young.youth).toBe(true);
+    const laps = await riderPassings(team.id, '315');
+    expect(laps).toHaveLength(31);
+    expect(laps.at(-1)!.passingAt?.toISOString()).toBe('2026-06-21T16:42:33.000Z');
+  });
+});
+
+describe('results file upload (Webscorer download)', () => {
+  const request = () => ({
+    fileName: 'XC Marathon 1.csv',
+    bytes: Buffer.from(fixture('webscorer-xc-marathon.csv')),
+    event: {
+      name: 'Substance XC Marathon',
+      date: '2026-06-14',
+      locationName: 'Mansfield, ON',
+      discipline: 'xc_mtb' as const,
+    },
+    overrides: { region: { country: 'CA', code: 'ON' } as const },
+  });
+
+  it('imports riders and laps, with the start left for the photos to solve', async () => {
+    const summary = await importResultsFile(deps(), request());
+    expect(summary).toMatchObject({ status: 'imported', races: 9, participants: 87, warnings: [] });
+    const [event] = await db.select().from(events).where(eq(events.id, summary.eventId));
+    expect(event).toMatchObject({
+      slug: 'substance-xc-marathon-2026',
+      sourcePlatform: 'webscorer',
+      sourceUrl: null,
+      discipline: 'xc_mtb',
+      region: 'ON',
+      timeZone: 'America/Toronto',
+    });
+    const race = await raceByName(summary.eventId, '20-35 Open Men');
+    expect(race).toMatchObject({ startSource: 'unknown', actualStartAt: null, youth: false });
+    expect((await raceByName(summary.eventId, 'U 20 Open Men')).youth).toBe(true);
+    const laps = await riderPassings(race.id, '75');
+    expect(laps.map((l) => [l.elapsedMs, l.passingAt, l.position])).toEqual([
+      [2_640_000, null, 1],
+      [5_254_900, null, 1],
+    ]);
+  });
+
+  it('finds the same event when the file is uploaded again', async () => {
+    const again = await importResultsFile(deps(), request());
+    expect(again.status).toBe('unchanged');
+    const renamed = await importResultsFile(deps(), {
+      ...request(),
+      event: { ...request().event, name: 'Another name' },
+    });
+    expect(renamed).toMatchObject({ status: 'imported', eventSlug: again.eventSlug });
+  });
+
+  it('archives the rows so the upload re-parses', async () => {
+    const raw = [...stored.values()].find((r) => r.sourceUrl === 'file:XC Marathon 1.csv')!;
+    expect(raw).toMatchObject({ platform: 'webscorer', contentType: 'application/json' });
+    expect(parseRaw(raw).races).toHaveLength(9);
   });
 });
 

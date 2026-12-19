@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isYouthRace } from './youth';
+import { isYouthEvent, isYouthRace } from './youth';
 
 describe('isYouthRace', () => {
   it.each([
@@ -20,6 +20,8 @@ describe('isYouthRace', () => {
     'NICA Varsity',
     'High School JV',
     'moins de 15 ans',
+    'U 20 Open',
+    'U20 Men',
   ])('%s is youth', (name) => expect(isYouthRace(name)).toBe(true));
 
   it.each([
@@ -36,4 +38,19 @@ describe('isYouthRace', () => {
     'Men 40-49',
     'Category 5',
   ])('%s is not', (name) => expect(isYouthRace(name)).toBe(false));
+});
+
+describe('isYouthEvent', () => {
+  it.each([
+    'Earl Of March High School Invitational',
+    'OFSAA Secondary School Championships',
+    'NICA Ontario League Race 2',
+    'École secondaire du Mont-Bleu',
+    'Grades 7 to 12 Mountain Bike Day',
+  ])('%s is youth', (name) => expect(isYouthEvent(name)).toBe(true));
+
+  it.each(['Ontario Cup Juniors', 'Christie Cross', 'Crank the Shield - Stage 1'])(
+    '%s is not',
+    (name) => expect(isYouthEvent(name)).toBe(false),
+  );
 });

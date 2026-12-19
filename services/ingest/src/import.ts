@@ -1,21 +1,25 @@
 /**
  * Import pipeline: URL → fetch + parse → archive raw payload → persist.
- * A SeriesMgr standings URL imports every race page it links to.
+ * A SeriesMgr standings URL imports every race page it links to. Uploaded files (Webscorer
+ * downloads, CSV) take the same path from the parse step on.
  */
 import { createHash } from 'node:crypto';
 import {
   fetchResults,
   findRegion,
   listRacePages,
+  parseResultsTable,
   type FetchLike,
   type RawPayload,
+  type TableUpload,
 } from '@lapsnap/core';
 import type { AnyDatabase } from '@lapsnap/db';
 import { persistResults, type PersistOverrides, type PersistSummary } from './persist';
+import { readResultsFile } from './results-file';
 
 export interface ImportRequest {
   url: string;
-  /** IANA zone for sources that publish local times without one (CrossMgr). */
+  /** IANA zone for sources that publish local times without one (CrossMgr, Timer Al). */
   timeZone?: string;
   overrides?: PersistOverrides;
   force?: boolean;
@@ -42,7 +46,7 @@ export async function importResults(
   request: ImportRequest,
 ): Promise<PersistSummary[]> {
   const pages = await listRacePages(request.url, { fetchImpl: deps.fetchImpl });
-  // Local times without a zone (CrossMgr) are read in the race's own zone.
+  // Local times without a zone (CrossMgr, Timer Al) are read in the race's own zone.
   const place = request.overrides?.region;
   const timeZone =
     request.timeZone ?? (place ? findRegion(place.country, place.code)?.timeZone : undefined);
@@ -51,6 +55,7 @@ export async function importResults(
     const { results, raw } = await fetchResults(page, {
       fetchImpl: deps.fetchImpl,
       timeZone,
+      eventDate: request.overrides?.eventDate,
     });
     const contentHash = sha256(raw.body);
     const key = rawPayloadKey(raw, contentHash);
@@ -66,4 +71,46 @@ export async function importResults(
     );
   }
   return summaries;
+}
+
+export interface FileImportRequest {
+  fileName: string;
+  bytes: Uint8Array;
+  /** The file has no event details, so the photographer supplies them. */
+  event: TableUpload['event'];
+  overrides?: Omit<PersistOverrides, 'eventDate'>;
+}
+
+/**
+ * Import an uploaded results file. The rows are archived (not the original bytes), so a stored
+ * upload re-parses like any other payload. The same rows always map to the same event, so
+ * uploading a file twice finds the event already there.
+ */
+export async function importResultsFile(
+  deps: Omit<ImportDeps, 'fetchImpl'>,
+  request: FileImportRequest,
+): Promise<PersistSummary> {
+  const rows = readResultsFile(request.bytes);
+  const upload: TableUpload = {
+    fileName: request.fileName,
+    externalEventId: `file-${sha256(JSON.stringify(rows)).slice(0, 24)}`,
+    event: request.event,
+    rows,
+  };
+  const results = parseResultsTable(upload);
+  const raw: RawPayload = {
+    platform: results.platform,
+    sourceUrl: `file:${request.fileName}`,
+    contentType: 'application/json',
+    body: JSON.stringify(upload),
+  };
+  const contentHash = sha256(raw.body);
+  const key = rawPayloadKey(raw, contentHash);
+  await deps.storeRawPayload(key, raw);
+  return persistResults(deps.db, {
+    results,
+    rawPayloadKey: key,
+    contentHash,
+    overrides: request.overrides,
+  });
 }
