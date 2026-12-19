@@ -501,10 +501,11 @@ export class LapSnapStack extends Stack {
     // ── Buyer emails (order confirmations, "lost your link") ──────────────────────────────
     // A new SES account is in the sandbox (verified recipients only): request production
     // access in the SES console before launch.
+    let emailIdentity: ses.EmailIdentity | undefined;
     if (props.emailDomain) {
-      const identity = new ses.EmailIdentity(this, 'EmailDomain', {
+      const identity = (emailIdentity = new ses.EmailIdentity(this, 'EmailDomain', {
         identity: ses.Identity.domain(props.emailDomain),
-      });
+      }));
       identity.grantSendEmail(webRole);
       identity.dkimRecords.forEach((record, i) => {
         new CfnOutput(this, `EmailDkimRecord${i + 1}`, {
@@ -521,6 +522,8 @@ export class LapSnapStack extends Stack {
       standardAttributes: {
         email: { required: true, mutable: true },
         fullname: { required: false, mutable: true },
+        // For text-message sign-in codes, if a photographer picks those.
+        phoneNumber: { required: false, mutable: true },
       },
       passwordPolicy: {
         minLength: 10,
@@ -530,12 +533,24 @@ export class LapSnapStack extends Stack {
         requireSymbols: true,
       },
       accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
-      mfa: cognito.Mfa.OPTIONAL,
-      mfaSecondFactor: { otp: true, sms: false },
+      // Accounts are photographers (who get paid) and admins only: riders never sign in. Every
+      // account sets up a second factor at first sign-in, their choice of an authenticator app,
+      // a text message or (once the email domain is set up) an email; managed login walks them
+      // through it. Email codes need Cognito to send through our SES domain.
+      mfa: cognito.Mfa.REQUIRED,
+      mfaSecondFactor: { otp: true, sms: true, email: !!props.emailDomain },
+      ...(props.emailDomain && {
+        email: cognito.UserPoolEmail.withSES({
+          fromEmail: `no-reply@${props.emailDomain}`,
+          fromName: 'LapSnap',
+          sesVerifiedDomain: props.emailDomain,
+        }),
+      }),
       featurePlan: cognito.FeaturePlan.ESSENTIALS,
       deletionProtection: settings.protectData,
       removalPolicy,
     });
+    if (emailIdentity) userPool.node.addDependency(emailIdentity);
     const loginDomain = userPool.addDomain('LoginDomain', {
       cognitoDomain: { domainPrefix: `lapsnap-${stage}-${this.account}` },
     });
@@ -663,11 +678,6 @@ export class LapSnapStack extends Stack {
     );
     ack(
       r.userPool,
-      {
-        id: 'AwsSolutions-COG2',
-        reason:
-          'MFA is optional (TOTP): racers and photographers sign in rarely; forcing it hurts signup.',
-      },
       {
         id: 'AwsSolutions-COG3',
         reason: 'Threat protection needs the Plus plan (per-user cost). Revisit if abuse appears.',

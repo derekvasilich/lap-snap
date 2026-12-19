@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DEFAULT_FEE_SCHEDULE, MIN_PAYOUT_CENTS, PAYOUT_HOLD_DAYS } from '@lapsnap/core';
+import { KIT_RETENTION_DAYS } from '@/lib/policies';
 import { routes } from '@/lib/routes';
 
 export const metadata: Metadata = {
@@ -38,7 +39,7 @@ const FEATURES = [
   },
   {
     title: 'Tag a race in minutes, not evenings',
-    body: 'LapSnap reads number plates, including on jerseys, and matches riders by their kit. You check its work with the keyboard: “Could be” suggestions, type-ahead on the start list, and a “Needs a tag” filter for what’s left.',
+    body: 'LapSnap reads number plates, including on jerseys, and matches riders by their kit. You check its work with the keyboard: “Could be” suggestions, type-ahead on the start list, and a “Needs a tag” filter for what’s left. No face scanning, ever. Not of adults, not of kids.',
   },
   {
     title: 'Easy to buy on a phone',
@@ -77,6 +78,10 @@ const FAQ = [
   {
     q: 'Who deals with refunds?',
     a: 'LapSnap does. The photographer terms explain how a refunded sale affects your balance; you never lose more than the sale earned.',
+  },
+  {
+    q: 'Does LapSnap use face recognition?',
+    a: `No. It finds riders by their number plate, the race timing and what they’re wearing, never their face. Kit matching is never used on youth races, and its data is deleted ${KIT_RETENTION_DAYS} days after you publish.`,
   },
   {
     q: 'What about races without results online?',

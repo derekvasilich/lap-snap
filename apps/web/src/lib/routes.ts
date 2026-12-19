@@ -19,6 +19,8 @@ export const routes = {
   photographers: () => '/photographers',
   photographerTerms: () => '/terms/photographers',
   privacy: () => '/privacy',
+  /** A rider confirming their "That's me" from the email link. */
+  confirmClaim: (token: string) => `/claims/confirm?t=${encodeURIComponent(token)}`,
   /** Tips for photographers, optionally at one tip (TIPS). */
   photographerTips: (tip?: Tip) => `/photographers/tips${tip ? `#${tip}` : ''}`,
   photo: (id: string) => `/photos/${seg(id)}`,

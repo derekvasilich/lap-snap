@@ -168,3 +168,38 @@ export function orderLinksEmail(to: string, orders: OrderLink[]): EmailMessage {
   ].join('\n');
   return { to, subject, html, text };
 }
+
+export interface ClaimConfirmation {
+  to: string;
+  riderName: string;
+  eventName: string;
+  /** Confirms the claim (a page with a button: mail scanners open links). */
+  confirmUrl: string;
+  /** A crop of the rider they said is them. */
+  cropUrl: string;
+  hours: number;
+}
+
+/** "That's me": the rider confirms it from their inbox before it goes to the photographer. */
+export function claimConfirmationEmail(claim: ClaimConfirmation): EmailMessage {
+  const subject = `Is this you, ${claim.riderName}?`;
+  const ignore =
+    "Didn't ask for this? Ignore it: nothing is sent to the photographer unless you confirm.";
+  const html = layout(
+    subject,
+    `<h1 style="font-size:22px;margin:20px 0 8px">${escapeHtml(subject)}</h1>
+<p style="margin:0 0 12px;color:${MUTED}">You said this rider at ${escapeHtml(claim.eventName)} is you. Confirm it and we'll ask the photographer to tag you, so the photo shows up in your Race Story.</p>
+<img src="${escapeHtml(claim.cropUrl)}" alt="The rider you said is you" width="160" style="display:block;border-radius:8px;max-width:160px">
+${button(claim.confirmUrl, "Yes, it's me")}
+<p style="font-size:13px;color:${MUTED}">The link works for ${claim.hours} hours. ${escapeHtml(ignore)}</p>`,
+  );
+  const text = [
+    subject,
+    '',
+    `You said a rider at ${claim.eventName} is you. Confirm it and we'll ask the photographer to tag you:`,
+    claim.confirmUrl,
+    '',
+    `The link works for ${claim.hours} hours. ${ignore}`,
+  ].join('\n');
+  return { to: claim.to, subject, html, text };
+}

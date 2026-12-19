@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  claimConfirmationEmail,
   escapeHtml,
   orderConfirmationEmail,
   orderLinksEmail,
@@ -98,5 +99,25 @@ describe('order links email', () => {
     expect(escapeHtml(`<a href="x">Tom & Jerry's</a>`)).toBe(
       '&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&#39;s&lt;/a&gt;',
     );
+  });
+});
+
+describe('claim confirmation email', () => {
+  it('shows the rider, links the confirmation, and escapes names', () => {
+    const email = claimConfirmationEmail({
+      to: 'jo@example.com',
+      riderName: 'Jo <Peterborough>',
+      eventName: 'Christie Cross',
+      confirmUrl: 'https://lapsnap.example/claims/confirm?t=abc',
+      cropUrl: 'https://lapsnap.example/api/riders/r1/crop?size=s',
+      hours: 48,
+    });
+    expect(email.to).toBe('jo@example.com');
+    expect(email.subject).toBe('Is this you, Jo <Peterborough>?');
+    expect(email.html).toContain('Jo &lt;Peterborough&gt;');
+    expect(email.html).toContain('href="https://lapsnap.example/claims/confirm?t=abc"');
+    expect(email.html).toContain('src="https://lapsnap.example/api/riders/r1/crop?size=s"');
+    expect(email.text).toContain('https://lapsnap.example/claims/confirm?t=abc');
+    expect(email.text).toContain('48 hours');
   });
 });

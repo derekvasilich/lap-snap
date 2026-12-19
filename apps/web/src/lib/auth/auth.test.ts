@@ -10,7 +10,14 @@ import {
   verifyIdToken,
   type OidcConfig,
 } from './oidc';
-import { signSession, signTransaction, verifySession, verifyTransaction } from './session-token';
+import {
+  signClaim,
+  signSession,
+  signTransaction,
+  verifyClaim,
+  verifySession,
+  verifyTransaction,
+} from './session-token';
 
 const SECRET = 'x'.repeat(32);
 const config: OidcConfig = {
@@ -198,5 +205,22 @@ describe('sign-in transaction', () => {
     await expect(verifyTransaction(undefined, SECRET)).resolves.toBeNull();
     const partial = await signTransaction({ ...tx, state: '' }, SECRET);
     await expect(verifyTransaction(partial, SECRET)).resolves.toBeNull();
+  });
+});
+
+describe('rider claim links', () => {
+  it('round-trips and rejects tampering, sign-in tokens or missing fields', async () => {
+    const claim = { email: 'jo@example.com', riderId: 'r1', participantId: 'p1' };
+    const token = await signClaim(claim, SECRET);
+    await expect(verifyClaim(token, SECRET)).resolves.toEqual(claim);
+    await expect(verifyClaim(token + 'x', SECRET)).resolves.toBeNull();
+    await expect(verifyClaim(undefined, SECRET)).resolves.toBeNull();
+    const signIn = await signTransaction(
+      { state: 's', nonce: 'n', codeVerifier: 'v', next: '/' },
+      SECRET,
+    );
+    await expect(verifyClaim(signIn, SECRET)).resolves.toBeNull();
+    const partial = await signClaim({ ...claim, email: '' }, SECRET);
+    await expect(verifyClaim(partial, SECRET)).resolves.toBeNull();
   });
 });

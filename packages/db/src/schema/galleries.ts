@@ -231,6 +231,8 @@ export const photoTags = pgTable(
     groupNumber: integer('group_number'),
     raceMomentId: uuid('race_moment_id').references(() => raceMoments.id, { onDelete: 'set null' }),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    /** A rider's "That's me" claim: the email they confirmed it from (riders have no account). */
+    claimantEmail: text('claimant_email'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

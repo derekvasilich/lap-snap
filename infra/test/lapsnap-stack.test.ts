@@ -253,10 +253,13 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
   });
 
   it('signs users in with Cognito managed login (code flow, no client secret)', () => {
+    // Accounts are for photographers, who get paid: an authenticator app is required.
     template.hasResourceProperties('AWS::Cognito::UserPool', {
       UsernameAttributes: ['email'],
       AutoVerifiedAttributes: ['email'],
-      MfaConfiguration: 'OPTIONAL',
+      MfaConfiguration: 'ON',
+      // Email codes wait for the SES domain (see below).
+      EnabledMfas: Match.arrayEquals(['SMS_MFA', 'SOFTWARE_TOKEN_MFA']),
     });
     template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
       GenerateSecret: false,
@@ -309,4 +312,13 @@ it('sends buyer emails from the SES-verified domain, when one is given', () => {
     },
   });
   template.hasOutput('EmailDkimRecord1', Match.anyValue());
+  // Sign-in emails (and email sign-in codes) go through the same domain.
+  template.hasResourceProperties('AWS::Cognito::UserPool', {
+    MfaConfiguration: 'ON',
+    EnabledMfas: Match.arrayEquals(['SMS_MFA', 'SOFTWARE_TOKEN_MFA', 'EMAIL_OTP']),
+    EmailConfiguration: Match.objectLike({
+      EmailSendingAccount: 'DEVELOPER',
+      From: 'LapSnap <no-reply@lapsnap.example>',
+    }),
+  });
 });

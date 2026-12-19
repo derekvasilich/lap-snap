@@ -6,6 +6,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
   detectedRiders,
+  events,
   galleries,
   photos,
   photoTags,
@@ -159,22 +160,40 @@ export async function publicRiderCrop(
 }
 
 export type ClaimResult = { ok: true } | { ok: false; message: string };
+/** The claim's rider, for the confirmation email. */
+export interface ClaimedRider {
+  fullName: string;
+  eventName: string;
+}
+type ClaimCheck =
+  | { ok: true; photoId: string; raceId: string; rider: ClaimedRider }
+  | { ok: false; message: string };
+
+/** Emails compare without case or surrounding spaces. */
+export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 /**
- * "That's me": a signed-in rider says an unnamed rider is them. Saved as a suggestion on that
- * box for the photographer to confirm; it isn't public (or trusted by the tagger) until then.
+ * Whether a rider can claim this box: a rider in a published photo from their own event, with
+ * no one on it, and not too many of theirs (by email) still waiting. Checked before the
+ * confirmation email goes out, and again when it's confirmed.
  */
-export async function claimRider(
+export async function checkClaim(
   db: AnyDatabase,
-  userId: string,
+  email: string,
   riderId: string,
   participantId: string,
-): Promise<ClaimResult> {
+): Promise<ClaimCheck> {
   if (!isUuid(riderId) || !isUuid(participantId)) return { ok: false, message: 'Not found' };
   const [me] = await db
-    .select({ raceId: races.id, eventId: races.eventId })
+    .select({
+      raceId: races.id,
+      eventId: races.eventId,
+      fullName: raceParticipants.fullName,
+      eventName: events.name,
+    })
     .from(raceParticipants)
     .innerJoin(races, eq(races.id, raceParticipants.raceId))
+    .innerJoin(events, eq(events.id, races.eventId))
     .where(eq(raceParticipants.id, participantId));
   const [figure] = await db
     .select({ photoId: detectedRiders.photoId, eventId: galleries.eventId })
@@ -191,7 +210,7 @@ export async function claimRider(
     .innerJoin(races, eq(races.id, raceParticipants.raceId))
     .where(
       and(
-        eq(photoTags.createdBy, userId),
+        eq(photoTags.claimantEmail, normalizeEmail(email)),
         eq(photoTags.source, 'racer_confirmed'),
         eq(photoTags.state, 'possible'),
         eq(races.eventId, me.eventId),
@@ -211,17 +230,46 @@ export async function claimRider(
       ),
     );
   if (taken) return { ok: false, message: 'Someone is already tagged there.' };
+  const { raceId, fullName, eventName } = me;
+  return { ok: true, photoId: figure.photoId, raceId, rider: { fullName, eventName } };
+}
+
+/**
+ * "That's me", confirmed from the rider's email: saved as a suggestion on that box for the
+ * photographer to confirm. It isn't public (or trusted by the tagger) until then.
+ */
+export async function claimRider(
+  db: AnyDatabase,
+  email: string,
+  riderId: string,
+  participantId: string,
+): Promise<ClaimResult> {
+  const [already] = isUuid(riderId)
+    ? await db
+        .select({ id: photoTags.id })
+        .from(photoTags)
+        .where(
+          and(
+            eq(photoTags.detectedRiderId, riderId),
+            eq(photoTags.participantId, participantId),
+            eq(photoTags.claimantEmail, normalizeEmail(email)),
+          ),
+        )
+    : [];
+  if (already) return { ok: true }; // the confirmation link, opened again
+  const check = await checkClaim(db, email, riderId, participantId);
+  if (!check.ok) return check;
   await db
     .insert(photoTags)
     .values({
-      photoId: figure.photoId,
+      photoId: check.photoId,
       participantId,
       detectedRiderId: riderId,
       source: 'racer_confirmed',
       confidence: 0.5,
       state: 'possible',
-      raceId: me.raceId,
-      createdBy: userId,
+      raceId: check.raceId,
+      claimantEmail: normalizeEmail(email),
     })
     .onConflictDoNothing();
   return { ok: true };

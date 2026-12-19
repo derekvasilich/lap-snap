@@ -24,6 +24,7 @@ import {
 import { upsertUser } from './photographer';
 import { figureHints, galleryRoster } from './tag-hints-db';
 import {
+  checkClaim,
   claimRider,
   MAX_OPEN_CLAIMS,
   publicRiderCrop,
@@ -376,16 +377,28 @@ describe('"Is this you?"', () => {
     expect(forJo.riders.every((r) => [shot, other, crowd].includes(r.photoId))).toBe(true);
   });
 
-  it('sends a claim to the photographer as a suggestion, not a public tag', async () => {
+  it('sends a claim confirmed by email to the photographer as a suggestion', async () => {
     const jo = rider['cat-b/441']!;
-    expect(await claimRider(db, owner, unnamed, rider['juniors/219']!)).toMatchObject({
+    // Before the email goes out: who they say they are, for the email.
+    expect(await checkClaim(db, 'Jo@Example.com ', unnamed, jo)).toMatchObject({
       ok: true,
-    }); // any signed-in user, any rider in the event
+      rider: { fullName: 'Jo Peterborough', eventName: 'Hints CX' },
+    });
+    expect(await claimRider(db, 'twin@example.com', unnamed, rider['juniors/219']!)).toMatchObject({
+      ok: true,
+    }); // any email, any rider in the event
     await db.delete(photoTags).where(eq(photoTags.photoId, shot));
-    expect(await claimRider(db, stranger, unnamed, jo)).toEqual({ ok: true });
+    expect(await claimRider(db, ' Jo@Example.com', unnamed, jo)).toEqual({ ok: true });
+    const [saved] = await db
+      .select({ email: photoTags.claimantEmail, by: photoTags.createdBy })
+      .from(photoTags)
+      .where(eq(photoTags.photoId, shot));
+    expect(saved).toEqual({ email: 'jo@example.com', by: null }); // no account behind it
+    // Opening the confirmation link again is fine; it doesn't add a second claim.
+    expect(await claimRider(db, 'jo@example.com', unnamed, jo)).toEqual({ ok: true });
     // Gone from the list; a second claim on the same rider is refused.
     expect((await unnamedRidersInRace(db, jo)).riders.map((r) => r.riderId)).not.toContain(unnamed);
-    expect(await claimRider(db, stranger, unnamed, rider['cat-b/21']!)).toMatchObject({
+    expect(await claimRider(db, 'other@example.com', unnamed, rider['cat-b/21']!)).toMatchObject({
       ok: false,
     });
     // The photographer sees it in the strip, first, with the reason.
@@ -403,7 +416,7 @@ describe('"Is this you?"', () => {
     expect(jos?.refs ?? []).not.toContain(unnamed);
   });
 
-  it('caps the claims one rider can have waiting in an event', async () => {
+  it('caps the claims one email can have waiting in an event', async () => {
     const pics = await Promise.all(
       Array.from({ length: MAX_OPEN_CLAIMS + 1 }, async () => {
         const p = await photo();
@@ -411,9 +424,9 @@ describe('"Is this you?"', () => {
         return figure(p, 13);
       }),
     );
-    const claimer = await upsertUser(db, { sub: 'claimer', email: 'c@example.com', name: null });
     const results = [];
-    for (const f of pics) results.push(await claimRider(db, claimer, f, rider['cat-b/21']!));
+    for (const f of pics)
+      results.push(await claimRider(db, 'c@example.com', f, rider['cat-b/21']!));
     expect(results.filter((r) => r.ok)).toHaveLength(MAX_OPEN_CLAIMS);
     expect(results.at(-1)).toMatchObject({ ok: false });
   });

@@ -131,7 +131,6 @@ export default async function RiderStoryPage({ params }: Props) {
   ];
   const allPhotoIds = storyPhotos.map((p) => p.id);
   const unnamed = await unnamedRidersInRace(getDb(), rider.id);
-  const storyPath = routes.rider(event.slug, race.slug, rider.bib);
   const isThisYou = unnamed.riders.length > 0 && (
     <IsThisYou
       participantId={rider.id}
@@ -141,7 +140,6 @@ export default async function RiderStoryPage({ params }: Props) {
         teamWord: r.teamWord,
       }))}
       total={unnamed.total}
-      signInHref={`/login?next=${encodeURIComponent(storyPath)}`}
       hasPhotos={storyPhotos.length > 0}
     />
   );

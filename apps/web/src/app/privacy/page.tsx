@@ -60,24 +60,24 @@ export default function PrivacyPage() {
           payment. Your card details go to Stripe, never to us.
         </p>
         <p>
-          <strong>Accounts.</strong> If you sign in, we keep your email address and display name. If
-          you tag yourself in a photo (“Is this you?”), we record that your account added the tag.
+          <strong>“Is this you?”</strong> Riders don’t need an account. If you tell us a rider in a
+          photo is you, we email you a link to confirm it, and keep your email address with the
+          claim so the photographer can check it and we can deal with any mix-ups. The photographer
+          sees the claim, not your email address.
         </p>
         <p>
-          <strong>Photo alerts.</strong> If you ask us to email you when photos of a rider are
-          posted, we keep your email address with the event, plate number and rider name you chose.
-        </p>
-        <p>
-          <strong>Photographers.</strong> We keep your profile (name, bio, pictures, links, region),
-          your prices and settings, and your sales and payouts. Stripe collects the identity and
-          bank details needed to pay you. We only keep your Stripe account ID.
+          <strong>Photographers.</strong> Your account holds your email address and the second step
+          you chose for signing in: an authenticator app, or your phone number if you get codes by
+          text message. We keep your profile (name, bio, pictures, links, region), your prices and
+          settings, and your sales and payouts. Stripe collects the identity and bank details needed
+          to pay you. We only keep your Stripe account ID.
         </p>
       </PolicySection>
 
       <PolicySection title="3. How we use it">
         <ul>
           <li>To find and show riders the photos they’re in, and to sell and deliver them.</li>
-          <li>To send receipts, download links and the photo alerts you asked for.</li>
+          <li>To send receipts, download links and the confirmation emails you asked for.</li>
           <li>To pay photographers, handle refunds and chargebacks, and keep tax records.</li>
           <li>To keep LapSnap secure and working, and to improve how well it tags photos.</li>
         </ul>
@@ -105,7 +105,7 @@ export default function PrivacyPage() {
       <PolicySection title="5. Cookies">
         <p>We only use cookies LapSnap needs to work. There are no analytics or ad cookies.</p>
         <ul>
-          <li>Sign-in cookies, to keep you signed in.</li>
+          <li>Sign-in cookies, to keep photographers signed in.</li>
           <li>A cart cookie, to remember the photos in your cart.</li>
           <li>A region cookie, to remember which region’s events you want to see.</li>
         </ul>
@@ -122,7 +122,8 @@ export default function PrivacyPage() {
             Photos and tags: while the photographer keeps them on LapSnap. Sold photos stay
             available to their buyers.
           </li>
-          <li>Accounts: until you ask us to close yours.</li>
+          <li>“Is this you?” claims: with the tag they’re about, while the photo is on LapSnap.</li>
+          <li>Photographer accounts: until you ask us to close yours.</li>
         </ul>
       </PolicySection>
 
@@ -153,7 +154,7 @@ export default function PrivacyPage() {
 
       <PolicySection title="9. Changes and questions">
         <p>
-          If we change this policy, we’ll update the date at the top, and tell signed-in users about
+          If we change this policy, we’ll update the date at the top, and email photographers about
           big changes. Questions or complaints? Email {mail}.
         </p>
       </PolicySection>
