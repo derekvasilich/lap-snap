@@ -82,3 +82,41 @@ export async function verifyTransaction(
     return null;
   }
 }
+
+/** A rider's "That's me", waiting for them to confirm it from their email (no account). */
+export interface RiderClaim {
+  email: string;
+  /** The rider box in the photo. */
+  riderId: string;
+  /** Who they say they are in the results. */
+  participantId: string;
+}
+
+/** How long a claim's confirmation link works. */
+export const CLAIM_LINK_HOURS = 48;
+
+export async function signClaim(claim: RiderClaim, secret: string): Promise<string> {
+  return new SignJWT({ ...claim })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setAudience('lapsnap-claim')
+    .setExpirationTime(`${CLAIM_LINK_HOURS}h`)
+    .sign(key(secret));
+}
+
+export async function verifyClaim(
+  token: string | undefined,
+  secret: string,
+): Promise<RiderClaim | null> {
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, key(secret), {
+      algorithms: ['HS256'],
+      audience: 'lapsnap-claim',
+    });
+    const { email, riderId, participantId } = payload as Partial<RiderClaim>;
+    if (!email || !riderId || !participantId) return null;
+    return { email, riderId, participantId };
+  } catch {
+    return null;
+  }
+}

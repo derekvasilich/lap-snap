@@ -7,19 +7,21 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   real,
   text,
   timestamp,
   unique,
   uuid,
   vector,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { users, type WatermarkConfig } from './identity';
 import { events, raceMoments, raceParticipants, races } from './results';
 import { createdAt, galleryState, photoStatus, tagSource, tagState, updatedAt } from './types';
 
-/** Embedding size for rider re-ID crops (OSNet x1.0 outputs 512 dimensions). */
-export const REID_EMBEDDING_DIMENSIONS = 512;
+/** Kit fingerprint size: Youtu ReID (services/tagging kit_models.py) outputs 768 numbers. */
+export const REID_EMBEDDING_DIMENSIONS = 768;
 
 /** One photographer's gallery for one event. */
 export const galleries = pgTable(
@@ -33,22 +35,55 @@ export const galleries = pgTable(
       .notNull()
       .references(() => events.id, { onDelete: 'restrict' }),
     title: text('title'),
+    /** The gallery's URL under the photographer (/p/<photographer>/<slug>): from its title, or
+     *  the event's slug when untitled. Follows the title until first published, then fixed. */
+    slug: text('slug').notNull(),
     state: galleryState('state').notNull().default('draft'),
     singlePriceCents: integer('single_price_cents').notNull(),
     wholeRaceBundlePriceCents: integer('whole_race_bundle_price_cents'),
     onePerLapBundlePriceCents: integer('one_per_lap_bundle_price_cents'),
     currency: char('currency', { length: 3 }).notNull().default('CAD'),
+    /** Up to 3 "5 for $35" deals; any photos in the gallery count. See core/pricing.ts. */
+    packages: jsonb('packages').$type<GalleryPackage[]>().notNull().default([]),
     watermark: jsonb('watermark').$type<WatermarkConfig>(),
+    /** Chosen cover photo; when unset (or the photo is gone) the most-tagged photo is used. */
+    coverPhotoId: uuid('cover_photo_id').references((): AnyPgColumn => photos.id, {
+      onDelete: 'set null',
+    }),
     /** Photographer Protections: appear in the shared event hub / results / Race Stories. */
     hubVisibility: boolean('hub_visibility').notNull().default(true),
     /** Photographer Protections: include photos in bundles spanning several photographers. */
     crossPhotographerBundles: boolean('cross_photographer_bundles').notNull().default(false),
     accreditationConfirmed: boolean('accreditation_confirmed').notNull().default(false),
+    /** Look-alike suggestions (kit matching). Only takes effect without youth riders in the
+     *  gallery's waves; see lib/kit-matching.ts. */
+    kitMatching: boolean('kit_matching').notNull().default(true),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [unique('galleries_photographer_event_uq').on(t.photographerId, t.eventId)],
+  // A photographer can have several galleries at one event (e.g. youth waves on their own).
+  (t) => [
+    unique('galleries_photographer_slug_uq').on(t.photographerId, t.slug),
+    index('galleries_photographer_event_idx').on(t.photographerId, t.eventId),
+  ],
+);
+
+/**
+ * The races (waves) a gallery covers, when the photographer shot only some of the day. No rows
+ * means the whole event. Plate reading only matches riders in these races.
+ */
+export const galleryRaces = pgTable(
+  'gallery_races',
+  {
+    galleryId: uuid('gallery_id')
+      .notNull()
+      .references(() => galleries.id, { onDelete: 'cascade' }),
+    raceId: uuid('race_id')
+      .notNull()
+      .references(() => races.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.galleryId, t.raceId] })],
 );
 
 /** Where on course a photographer stood, for a period of time. */
@@ -116,6 +151,8 @@ export const photos = pgTable(
     longitude: doublePrecision('longitude'),
     photoSpotId: uuid('photo_spot_id').references(() => photoSpots.id, { onDelete: 'set null' }),
     burstId: uuid('burst_id'),
+    /** When the tagger last read this photo's plates and riders (null: not read yet). */
+    platesReadAt: timestamp('plates_read_at', { withTimezone: true }),
     status: photoStatus('status').notNull().default('uploaded'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -125,6 +162,11 @@ export const photos = pgTable(
     index('photos_gallery_captured_idx').on(t.galleryId, t.capturedAtCorrected),
   ],
 );
+
+export interface GalleryPackage {
+  photoCount: number;
+  priceCents: number;
+}
 
 export interface BoundingBox {
   /** Normalized 0..1 coordinates relative to the image. */
@@ -137,7 +179,8 @@ export interface BoundingBox {
 export interface OcrCandidate {
   text: string;
   confidence: number;
-  region: 'plate' | 'bib' | 'hip_number' | 'frame_number';
+  /** chest: text read on the rider's upper body (jersey words, sometimes the plate). */
+  region: 'plate' | 'bib' | 'hip_number' | 'frame_number' | 'chest';
 }
 
 /** A rider (person + bike) detected in a photo. */
@@ -153,6 +196,9 @@ export const detectedRiders = pgTable(
     ocrCandidates: jsonb('ocr_candidates').$type<OcrCandidate[]>().notNull().default([]),
     embedding: vector('embedding', { dimensions: REID_EMBEDDING_DIMENSIONS }),
     clusterId: text('cluster_id'),
+    /** The photographer said this isn't a racer to tag here (a spectator, someone behind the
+     * tape): it doesn't count towards "needs a tag", and isn't suggested or offered. */
+    skipped: boolean('skipped').notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [
@@ -185,6 +231,8 @@ export const photoTags = pgTable(
     groupNumber: integer('group_number'),
     raceMomentId: uuid('race_moment_id').references(() => raceMoments.id, { onDelete: 'set null' }),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    /** A rider's "That's me" claim: the email they confirmed it from (riders have no account). */
+    claimantEmail: text('claimant_email'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

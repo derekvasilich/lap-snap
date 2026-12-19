@@ -4,14 +4,16 @@
  * - a gallery solve (clocks, bursts, race placement) is requested on the FIFO solve queue,
  *   grouped by gallery so one gallery is never solved twice at once. The web app requests one
  *   whenever the photographer's tags change, since manual tags are evidence for the solver.
- * Locally (no queues) both are no-ops; run `uv run lapsnap-tag <gallery-id>` instead.
+ * Locally (no queues) the web app runs both itself (apps/web local-tagging.ts).
  */
 import { randomUUID } from 'node:crypto';
-import { SendMessageCommand, type SQSClient } from '@aws-sdk/client-sqs';
+import { SendMessageBatchCommand, SendMessageCommand, type SQSClient } from '@aws-sdk/client-sqs';
 
 export interface TaggingQueue {
   photoProcessed(photoId: string): Promise<void>;
   requestSolve(galleryId: string): Promise<void>;
+  /** Kit matching turned (back) on: fingerprint riders already found, without re-reading. */
+  fingerprintPhotos(photoIds: string[]): Promise<void>;
 }
 
 export interface TaggingQueueUrls {
@@ -41,6 +43,21 @@ export function sqsTaggingQueue(
           MessageBody: JSON.stringify({ photoId }),
         }),
       );
+    },
+    async fingerprintPhotos(photoIds) {
+      if (!urls.taggingQueueUrl) return;
+      for (let i = 0; i < photoIds.length; i += 10) {
+        const res = await client.send(
+          new SendMessageBatchCommand({
+            QueueUrl: urls.taggingQueueUrl,
+            Entries: photoIds.slice(i, i + 10).map((photoId, j) => ({
+              Id: String(j),
+              MessageBody: JSON.stringify({ photoId, fingerprint: true }),
+            })),
+          }),
+        );
+        if (res.Failed?.length) throw new Error(`Failed to queue ${res.Failed.length} photo(s)`);
+      }
     },
     async requestSolve(galleryId) {
       if (!urls.solveQueueUrl) return;

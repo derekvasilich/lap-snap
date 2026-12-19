@@ -27,6 +27,13 @@ services:
     volumes:
       - s3data:/data
 
+  # Catches every email the app sends locally: inbox at http://localhost:8025.
+  # The app sends through its HTTP API (MAILPIT_URL), the same messages SES sends in AWS.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '8025:8025'
+
 volumes:
   pgdata:
   s3data:

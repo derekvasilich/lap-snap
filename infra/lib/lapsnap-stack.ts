@@ -15,10 +15,14 @@ import {
   Tags,
   type StackProps,
   aws_cloudfront as cloudfront,
+  aws_cloudwatch as cloudwatch,
+  aws_cloudwatch_actions as cwActions,
   aws_cloudfront_origins as origins,
   aws_cognito as cognito,
   aws_ec2 as ec2,
   aws_ecr_assets as ecrAssets,
+  aws_events as events,
+  aws_events_targets as targets,
   aws_iam as iam,
   aws_lambda as lambda,
   aws_lambda_event_sources as eventSources,
@@ -26,6 +30,10 @@ import {
   aws_logs as logs,
   aws_rds as rds,
   aws_s3 as s3,
+  aws_secretsmanager as secretsmanager,
+  aws_ses as ses,
+  aws_sns as sns,
+  aws_sns_subscriptions as subscriptions,
   aws_sqs as sqs,
   triggers,
   Validations,
@@ -39,6 +47,13 @@ export interface LapSnapStackProps extends StackProps {
   stage: Stage;
   /** Browser origins allowed to upload photos directly to S3 (presigned PUTs). */
   webOrigins: string[];
+  /**
+   * Domain buyer emails are sent from (e.g. lapsnap.ca). Creates the SES identity; add the DKIM
+   * records it outputs to DNS. Optional until the domain is decided.
+   */
+  emailDomain?: string;
+  /** Who's emailed when something fails (an import, upload, tagging run or payout). */
+  alertEmail?: string;
 }
 
 export interface StageSettings {
@@ -69,6 +84,8 @@ const ingestHandler = (name: string) =>
 const taggingDir = fileURLToPath(new URL('../../services/tagging', import.meta.url));
 const mediaHandler = (name: string) =>
   fileURLToPath(new URL(`../../services/media/src/handlers/${name}.ts`, import.meta.url));
+const paymentsHandler = (name: string) =>
+  fileURLToPath(new URL(`../../services/payments/src/handlers/${name}.ts`, import.meta.url));
 
 /** Must match the sharp version in package-lock.json. */
 export const SHARP_VERSION = '0.35.6';
@@ -167,7 +184,9 @@ export class LapSnapStack extends Stack {
     const originals = bucket('Originals', {
       cors: [
         {
-          allowedMethods: [s3.HttpMethods.PUT],
+          // PUT: browser uploads. GET: buyers' browsers fetch bought originals (Save to Photos,
+          // and Download all, which zips them in the browser).
+          allowedMethods: [s3.HttpMethods.PUT, s3.HttpMethods.GET],
           allowedOrigins: props.webOrigins,
           allowedHeaders: ['*'],
           exposedHeaders: ['ETag'],
@@ -395,16 +414,25 @@ export class LapSnapStack extends Stack {
       lambda.DockerImageCode.fromImageAsset(taggingDir, {
         platform: ecrAssets.Platform.LINUX_ARM64,
         cmd: [`lapsnap_tagging.handler.${handler}`],
-        exclude: ['.venv', '.pytest_cache', '.ruff_cache', 'tests', '**/__pycache__'],
+        exclude: [
+          '.venv',
+          '.cache',
+          '.pytest_cache',
+          '.ruff_cache',
+          'benchmarks',
+          'tests',
+          '**/__pycache__',
+        ],
       });
     const tagFn = new lambda.DockerImageFunction(this, 'TagPhotos', {
-      description: 'Read plate numbers in photos (ONNX OCR) and match them to the roster',
+      description: "Read plate numbers and fingerprint riders' kit in photos (ONNX on CPU)",
       code: taggingImage('tagging_handler'),
       architecture: lambda.Architecture.ARM_64,
-      // OCR is CPU-bound; Lambda CPU scales with memory.
+      // OCR and kit models are CPU-bound; Lambda CPU scales with memory.
       memorySize: 3008,
       timeout: tagTimeout,
-      environment: taggingEnv,
+      // Kit models are baked into the image (see services/tagging/Dockerfile).
+      environment: { ...taggingEnv, KIT_MODELS_DIR: '/opt/kit-models' },
       logGroup: new logs.LogGroup(this, 'TagPhotosLogs', {
         retention: logs.RetentionDays.THREE_MONTHS,
         removalPolicy: RemovalPolicy.DESTROY,
@@ -436,7 +464,25 @@ export class LapSnapStack extends Stack {
         reportBatchItemFailures: true,
       }),
     );
-    for (const fn of [tagFn, solveFn]) this.cluster.grantDataApiAccess(fn);
+    // Kit fingerprints are only for tagging: deleted 30 days after a gallery is published.
+    const purgeFn = new lambda.DockerImageFunction(this, 'PurgeKitFingerprints', {
+      description: 'Delete kit fingerprints in galleries published over 30 days ago',
+      code: taggingImage('purge_handler'),
+      architecture: lambda.Architecture.ARM_64,
+      memorySize: 512,
+      timeout: Duration.minutes(5),
+      environment: taggingEnv,
+      logGroup: new logs.LogGroup(this, 'PurgeKitFingerprintsLogs', {
+        retention: logs.RetentionDays.THREE_MONTHS,
+        removalPolicy: RemovalPolicy.DESTROY,
+      }),
+    });
+    new events.Rule(this, 'DailyKitPurge', {
+      description: 'Daily deletion of expired kit fingerprints',
+      schedule: events.Schedule.cron({ minute: '30', hour: '8' }),
+      targets: [new targets.LambdaFunction(purgeFn)],
+    });
+    for (const fn of [tagFn, solveFn, purgeFn]) this.cluster.grantDataApiAccess(fn);
     originals.grantRead(tagFn);
     this.solveQueue.grantSendMessages(tagFn);
     this.taggingQueue.grantSendMessages(processFn);
@@ -458,6 +504,22 @@ export class LapSnapStack extends Stack {
     this.importQueue.grantSendMessages(webRole);
     this.solveQueue.grantSendMessages(webRole);
 
+    // ── Buyer emails (order confirmations, "lost your link") ──────────────────────────────
+    // A new SES account is in the sandbox (verified recipients only): request production
+    // access in the SES console before launch.
+    let emailIdentity: ses.EmailIdentity | undefined;
+    if (props.emailDomain) {
+      const identity = (emailIdentity = new ses.EmailIdentity(this, 'EmailDomain', {
+        identity: ses.Identity.domain(props.emailDomain),
+      }));
+      identity.grantSendEmail(webRole);
+      identity.dkimRecords.forEach((record, i) => {
+        new CfnOutput(this, `EmailDkimRecord${i + 1}`, {
+          value: `${record.name} CNAME ${record.value}`,
+        });
+      });
+    }
+
     // ── Sign-in: Cognito managed login (OIDC code flow + PKCE from the web server) ────────
     const userPool = new cognito.UserPool(this, 'Users', {
       selfSignUpEnabled: true,
@@ -466,6 +528,8 @@ export class LapSnapStack extends Stack {
       standardAttributes: {
         email: { required: true, mutable: true },
         fullname: { required: false, mutable: true },
+        // For text-message sign-in codes, if a photographer picks those.
+        phoneNumber: { required: false, mutable: true },
       },
       passwordPolicy: {
         minLength: 10,
@@ -475,12 +539,24 @@ export class LapSnapStack extends Stack {
         requireSymbols: true,
       },
       accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
-      mfa: cognito.Mfa.OPTIONAL,
-      mfaSecondFactor: { otp: true, sms: false },
+      // Accounts are photographers (who get paid) and admins only: riders never sign in. Every
+      // account sets up a second factor at first sign-in, their choice of an authenticator app,
+      // a text message or (once the email domain is set up) an email; managed login walks them
+      // through it. Email codes need Cognito to send through our SES domain.
+      mfa: cognito.Mfa.REQUIRED,
+      mfaSecondFactor: { otp: true, sms: true, email: !!props.emailDomain },
+      ...(props.emailDomain && {
+        email: cognito.UserPoolEmail.withSES({
+          fromEmail: `no-reply@${props.emailDomain}`,
+          fromName: 'LapSnap',
+          sesVerifiedDomain: props.emailDomain,
+        }),
+      }),
       featurePlan: cognito.FeaturePlan.ESSENTIALS,
       deletionProtection: settings.protectData,
       removalPolicy,
     });
+    if (emailIdentity) userPool.node.addDependency(emailIdentity);
     const loginDomain = userPool.addDomain('LoginDomain', {
       cognitoDomain: { domainPrefix: `lapsnap-${stage}-${this.account}` },
     });
@@ -501,6 +577,83 @@ export class LapSnapStack extends Stack {
       refreshTokenValidity: Duration.days(30),
     });
 
+    // ── Photographer payouts: a daily run of batched Stripe Connect transfers ─────────────
+    // Holds the Stripe secret key (or a restricted key with Transfers write access). Created
+    // with a random placeholder: put the real key in after deploying. Until then the run
+    // does nothing.
+    const stripeSecret = new secretsmanager.Secret(this, 'StripeSecretKey', {
+      description: 'Stripe secret key for photographer payouts: set the value after deploying',
+    });
+    const payoutsFn = new nodejs.NodejsFunction(this, 'RunPayouts', {
+      description: 'Pay photographers their available balances as Stripe Connect transfers',
+      entry: paymentsHandler('run-payouts'),
+      projectRoot: repoRoot,
+      depsLockFilePath: `${repoRoot}package-lock.json`,
+      runtime: lambda.Runtime.NODEJS_24_X,
+      architecture: lambda.Architecture.ARM_64,
+      memorySize: 512,
+      timeout: Duration.minutes(5),
+      environment: {
+        ...dbEnv,
+        STRIPE_SECRET_ARN: stripeSecret.secretArn,
+        NODE_OPTIONS: '--enable-source-maps',
+      },
+      bundling: ESM_BUNDLING,
+      logGroup: new logs.LogGroup(this, 'RunPayoutsLogs', {
+        retention: logs.RetentionDays.ONE_YEAR,
+        removalPolicy: RemovalPolicy.DESTROY,
+      }),
+    });
+    this.cluster.grantDataApiAccess(payoutsFn);
+    stripeSecret.grantRead(payoutsFn);
+    // 14:00 UTC is 9 or 10 am Eastern. Runs are safe to retry or overlap.
+    new events.Rule(this, 'DailyPayouts', {
+      description: 'Daily photographer payout run',
+      schedule: events.Schedule.cron({ minute: '0', hour: '14' }),
+      targets: [new targets.LambdaFunction(payoutsFn)],
+    });
+
+    // ── Alerts: anything that failed for good, emailed ────────────────────────────────────
+    // Queue messages land in a dead-letter queue after 3 failed tries; scheduled jobs just
+    // fail. Either way, someone should look. Confirm the subscription email after deploying.
+    const alerts = new sns.Topic(this, 'Alerts', {
+      displayName: `LapSnap ${stage} alerts`,
+      enforceSSL: true,
+    });
+    if (props.alertEmail)
+      alerts.addSubscription(new subscriptions.EmailSubscription(props.alertEmail));
+    const alertAction = new cwActions.SnsAction(alerts);
+    const deadLetters: [string, sqs.Queue][] = [
+      ['Import', importDlq],
+      ['Photo', photoDlq],
+      ['Tagging', taggingDlq],
+      ['Solve', solveDlq],
+    ];
+    for (const [name, dlq] of deadLetters) {
+      new cloudwatch.Alarm(this, `${name}DeadLetters`, {
+        alarmDescription: `${name} messages failed 3 times and are waiting in ${dlq.node.id}`,
+        metric: dlq.metricApproximateNumberOfMessagesVisible({ period: Duration.minutes(5) }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alertAction);
+    }
+    const scheduled: [string, lambda.IFunction][] = [
+      ['Payouts', payoutsFn],
+      ['KitPurge', purgeFn],
+    ];
+    for (const [name, fn] of scheduled) {
+      new cloudwatch.Alarm(this, `${name}Errors`, {
+        alarmDescription: `The scheduled ${name} run failed`,
+        metric: fn.metricErrors({ period: Duration.minutes(5) }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alertAction);
+    }
+
     // ── Outputs ───────────────────────────────────────────────────────────────────────────
     const output = (id: string, value: string) => new CfnOutput(this, id, { value });
     output('DatabaseClusterArn', this.cluster.clusterArn);
@@ -519,14 +672,21 @@ export class LapSnapStack extends Stack {
     output('CognitoIssuer', userPool.userPoolProviderUrl);
     output('CognitoClientId', webClient.userPoolClientId);
     output('CognitoDomain', loginDomain.baseUrl());
+    output('StripeSecretArn', stripeSecret.secretArn);
+    output('RunPayoutsFunctionName', payoutsFn.functionName);
 
-    this.acknowledgeNagFindings(stage, { accessLogs, cdn, userPool });
+    this.acknowledgeNagFindings(stage, { accessLogs, cdn, userPool, stripeSecret });
   }
 
   /** Accepted cdk-nag findings, each with the reason it's acceptable. */
   private acknowledgeNagFindings(
     stage: Stage,
-    r: { accessLogs: s3.Bucket; cdn: cloudfront.Distribution; userPool: cognito.UserPool },
+    r: {
+      accessLogs: s3.Bucket;
+      cdn: cloudfront.Distribution;
+      userPool: cognito.UserPool;
+      stripeSecret: secretsmanager.Secret;
+    },
   ) {
     const ack = (scope: Construct, ...rules: Acknowledgment[]) =>
       Validations.of(scope).acknowledge(...rules);
@@ -566,11 +726,6 @@ export class LapSnapStack extends Stack {
     ack(
       r.userPool,
       {
-        id: 'AwsSolutions-COG2',
-        reason:
-          'MFA is optional (TOTP): racers and photographers sign in rarely; forcing it hurts signup.',
-      },
-      {
         id: 'AwsSolutions-COG3',
         reason: 'Threat protection needs the Plus plan (per-user cost). Revisit if abuse appears.',
       },
@@ -579,6 +734,10 @@ export class LapSnapStack extends Stack {
         reason: 'Essentials plan: Plus costs extra per active user. Revisit if abuse appears.',
       },
     );
+    ack(r.stripeSecret, {
+      id: 'AwsSolutions-SMG4',
+      reason: 'A Stripe API key: rolled in the Stripe dashboard, then pasted in here.',
+    });
     ack(r.accessLogs, { id: 'AwsSolutions-S1', reason: 'This is the access-log bucket.' });
     ack(
       r.cdn,

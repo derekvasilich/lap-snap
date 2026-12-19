@@ -52,7 +52,7 @@ beforeAll(async () => {
     .returning();
   const [gallery] = await db
     .insert(galleries)
-    .values({ photographerId: user!.id, eventId: event!.id, singlePriceCents: 1200 })
+    .values({ photographerId: user!.id, eventId: event!.id, slug: 'g', singlePriceCents: 1200 })
     .returning();
   galleryId = gallery!.id;
 });
@@ -137,10 +137,17 @@ describe('processPhoto', () => {
     });
   });
 
-  it('processes inline through the local queue', async () => {
+  it('processes inline through the local queue, then hands the photo to tagging', async () => {
     const id = await upload('e', await testJpeg());
-    await inlinePhotoQueue({ db, storage }).enqueue([id]);
+    const tagged: string[] = [];
+    const tagging = { photoProcessed: async (photoId: string) => void tagged.push(photoId) };
+    await inlinePhotoQueue({ db, storage }, tagging).enqueue([
+      id,
+      '00000000-0000-0000-0000-000000000000', // skipped: not tagged
+    ]);
     const [photo] = await db.select().from(photos).where(eq(photos.id, id));
     expect(photo!.status).toBe('ready');
+    expect(tagged).toEqual([id]);
+    await inlinePhotoQueue({ db, storage }).enqueue([id]); // tagging is optional
   });
 });

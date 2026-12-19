@@ -10,8 +10,11 @@
 import { and, eq, like, or, sql } from 'drizzle-orm';
 import {
   deriveRaceContext,
+  findRegion,
+  regionFromLocation,
   detectRaceMoments,
   ImporterError,
+  isYouthRace,
   RaceDataError,
   slugify,
   uniqueSlug,
@@ -21,6 +24,7 @@ import {
   type NormalizedRace,
   type NormalizedResults,
   type PassingInput,
+  type Region,
 } from '@lapsnap/core';
 import {
   events,
@@ -48,6 +52,8 @@ export interface PersistOverrides {
   raceStarts?: Record<string, number>;
   /** Results are official: mark races final and the revision final. */
   final?: boolean;
+  /** Where the race is (chosen by the photographer); wins over what the source says. */
+  region?: Pick<Region, 'country' | 'code'>;
 }
 
 export interface PersistInput {
@@ -122,6 +128,7 @@ export async function persistResults(
       const values = {
         name: race.name,
         wave: race.wave,
+        youth: isYouthRace(race.name),
         expectedLaps: race.expectedLaps,
         actualStartAt: start.atMs === null ? null : new Date(start.atMs),
         startSource: start.source,
@@ -155,6 +162,18 @@ export async function persistResults(
   });
 }
 
+/**
+ * Where the race is: the photographer's choice, else what the source says (Zone4 gives the
+ * province), else a guess from the location text ("Akron, OH, USA").
+ */
+function eventPlace(results: NormalizedResults, overrides: PersistOverrides): Region | null {
+  if (overrides.region) return findRegion(overrides.region.country, overrides.region.code);
+  const country = results.event.country?.toUpperCase() ?? 'CA';
+  return (
+    findRegion(country, results.event.region) ?? regionFromLocation(results.event.locationName)
+  );
+}
+
 async function upsertEvent(
   tx: Tx,
   results: NormalizedResults,
@@ -169,13 +188,20 @@ async function upsertEvent(
     .select({ id: events.id, slug: events.slug })
     .from(events)
     .where(match);
+  const place = eventPlace(results, overrides);
   if (existing) {
-    // Name, date and discipline may have been corrected by hand; only refresh the source link.
-    if (results.sourceUrl) {
-      await tx
-        .update(events)
-        .set({ sourceUrl: results.sourceUrl })
-        .where(eq(events.id, existing.id));
+    // Name, date and discipline may have been corrected by hand; only refresh the source link,
+    // and fill in where the race is if it was never known.
+    const changes = {
+      ...(results.sourceUrl && { sourceUrl: results.sourceUrl }),
+      ...(place && {
+        country: sql`case when ${events.region} is null then ${place.country} else ${events.country} end`,
+        region: sql`coalesce(${events.region}, ${place.code})`,
+        timeZone: sql`coalesce(${events.timeZone}, ${place.timeZone})`,
+      }),
+    };
+    if (Object.keys(changes).length > 0) {
+      await tx.update(events).set(changes).where(eq(events.id, existing.id));
     }
     return existing;
   }
@@ -196,8 +222,9 @@ async function upsertEvent(
       name: results.event.name,
       startsOn: date,
       locationName: results.event.locationName,
-      region: results.event.region,
-      country: country && /^[A-Z]{2}$/.test(country) ? country : 'CA',
+      region: place?.code ?? results.event.region,
+      country: place?.country ?? (country && /^[A-Z]{2}$/.test(country) ? country : 'CA'),
+      timeZone: place?.timeZone ?? null,
       discipline: overrides.discipline ?? results.event.discipline ?? 'other',
       sourcePlatform: results.platform,
       externalEventId: results.externalEventId,

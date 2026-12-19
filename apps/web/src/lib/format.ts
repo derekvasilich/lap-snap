@@ -117,6 +117,13 @@ export function formatCaptureTime(at: Date | null, timeZone = 'America/Toronto')
   }).format(at);
 }
 
+/** Clock time of a start, in the event's time zone, e.g. "10:30 a.m.". */
+export function formatStartTime(at: Date, timeZone = 'America/Toronto'): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, hour: 'numeric', minute: '2-digit' }).format(
+    at,
+  );
+}
+
 /** A camera clock correction for people: +3_620_000 → "1:00:20 slow"; -45_000 → "0:45 fast". */
 export function describeClockOffset(offsetMs: number | null): string {
   if (offsetMs === null) return 'Not solved yet';
@@ -128,4 +135,10 @@ export function describeClockOffset(offsetMs: number | null): string {
   const amount = h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
   // The correction is added to camera time: positive means the camera was behind.
   return `${amount} ${offsetMs > 0 ? 'slow' : 'fast'}`;
+}
+
+/** 187_400_000 → "187 MB"; 950_000 → "0.9 MB". */
+export function formatMegabytes(bytes: number): string {
+  const mb = bytes / 1_000_000;
+  return `${mb < 10 ? mb.toFixed(1) : Math.round(mb).toString()} MB`;
 }

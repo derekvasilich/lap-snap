@@ -1,4 +1,5 @@
 /** Form validation for the photographer dashboard. */
+import { checkPackages, MAX_PACKAGES, regionByKey, type PhotoPackage } from '@lapsnap/core';
 import { z } from 'zod';
 
 export const DISCIPLINES = [
@@ -104,30 +105,103 @@ export const profileSchema = z.object({
   instagramUrl: httpsUrl,
   websiteUrl: httpsUrl,
   defaultSinglePrice: price(false),
+  /** "I agree to the photographer terms" (needed until they've agreed to the current ones). */
+  acceptTerms: checkbox,
 });
 export type ProfileInput = z.output<typeof profileSchema>;
 
-export const gallerySchema = z.object({
-  title: optionalText(120),
-  singlePrice: price(true),
-  wholeRaceBundlePrice: price(false),
-  hubVisibility: checkbox,
-  crossPhotographerBundles: checkbox,
-  accreditationConfirmed: checkbox,
-});
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Field names of checkbox groups in the gallery form (for `formToObject`). */
+export const GALLERY_ARRAYS = ['waves', 'packageCount', 'packagePrice'];
+
+const textList = z.array(z.string()).default([]);
+
+export const gallerySchema = z
+  .object({
+    title: optionalText(120),
+    singlePrice: price(true),
+    wholeRaceBundlePrice: price(false),
+    hubVisibility: checkbox,
+    crossPhotographerBundles: checkbox,
+    accreditationConfirmed: checkbox,
+    kitMatching: checkbox,
+    /** "Which waves did you shoot?": each ticked box carries its races' ids, comma-separated. */
+    waves: z
+      .array(z.string())
+      .default([])
+      .transform((values) => [
+        ...new Set(values.flatMap((v) => v.split(',')).filter((id) => UUID.test(id.trim()))),
+      ]),
+    /** Set when the form showed the wave choice, so ticking none is an error, not "all". */
+    wavesShown: z
+      .string()
+      .optional()
+      .transform((v) => v === '1'),
+    /** Package rows ("5 for $35"), parallel lists; rows left blank are dropped. */
+    packageCount: textList,
+    packagePrice: textList,
+  })
+  .transform(({ packageCount, packagePrice, ...input }, ctx) => {
+    const packages: PhotoPackage[] = [];
+    const issue = (message: string) =>
+      ctx.addIssue({ code: 'custom', path: ['packages'], message });
+    const rows = Math.max(packageCount.length, packagePrice.length);
+    for (let i = 0; i < rows; i++) {
+      const count = (packageCount[i] ?? '').trim();
+      const amount = (packagePrice[i] ?? '').trim();
+      if (!count && !amount) continue;
+      if (!/^\d{1,3}$/.test(count)) {
+        issue('Give each package a number of photos');
+        return z.NEVER;
+      }
+      let cents: number | null;
+      try {
+        cents = parseDollars(amount);
+      } catch (err) {
+        issue((err as Error).message);
+        return z.NEVER;
+      }
+      packages.push({ photoCount: Number(count), priceCents: cents ?? 0 });
+    }
+    if (packages.length > MAX_PACKAGES) {
+      issue(`Up to ${MAX_PACKAGES} packages`);
+      return z.NEVER;
+    }
+    // Zod only runs this once every field is valid, so the (required) single price is set.
+    const problem = checkPackages(input.singlePrice!, packages);
+    if (problem) issue(problem);
+    return { ...input, packages: packages.sort((a, b) => a.photoCount - b.photoCount) };
+  })
+  .superRefine((input, ctx) => {
+    if (input.wavesShown && input.waves.length === 0) {
+      ctx.addIssue({ code: 'custom', path: ['waves'], message: 'Tick at least one wave' });
+    }
+  });
 export type GalleryInput = z.output<typeof gallerySchema>;
+
+/** A province or state from the region picker ("CA-ON") → { country, code }. */
+const regionField = z.string('Pick the province or state').transform((key, ctx) => {
+  const region = regionByKey(key);
+  if (!region) {
+    ctx.addIssue({ code: 'custom', message: 'Pick the province or state' });
+    return z.NEVER;
+  }
+  return { country: region.country, code: region.code };
+});
 
 export const customEventSchema = z.object({
   name: z.string().trim().min(3, 'At least 3 characters').max(120),
   startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick the race date'),
   locationName: optionalText(120),
-  region: optionalText(60),
+  region: regionField,
   discipline: z.enum(DISCIPLINES, 'Pick a discipline'),
 });
 export type CustomEventInput = z.output<typeof customEventSchema>;
 
 export const importSchema = z.object({
   url: z.string().trim().url('Paste the full results link'),
+  region: regionField,
   eventDate: z
     .string()
     .optional()

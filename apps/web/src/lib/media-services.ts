@@ -12,6 +12,7 @@ import {
   type TaggingQueue,
 } from '@lapsnap/media';
 import { getDb } from './db';
+import { localTaggingQueue } from './local-tagging';
 import { s3UploadStore } from './upload-store';
 import type { UploadStore } from './uploads';
 
@@ -20,7 +21,8 @@ interface MediaServices {
   /** Removes derivatives (public bucket) for deleted photos. */
   derivatives: UploadStore;
   queue: PhotoQueue;
-  /** Plate reading and gallery solves (Python tagging service); no-ops locally. */
+  /** Plate reading and gallery solves (Python tagging service). Locally, both run in the
+   * background (local-tagging.ts). */
   tagging: TaggingQueue;
 }
 
@@ -36,13 +38,17 @@ export function getMediaServices(): MediaServices {
   const s3 = createS3Client(config);
   const queueUrl = process.env.PHOTO_QUEUE_URL;
   const sqs = new SQSClient({});
+  const tagging =
+    process.env.SOLVE_QUEUE_URL || process.env.NODE_ENV === 'production'
+      ? sqsTaggingQueue(sqs, taggingQueueUrlsFromEnv())
+      : localTaggingQueue();
   services = {
     uploads: s3UploadStore(s3, config.originalsBucket),
     derivatives: s3UploadStore(s3, config.derivativesBucket),
     queue: queueUrl
       ? sqsPhotoQueue(sqs, queueUrl)
-      : inlinePhotoQueue({ db: getDb(), storage: s3PhotoStorage(s3, config) }),
-    tagging: sqsTaggingQueue(sqs, taggingQueueUrlsFromEnv()),
+      : inlinePhotoQueue({ db: getDb(), storage: s3PhotoStorage(s3, config) }, tagging),
+    tagging,
   };
   return services;
 }

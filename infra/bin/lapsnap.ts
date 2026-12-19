@@ -19,6 +19,8 @@ const webOrigins: Record<Stage, string[]> = {
 new LapSnapStack(app, `LapSnap-${stage}`, {
   stage,
   webOrigins: webOrigins[stage],
+  emailDomain: app.node.tryGetContext('emailDomain') as string | undefined,
+  alertEmail: app.node.tryGetContext('alertEmail') as string | undefined,
   env: {
     account: process.env.CDK_DEFAULT_ACCOUNT,
     region: process.env.CDK_DEFAULT_REGION ?? 'ca-central-1',

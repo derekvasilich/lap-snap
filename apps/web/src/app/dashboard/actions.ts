@@ -15,17 +15,15 @@ import {
   s3RawPayloadStore,
 } from '@lapsnap/ingest';
 import { requireUser } from '@/lib/auth/session';
+import { requireAgreedPhotographer } from '@/lib/require-photographer';
 import { getDb } from '@/lib/db';
-import {
-  createCustomEvent,
-  createGallery,
-  getProfile,
-  saveProfile,
-  updateGallery,
-} from '@/lib/photographer';
+import { kitMatchingStatus, unprintedPhotoIds } from '@/lib/kit-matching';
+import { getMediaServices } from '@/lib/media-services';
+import { createCustomEvent, createGallery, saveProfile, updateGallery } from '@/lib/photographer';
 import {
   customEventSchema,
   formToObject,
+  GALLERY_ARRAYS,
   gallerySchema,
   importSchema,
   profileSchema,
@@ -34,10 +32,7 @@ import {
 } from '@/lib/schemas';
 
 async function requirePhotographer() {
-  const user = await requireUser();
-  const profile = await getProfile(getDb(), user.id);
-  if (!profile) redirect('/dashboard/profile');
-  return user;
+  return (await requireAgreedPhotographer()).user;
 }
 
 export async function saveProfileAction(_prev: FormState, form: FormData): Promise<FormState> {
@@ -54,22 +49,41 @@ export async function saveProfileAction(_prev: FormState, form: FormData): Promi
 export async function createGalleryAction(_prev: FormState, form: FormData): Promise<FormState> {
   const user = await requirePhotographer();
   const eventSlug = String(form.get('eventSlug') ?? '');
-  const parsed = gallerySchema.safeParse(formToObject(form));
-  if (!parsed.success) return rejected(form, parsed.error);
+  const parsed = gallerySchema.safeParse(formToObject(form, GALLERY_ARRAYS));
+  if (!parsed.success) return rejected(form, parsed.error, GALLERY_ARRAYS);
   const result = await createGallery(getDb(), user.id, eventSlug, parsed.data);
-  if (!result.ok) return rejected(form, { [result.field]: result.message });
+  if (!result.ok) return rejected(form, { [result.field]: result.message }, GALLERY_ARRAYS);
   redirect(`/dashboard/galleries/${result.value}`);
 }
 
 export async function updateGalleryAction(_prev: FormState, form: FormData): Promise<FormState> {
   const user = await requirePhotographer();
   const galleryId = String(form.get('galleryId') ?? '');
-  const parsed = gallerySchema.safeParse(formToObject(form));
-  if (!parsed.success) return rejected(form, parsed.error);
+  const parsed = gallerySchema.safeParse(formToObject(form, GALLERY_ARRAYS));
+  if (!parsed.success) return rejected(form, parsed.error, GALLERY_ARRAYS);
   const result = await updateGallery(getDb(), user.id, galleryId, parsed.data);
-  if (!result.ok) return rejected(form, { [result.field]: result.message });
+  if (!result.ok) return rejected(form, { [result.field]: result.message }, GALLERY_ARRAYS);
+  await applyKitMatching(galleryId);
   refresh();
   return { ok: 'Settings saved' };
+}
+
+/**
+ * Waves or the kit matching setting may have changed. A solve applies it (and deletes every
+ * fingerprint if it's now off); if it's on, riders read while it was off get fingerprinted.
+ */
+async function applyKitMatching(galleryId: string) {
+  const db = getDb();
+  const { tagging } = getMediaServices();
+  try {
+    if ((await kitMatchingStatus(db, galleryId)).on) {
+      const unprinted = await unprintedPhotoIds(db, galleryId);
+      if (unprinted.length) await tagging.fingerprintPhotos(unprinted);
+    }
+    await tagging.requestSolve(galleryId);
+  } catch (err) {
+    console.error('applying kit matching failed', galleryId, err);
+  }
 }
 
 export async function createEventAction(_prev: FormState, form: FormData): Promise<FormState> {
@@ -98,7 +112,10 @@ export async function importEventAction(_prev: FormState, form: FormData): Promi
       { db: getDb(), fetchImpl: createSafeFetch(), storeRawPayload: rawPayloadStore() },
       {
         url: parsed.data.url,
-        overrides: parsed.data.eventDate ? { eventDate: parsed.data.eventDate } : undefined,
+        overrides: {
+          region: parsed.data.region,
+          ...(parsed.data.eventDate && { eventDate: parsed.data.eventDate }),
+        },
       },
     );
     if (summaries.length === 0) {
@@ -109,7 +126,7 @@ export async function importEventAction(_prev: FormState, form: FormData): Promi
     if (err instanceof ImporterError) {
       const needsDate = /no event date/.test(err.message);
       return needsDate
-        ? rejected(form, { eventDate: 'This results site has no race date: please pick it' })
+        ? rejected(form, { eventDate: "We couldn't find this race's date: please pick it" })
         : { error: err.message, values: formToObject(form) };
     }
     console.error('Results import failed', err);

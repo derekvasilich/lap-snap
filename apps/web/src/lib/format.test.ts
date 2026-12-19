@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   describeClockOffset,
   formatCaptureTime,
+  formatStartTime,
   disciplineLabel,
   formatDuration,
   formatEventDate,
   formatGap,
+  formatMegabytes,
   formatPrice,
   ordinal,
   resultLabel,
@@ -80,6 +82,8 @@ describe('dates, prices, disciplines', () => {
   });
   it('formats prices', () => {
     expect(formatPrice(1099)).toBe('$10.99');
+    expect(formatMegabytes(187_400_000)).toBe('187 MB');
+    expect(formatMegabytes(950_000)).toBe('0.9 MB');
   });
   it('labels disciplines', () => {
     expect(disciplineLabel('cx')).toBe('Cyclocross');
@@ -104,5 +108,13 @@ describe('describeClockOffset', () => {
     expect(describeClockOffset(-754_000)).toBe('12:34 fast');
     expect(describeClockOffset(200)).toBe('Correct');
     expect(describeClockOffset(null)).toBe('Not solved yet');
+  });
+});
+
+describe('formatStartTime', () => {
+  it('shows the clock time of the start in the event time zone', () => {
+    const start = new Date(Date.UTC(2026, 9, 25, 14, 30));
+    expect(formatStartTime(start)).toBe('10:30 a.m.');
+    expect(formatStartTime(start, 'America/Vancouver')).toBe('7:30 a.m.');
   });
 });

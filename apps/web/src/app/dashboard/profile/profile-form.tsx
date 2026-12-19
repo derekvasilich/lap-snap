@@ -1,5 +1,6 @@
 'use client';
 import { useActionState } from 'react';
+import Link from 'next/link';
 import {
   checkedOf,
   Field,
@@ -9,6 +10,7 @@ import {
   valueOf,
 } from '@/components/form';
 import { disciplineLabel } from '@/lib/format';
+import { routes } from '@/lib/routes';
 import { centsToDollars, DISCIPLINES, type FormState } from '@/lib/schemas';
 import { saveProfileAction } from '../actions';
 
@@ -26,9 +28,12 @@ export interface ProfileFormValues {
 export function ProfileForm({
   profile,
   suggestedName,
+  termsAgreedOn,
 }: {
   profile: ProfileFormValues | null;
   suggestedName: string;
+  /** When they agreed to the current terms ("December 18, 2026"), or null if they haven't. */
+  termsAgreedOn: string | null;
 }) {
   const [state, action] = useActionState<FormState, FormData>(saveProfileAction, {});
   return (
@@ -143,6 +148,43 @@ export function ProfileForm({
           className={`${inputClass} max-w-32`}
         />
       </Field>
+      {termsAgreedOn ? (
+        <p className="text-xs text-zinc-500">
+          You agreed to the{' '}
+          <Link
+            href={routes.photographerTerms()}
+            target="_blank"
+            className="underline hover:text-ink"
+          >
+            photographer terms
+          </Link>{' '}
+          on {termsAgreedOn}.
+        </p>
+      ) : (
+        <label className="flex gap-3 rounded-lg border border-zinc-200 p-3">
+          <input
+            type="checkbox"
+            name="acceptTerms"
+            required
+            defaultChecked={checkedOf(state, 'acceptTerms', false)}
+            className="mt-1 h-4 w-4 accent-brand"
+          />
+          <span className="text-sm">
+            I agree to the{' '}
+            <Link
+              href={routes.photographerTerms()}
+              target="_blank"
+              className="font-semibold underline hover:text-brand"
+            >
+              photographer terms
+            </Link>
+            {profile ? ' (updated since you last agreed)' : ''}.
+            {state.fieldErrors?.acceptTerms && (
+              <span className="block text-rose-600">{state.fieldErrors.acceptTerms}</span>
+            )}
+          </span>
+        </label>
+      )}
       <SubmitButton>{profile ? 'Save profile' : 'Create profile'}</SubmitButton>
     </form>
   );

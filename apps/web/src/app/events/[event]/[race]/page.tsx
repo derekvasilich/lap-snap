@@ -3,10 +3,16 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getRaceResults } from '@/lib/data';
 import { getDb } from '@/lib/db';
-import { formatDuration, formatEventDate, formatGap, resultLabel } from '@/lib/format';
+import { formatEventDate } from '@/lib/format';
 import { routes } from '@/lib/routes';
+import { teamOptions, teamSlug } from '@/lib/teams';
+import { ResultsTable } from '@/components/results-table';
+import { TeamFilter } from './team-filter';
 
-type Props = { params: Promise<{ event: string; race: string }> };
+type Props = {
+  params: Promise<{ event: string; race: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+};
 
 async function load(params: Props['params']) {
   const { event, race } = await params;
@@ -18,11 +24,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: data ? `${data.race.name} — ${data.event.name}` : 'Results' };
 }
 
-export default async function RaceResultsPage({ params }: Props) {
+export default async function RaceResultsPage({ params, searchParams }: Props) {
   const data = await load(params);
   if (!data) notFound();
-  const { event, race, riders, leaderLaps } = data;
+  const { event, race, riders: everyone, leaderLaps } = data;
+  const teams = teamOptions(everyone);
+  const wanted = (await searchParams).team;
+  const team = teams.find((t) => t.slug === (typeof wanted === 'string' ? wanted : ''));
+  const riders = team ? everyone.filter((r) => teamSlug(r.team) === team.slug) : everyone;
   const totalPhotos = riders.reduce((sum, r) => sum + r.photoCount, 0);
+  const raceHref = routes.race(event.slug, race.slug);
 
   return (
     <div className="space-y-6">
@@ -34,63 +45,41 @@ export default async function RaceResultsPage({ params }: Props) {
         <p className="mt-1 text-zinc-600">
           {race.expectedLaps != null && `${race.expectedLaps} laps · `}
           {riders.filter((r) => r.status !== 'dns').length} riders
+          {team && ` from ${team.label}`}
           {totalPhotos > 0 && ` · ${totalPhotos} photos`}
           {race.status === 'provisional' && ' · Provisional results'}
         </p>
       </header>
 
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-zinc-100 text-xs uppercase tracking-wide text-zinc-500">
-            <tr>
-              <th className="px-3 py-2">Result</th>
-              <th className="px-3 py-2">Plate</th>
-              <th className="px-3 py-2">Rider</th>
-              <th className="hidden px-3 py-2 md:table-cell">Team</th>
-              <th className="px-3 py-2 text-right">Laps</th>
-              <th className="px-3 py-2 text-right">Time</th>
-              <th className="hidden px-3 py-2 text-right sm:table-cell">Gap</th>
-              <th className="px-3 py-2 text-right">Photos</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100">
-            {riders.map((r) => {
-              const href = routes.rider(event.slug, race.slug, r.bib);
-              return (
-                <tr key={r.bib} className="hover:bg-zinc-50">
-                  <td className="tabular whitespace-nowrap px-3 py-2 font-semibold">
-                    {resultLabel({ ...r, leaderLaps })}
-                  </td>
-                  <td className="tabular px-3 py-2 text-zinc-500">{r.bib}</td>
-                  <td className="px-3 py-2 font-medium">
-                    <Link href={href} className="hover:text-brand">
-                      {r.fullName}
-                    </Link>
-                  </td>
-                  <td className="hidden px-3 py-2 text-zinc-500 md:table-cell">{r.team ?? ''}</td>
-                  <td className="tabular px-3 py-2 text-right">{r.lapsCompleted ?? '—'}</td>
-                  <td className="tabular px-3 py-2 text-right">{formatDuration(r.totalTimeMs)}</td>
-                  <td className="tabular hidden px-3 py-2 text-right text-zinc-500 sm:table-cell">
-                    {r.finalPlace === 1 ? '' : formatGap(r.gapToWinnerMs)}
-                  </td>
-                  <td className="px-3 py-2 text-right">
-                    {r.photoCount > 0 ? (
-                      <Link
-                        href={href}
-                        className="tabular inline-block rounded-full bg-brand px-2.5 py-0.5 text-xs font-semibold text-white hover:bg-brand-dark"
-                      >
-                        📷 {r.photoCount}
-                      </Link>
-                    ) : (
-                      <span className="text-zinc-300">—</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      {teams.length > 1 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <TeamFilter teams={teams} current={team?.slug ?? ''} />
+          {team && (
+            <>
+              <Link
+                href={raceHref}
+                scroll={false}
+                className="text-sm text-zinc-500 hover:text-brand"
+              >
+                Show everyone
+              </Link>
+              <Link
+                href={routes.team(event.slug, team.slug)}
+                className="text-sm text-zinc-500 hover:text-brand"
+              >
+                {team.label} in every race →
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+
+      <ResultsTable
+        eventSlug={event.slug}
+        raceSlug={race.slug}
+        riders={riders}
+        leaderLaps={leaderLaps}
+      />
     </div>
   );
 }

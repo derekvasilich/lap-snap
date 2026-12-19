@@ -1,0 +1,1316 @@
+{
+ "version": 1,
+ "name": "christie-cross-2026-wave-3",
+ "event": "christie-cross-2026",
+ "races": [
+  "cat-b",
+  "gender-diverse",
+  "master-men-35"
+ ],
+ "photos": [
+  {
+   "file": "929502767_1161759099933569_290222311801327009_n.jpg",
+   "sha256": "f8dd8fe56fbcff6985f93b0cc1d173d111d1df0d296fe76e1052e2c7feae33bc",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/53973838-e884-4616-ad80-032d795b33b9.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/253"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "929502802_1161759229933556_3612622286952031368_n.jpg",
+   "sha256": "3e424549a266d94db1e17b30d7b50e9825dd50bed184131461c999974d9c16f1",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/3e8a45e6-2c90-481e-830c-06531423d37d.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "929985134_1161765246599621_3244557885283161895_n.jpg",
+   "sha256": "6c32e6d44ce6f30bf9c13da187a231b36bcad8a0d0b40a90feb603b9ee7c3994",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/590151eb-81b7-4669-8c7b-042cffd4c785.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/266"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "929985188_1161765053266307_2421019927965991606_n.jpg",
+   "sha256": "b024fd85070d1a8681f6240681db8c9c8259729ec29fb704fe20743751f436d8",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/96ebddbc-5e37-4e52-aec8-974eb9d6f154.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "929985192_1161764859932993_4329829964955337754_n.jpg",
+   "sha256": "291f764e5a6c48949bc809118dfbe011dce5e8d927cd46163874ed003f4f3cb4",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/f094d711-a784-4c5b-a12c-d5d2c467a86c.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/213"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "930088688_1161764369933042_7929189385431530516_n.jpg",
+   "sha256": "2da7fc5e4ab59f10961f23be0aab38b7ac625502d004aaab5a33caab669436a5",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/aa2748af-5d34-43f4-95ee-5526015c4377.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "930153189_1161759676600178_7481481112308028908_n.jpg",
+   "sha256": "75c00591b768da67d2212a0c5992736290bd5b508e75f35067d6a12397fc38f3",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/9dc95fe6-5243-4930-b95c-8425a8a5c898.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "930232808_1161760093266803_6671218825907390047_n.jpg",
+   "sha256": "0ff3b970e1ced7e5be9e36893aeba653cad8d393988c8e6b7e33b4814d8b1c22",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/0c8c34cd-2a2b-4fba-a77f-ff6610a04545.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/240"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "930232822_1161758456600300_7942943475802301915_n.jpg",
+   "sha256": "fc1f60a1c451c6ac5aadf54d9b9a819380220191d4d5b5f24d3a207124a3c56f",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/326b72d3-ff67-43dc-bbc5-f9f619af9484.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/250"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "930232871_1161759123266900_801665748716845065_n.jpg",
+   "sha256": "fbd34f8c3cc0219ee84efa48b5f9ad78365e70064c72507c726a96f42918b900",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/5bc8c7c7-92d8-40d8-88e6-3cfbe689b5f7.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "930232940_1161762519933227_4455380392907459677_n.jpg",
+   "sha256": "2ca75e445d619c65741f57a87a87266d5310f3d856ffa4d4e65d03356d0d4e99",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/12fab80d-f830-4862-bfce-63690eb5d6a0.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/206"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "930361366_1161760213266791_3208412890687694996_n.jpg",
+   "sha256": "31057f89c9ad5b46489098ac8dc231bfd211ae34bcf9943e1131188887e16e51",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/c8988710-34e7-410d-b8e3-3a544eac48bf.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "930423019_1161759023266910_7800782931821588419_n.jpg",
+   "sha256": "6502188305df279923f37b3a791974df282be65630f2bb6f59d4eb15213fced1",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/e7035ba0-9c4f-4180-af01-f54df4d24106.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/467"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "930423083_1161760356600110_2478711633290517115_n.jpg",
+   "sha256": "1c2a6b33efa6ee4155ff11e394512712f8c60731acdd29b6f863c236c2e9d630",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/07380031-d86c-4b32-827e-dc8890dc482a.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/256"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "930463107_1161762849933194_3181757882682589976_n.jpg",
+   "sha256": "e5b93534ee2cb2f2431b1d85664105b224f81a0838579e68a220c68e9ea7a309",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/01112c46-b5cb-4a46-bb91-4410183cb2d2.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/204"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931427415_1161764796599666_5651685207076990632_n.jpg",
+   "sha256": "7211c4a3cb1aba5afcb27c7dfbaba27fbe3150de53ace8d74a12edeafa5919b0",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/b0418b39-2665-446d-9857-bfa2f10611f6.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "931589839_1161763596599786_5161235909612373149_n.jpg",
+   "sha256": "97477f6e5f9e260e22dbf6ea71365134af48c0495c543fd2da0eb8c9a941fdb4",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/f45b6cdd-d6cf-477a-bda4-a92c6a082a83.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/236"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931686744_1161758229933656_31767974396858736_n.jpg",
+   "sha256": "1191abd17fa80c299a92e8e2d21e5f87cbc141ac838f046464ec763dd1b56a60",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/e18a6713-28d4-46f3-bc75-48b622da2491.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "931736241_1161758493266963_8560434245010289857_n.jpg",
+   "sha256": "41ef1c6918a59d1aca4d5820e02d5bda262fcf9647bca54991b374f04ac07214",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/0c2d05ec-6258-49a1-bb14-46a8ffe6bfc3.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/241"
+   ],
+   "rejected": [
+    "cat-a-women/11",
+    "master-men-35/211"
+   ]
+  },
+  {
+   "file": "931736318_1161764633266349_7638546249211155900_n.jpg",
+   "sha256": "fc48f8614aa5a35df347c1a3c565fb6e23fb4df0bb2bfedcd681d3120a3312f5",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/bc5634e2-037b-4c74-9a5f-5bb139f9ef9b.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "931736345_1161764139933065_3270175295629930968_n.jpg",
+   "sha256": "560dda1e5635e02c7e7588570b1d9f5c8cc253cf30281c964f9ae32dae3302d7",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/ca1020c5-75b5-42cc-85fb-8bce64e9e39a.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/275"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931736354_1161759883266824_2863957548866482126_n.jpg",
+   "sha256": "8b47d7aaa298155fe4b6ba853657a71b43fddb42819ce136c94e846e25b38560",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/ceff05f1-3c07-4764-be8a-e11f51480919.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/261"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931736393_1161762986599847_935182785160884407_n.jpg",
+   "sha256": "3431aa9864f35a36c1c0796d8538c111bda8b40a5975d37821d391e564099d58",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/1c37f908-bd43-41c4-a441-b19efe822fcc.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/204"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931736406_1161763863266426_6357948160708801240_n.jpg",
+   "sha256": "b0ccb8aaf505c5e692625510ef56e85b86f15a41348a3aecb903c9d0c7b9b61e",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/30a6115f-bf1a-4901-9bdb-6c9fd97744c8.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/267"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931736453_1161765069932972_8549675423178658367_n.jpg",
+   "sha256": "380147e656ac0baa8577e4a368da5bc9c0b3e52c7ff7bbec40b54cd1287a94c0",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/58fa20a2-52ff-4d36-a091-2082c621fb60.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/256"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931751343_1161765033266309_4114698643285158328_n.jpg",
+   "sha256": "053b08e1d40dccbd1e14d8ea07aedff300a2c4da3c555ca9105b23669747ba11",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/008287c2-e83b-4271-9d98-334f5d38fa2b.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/249"
+   ],
+   "rejected": [
+    "cat-a/49"
+   ]
+  },
+  {
+   "file": "931751485_1161762473266565_4932551936134411742_n.jpg",
+   "sha256": "a88ed69c3cd8cb94c5bef03635bf4097617d8367dadf288a34890bcb1a0c34e3",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/c2ef82b8-e7e0-4b71-b7c3-7a6e87fc9bc3.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": [
+    "cat-a-women/1"
+   ]
+  },
+  {
+   "file": "931751495_1161760289933450_3193784915680025277_n.jpg",
+   "sha256": "f89afd7c5e0a17533a3d589195b27bd39de706c963efe22ca7763800459474bb",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/5d155531-dcc7-4a7b-8b66-bbac02c57058.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "931787175_1161765466599599_6880912438519828403_n.jpg",
+   "sha256": "76bb06c16a782b8486e0c7656c52e2298a68356b8a93bfd5e4679b64aae634d9",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/376e24f7-5ec3-4a1d-9ece-f0ac62d13187.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/204"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931787187_1161759179933561_4034341556041632503_n.jpg",
+   "sha256": "8faa9ce3ee6b1b559488ce27c1d3b7d84e093a0a1015f4496d8542d93182c337",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/7519be61-1dd1-47d8-a5af-9e2ab29fe7c6.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/259"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931802359_1161764013266411_3257979573811548166_n.jpg",
+   "sha256": "dbf2c7778e393ffccbc8c8a256f84ad3aa0dd13869fedf175a0b4f9809375e41",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/015e9157-cf32-4318-bb9d-ced153ba1f3a.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "931802366_1161759376600208_668853166396821985_n.jpg",
+   "sha256": "c1e8207b2beaed217583bc3d14f6453707550c57414c7dcd271b2d8ea3fd435e",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/9acea92d-8194-4294-8c81-18a30d0aad12.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/249"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931802405_1161759476600198_7087966599158564742_n.jpg",
+   "sha256": "bad22d33296f43e697ba7bfba1c61af2af18fd8e16c089217aa1fc3aa49ff9c2",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/bf30a590-0f5d-4a00-bbc5-c71f78b677d4.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "931832225_1161764186599727_2814393612496843903_n.jpg",
+   "sha256": "f41f64e73cc8f8590f2f846851b3f8fb46c024e64bf562eebaefb50e24dee3f7",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/e8c9dde0-b5ce-4cf6-a490-5e151d20e4f3.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/458",
+    "master-men-35/243"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931852870_1161763966599749_39554926505332037_n.jpg",
+   "sha256": "2c7fff07ab96b89b1ba7c03144f3680947edc8e41dd0c1077c07e240ac278207",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/89db1a3b-f9dc-474c-a835-1fb2d5f80fed.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/455"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931892156_1161763629933116_6446711580590606218_n.jpg",
+   "sha256": "36e2cfd0508f6f9728919edcc58e5141842d3335216934267bd73e8f67dab738",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/c30f6670-ce1d-4e40-99cc-06958e3f6ba7.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/236"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931918314_1161760116600134_2736359882037998611_n.jpg",
+   "sha256": "aa3e4bd422ea7dd06e4801e9541999b237fb22b06bc3038ce430f80e7039266c",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/16763f24-c9bf-460f-90a1-9544a9abff28.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/470"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931938045_1161758716600274_1370694011157491566_n.jpg",
+   "sha256": "246020698ee710afb3d5ddcdb87c680c45ca0f65383121cfd64340b16fabbd2c",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/78c2fec3-93e3-4190-8afb-07982738a050.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "931938083_1161763576599788_760354734355423767_n.jpg",
+   "sha256": "5778257e7a8b488e5f2697142481505a46663815e84b83a626aac6125cb590f5",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/49b3ea8c-7d4a-492b-b4ed-3f1a698fd58a.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/236"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931938148_1161759649933514_8771579869243070087_n.jpg",
+   "sha256": "d321af13c0b1c33534c3e78201cb6c9eceef92b9db3433bad276a30f58669df2",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/914068bc-4f4d-4387-a93c-e8c0326e77b5.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/219"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "931981806_1161759986600147_3716072703214954511_n.jpg",
+   "sha256": "e9c0abc301a1a899bfc0894ea0185efa44aa5f5479bae2e057c1075e29443bda",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/016a6585-6717-46ac-b899-007f575806ee.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/476"
+   ],
+   "rejected": [
+    "master-men-35/217",
+    "master-women-55/517"
+   ]
+  },
+  {
+   "file": "931981835_1161759663266846_5802974313987140362_n.jpg",
+   "sha256": "8f495f841a7b1b07c4d411828c668cd39396886c90d9e6a8cbb45ada0add72f5",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/c9a2555f-ae16-4620-82b0-255bb00283cb.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/450"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932049424_1161758986600247_6040727398030722870_n.jpg",
+   "sha256": "4921c94a22bba66306fed5e0454a9e123b4630be8d65a51972a4dd8dbbbcf4a2",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/c9d69c70-fa7f-462e-83e3-751fd89a3568.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/271"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932091783_1161759046600241_6673339059909619922_n.jpg",
+   "sha256": "a4b44460befe2d029f7a75b3adc3785ae69a4c77166204ba39e7072ff16c38fa",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/dc8c38cc-1d1d-46c3-a48c-15d4927c26c4.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "932091786_1161759479933531_3794258930306774585_n.jpg",
+   "sha256": "e53879c30ed97df9ff7a98885d1019bd1e3d242e8407b3d5b3bbbd3dda4cb737",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/81882262-a296-4ab6-ac45-6339e5080cab.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/468"
+   ],
+   "rejected": [
+    "cat-a-women/15",
+    "master-men-35/215"
+   ]
+  },
+  {
+   "file": "932091793_1161762469933232_1910555654956549777_n.jpg",
+   "sha256": "902d9ae9ae7f75bca1a2cc35e74a0410c0205092e8fc77deafc72ba6a9b78821",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/4e6a6b69-ca34-48e5-a4e9-a767a8abe56d.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "932123147_1161760256600120_370199840156256441_n.jpg",
+   "sha256": "070287d10c71eb12854ecce1dc5b2eea5782ff90cb79830a9932d91865c80ffa",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/e4766020-abab-4090-822a-69c1b47b138c.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/442"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932254267_1161760263266786_2133246530794472311_n.jpg",
+   "sha256": "1a0a21f7152eeabd59d0c4cedf604cd070fc7e39a5c454a9be91e88360c64fe0",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/55520078-8d3d-43c3-9c20-7e061ea5ffe0.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "932331584_1161762239933255_5833898100101246534_n.jpg",
+   "sha256": "0eded396e51072acf9e8e450015ddb776bce754348a07b1dc1e37e0983f63afd",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/568dd163-70d2-422b-b92c-5b3a57e88e6e.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/441",
+    "master-men-35/229"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932331609_1161760343266778_2757606090304085156_n.jpg",
+   "sha256": "7932468943e6f3a381c5bf3c729df0c578d17952b33e0c196ac6b87c4c00196c",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/3449ceac-c4d6-4657-ad8e-e6f50f0dec7e.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "932346759_1161759383266874_5242771302909223796_n.jpg",
+   "sha256": "03c8b3b64814fa71f45d44e8bad11df1f6b125ea70a127701123558ec5af42b2",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/c9db4df5-1b52-42f2-9f81-ac3cba5de689.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/251"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932346783_1161762739933205_8044764927479455596_n.jpg",
+   "sha256": "b8ec154807ea0d56b051a8f93fd5d8022f21995ef91f7ccc0d161b134aecd469",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/e2163202-270a-4bf3-9d07-3bebb41dbd14.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "932346798_1161760436600102_8428436446446148850_n.jpg",
+   "sha256": "9af171753938a630cdd9e350c055b9e50197b70ecafc726cb3eda2d75b721d88",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/3001ccc2-3999-4f5a-9ab6-a3d362037f18.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/467",
+    "master-men-35/267"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932427720_1161764453266367_6837743016284940244_n.jpg",
+   "sha256": "10e27e37049d0455458317cca2250a5e92cf578502104452641fecbf3e9a5adf",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/5ddd16a8-e2a5-4fa1-8909-47503bc2bcec.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/210"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932427737_1161759103266902_4644049032680879045_n.jpg",
+   "sha256": "d688b2bef591f79749038b1ecb9d2f38961e783ccbcc19a5ea4cb1e8436ce663",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/0b28213f-6a2b-4a64-ad65-45d6dbc16653.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/450"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932453102_1161758169933662_7127672176658625619_n.jpg",
+   "sha256": "3a63ad3e322ea7630405bf03ea7918c627e717c3dd04f5569bf76141202460ff",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/3103b899-bfa6-4164-bd2e-563eec4fced0.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/253"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932511168_1161762349933244_5319573054623973160_n.jpg",
+   "sha256": "b91110882438498d6cc36ce90b4f9e6be71762f024fdb8fb54e173793b1160ed",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/5f8c44ab-3980-49d9-b2e8-8e14dd966f55.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/218"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932534962_1161761989933280_9084802190248014996_n.jpg",
+   "sha256": "1e5f981df74d77b41bc89e33d2eb6bfbe706be2698c651a83e913a12c43fc20e",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/cbaa5aa7-0744-4ce9-93ac-5e6d0a6cb626.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/452",
+    "master-men-35/204"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932571331_1161759249933554_1524680632214795734_n.jpg",
+   "sha256": "3654cb27504b1062effed5566e77c7371ce9d2626c11c43a4d8f176b5ff8f456",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/0b65123d-ba48-4b2a-bcfa-eba0a07c4f29.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/452"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932624566_1161759763266836_1010000594988094183_n.jpg",
+   "sha256": "e52421559afe2923eeebb2f6cd7821d8386f58551ffeef5f187c118ef2451d85",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/93ee53ab-0487-4c1a-93b0-616d1210c8fc.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/228"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932624573_1161763259933153_9083092043084641981_n.jpg",
+   "sha256": "13aafe5944186d871305098a0ae484970d854a0822b4129e8eb9bba8d5dd8673",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/4e2891d1-c31f-4334-a573-ec20ed6de732.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/274"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932738859_1161764509933028_2886162562256871096_n.jpg",
+   "sha256": "6f07a451a8cc84daa6f89326dcfdbc0bd6979ad0184515191888669899c02af6",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/4bcdb197-61a5-46a0-9f21-78c2e37e8525.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/210"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932738859_1161765426599603_5793795810132155452_n.jpg",
+   "sha256": "e034ecbf1fe8648dfa6f45c613777c219c58b30c301f4b784c34c1acb23b9d17",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/b7794677-9c85-4f4f-98aa-5538a733ff3a.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/458"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932738864_1161758269933652_1255744574835863333_n.jpg",
+   "sha256": "7ac839a3fe6a4e181f25c2e5c3dd7d3639ea8c2d33d2be8a0527edbe27cbbc32",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/70a1a2e6-f85e-45da-a684-54ea9b5c3e16.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/468"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932738945_1161758959933583_884242289963257607_n.jpg",
+   "sha256": "083685cdf763e043b47aa7e648e068d971a58fb7f2df3bf00e36001e38ffeb08",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/7a20ff41-7981-4ba7-a07f-6fa5d3c43a8b.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/253"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932806428_1161764893266323_4075397281548579353_n.jpg",
+   "sha256": "b3548e227514da95ba9904a2af2373dc635894cac3ff9ff55d6956d1f96d9f19",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/cf543884-908c-4a1e-a01c-79053e4b65e6.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/253"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932887630_1161760159933463_5632249937030998972_n.jpg",
+   "sha256": "f41250f209e1a384d8a104782363fcca592f44300bc01385156073b1b695385f",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/f14c1eec-4c93-47cf-b8f4-661ec4f40f98.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/450"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "932887632_1161763803266432_1117106087123968956_n.jpg",
+   "sha256": "8261946ebf3fe36724e71ae92ee4a391f7ed0d22cd538da16e8c4657cb0464e4",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/1a86b0cc-3f0d-4429-b42e-a0f0441b7e85.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "932933140_1161759673266845_3299184478890486404_n.jpg",
+   "sha256": "86aa8c27bacce3f665a8e9ed4b3c973b1aaf4d8038e30343d3454d7e8e084ce1",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/47baeffb-71aa-4a6e-a24b-286e0786afc9.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "932967063_1161763409933138_5835724532674149000_n.jpg",
+   "sha256": "36b093d9eef7f05c987055e3f8c1568226a5b94df427f68f2bc2d811eee3ceb6",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/a5e19030-526c-4a6b-8f4b-119b63a3a1cb.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/235"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "933349201_1161759173266895_8160370169056506663_n.jpg",
+   "sha256": "d11aa188e354d3bb61667ed72fb90ee96156c6a9063b6940f4657dd7dcc20d7a",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/82df1b7d-772b-4f9a-82b5-4551574348b6.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/266"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "933412658_1161762906599855_5243549447840948492_n.jpg",
+   "sha256": "519fe84240c78f4ebc070e2c5372b4af8a2624a4dc8a5fc7bd62f78dcc4f0ab1",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/ed124c90-8035-4d64-a6c2-05d54e25f283.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/458"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "933412736_1161762463266566_428047562684366529_n.jpg",
+   "sha256": "193a770a5707e013911208c7fbc49a716e86fdab55c1013ce4bafee9a92c86a2",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/95710529-05d7-43cc-8425-a92996d98b47.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/452"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "933412858_1161760419933437_5179325625058607921_n.jpg",
+   "sha256": "1a0093c17a7022a772a0433d11235dc62f329e92af0ed08fac66edded98ffd69",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/9e369276-f1fd-4d8b-858d-c5a3fef804d4.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "933412879_1161763913266421_2493965254944717926_n.jpg",
+   "sha256": "3fbf978bf9469b300d0ca6d42ee8b4565ac75e0ef71790d37328b515eaf9bf5b",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/a6023a93-c0ca-4a6e-a073-98aba6b4fd2f.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/455"
+   ],
+   "rejected": [
+    "master-men-35/212",
+    "u13-boys/112"
+   ]
+  },
+  {
+   "file": "933529292_1161765286599617_4321789870564104834_n.jpg",
+   "sha256": "bd23eb70f1bfcf2349634aa18bc1f2bbc4d7400ae96ad0b80a3f90c5170f0a3a",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/e41be89b-1e5c-4404-8d2c-1075841143da.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/244"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "933529398_1161759019933577_8709881473540633862_n.jpg",
+   "sha256": "de4bb813068b92dda6e1577bd984e24e4c6e6c305d7ea57245c3c160a372ffcc",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/5caa0d06-42b2-447b-ae8d-ead5346f6b20.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/266"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "933676679_1161762603266552_8773910238855590072_n.jpg",
+   "sha256": "9058d471d7c191076e6377cd5c57e2ec7d946fa8d2e5a20a69bcb61129a12574",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/a7d9d677-d8c1-407c-a7c6-1af0b8d96e89.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/244"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "933705512_1161759206600225_5434637451612168095_n.jpg",
+   "sha256": "c65e9b411fca5f1706fe174b44aaa24d4f268cd1eee7c7c975383b21bc5acd8d",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/e7758935-f81d-4566-ab06-f7a8ed718499.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "933744537_1161759626600183_54914182420184481_n.jpg",
+   "sha256": "c095fb8a0d5a5231e91677a4790d2b728353d47dc5cab83bcb93859cee8d79ad",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/90e05cb9-338f-4feb-aa17-d9268b7df84b.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "933846901_1161759379933541_7015812323907408239_n.jpg",
+   "sha256": "703c32b1d0c50ee03e0305b65a3b8c0cfd413b3cb2b1ab6d8d41876fa3338f75",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/f22198db-fdcd-4f08-bb6f-6f131fd0e413.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/258"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "933846926_1161762073266605_528737722218937016_n.jpg",
+   "sha256": "504c2c6ff76d0a88a91089b13cb3d21ccdc22c80444b41d3a670fe92770d6f5c",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/7561f799-ac6a-4746-abe3-1c01d6c10d0e.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/227"
+   ],
+   "rejected": [
+    "cat-c/122"
+   ]
+  },
+  {
+   "file": "933846959_1161759956600150_5457595079488684449_n.jpg",
+   "sha256": "d2109257f73d5c13a0baf858b2c9de115cbdab59ad245bef22f025a19bb38a17",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/78921af6-d625-4445-b17d-75b0868fd6ca.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/219"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "933847012_1161765499932929_8947756033671522545_n.jpg",
+   "sha256": "78b8389449213b89838c8be72c6a4ab9a1eb4287671330badad5c1535e7eb1a7",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/2b780ebe-cbbf-4ac7-8b80-8c1f46d2f880.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/452",
+    "master-men-35/204"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "933847089_1161762086599937_255305697736804858_n.jpg",
+   "sha256": "3d2bc24c44e5eb0e8e24c2b5fe06685ae2b2f84969298aaf038750975fa5a287",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/f9aa9f7e-a0ab-4f24-aa4d-0420e9bf7ebb.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/227"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "933884039_1161759666600179_7395978954304644896_n.jpg",
+   "sha256": "bec77c57705ce72f79ed77904bf15cd77e5e32ef968b04203caa382522c931d4",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/2ee4c134-5786-44e4-a98c-b8cc262cb6c6.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/470"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "934147378_1161763239933155_6803506021837756528_n.jpg",
+   "sha256": "39ec7f29098f6cdbadd8cb4d89f5ee3008acf3a119b6cad389ed92432a3acd2d",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/b78afb5b-577b-486d-a15b-d471ae52dce6.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/274"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "934147407_1161758193266993_8231154057909024539_n.jpg",
+   "sha256": "bac0be55c9cbd411ed3699fa6f4b45996cd265a3a071b981f1bff829142bfae3",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/22ab57f9-1018-45b0-ac87-c3da4c22bc4c.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/253"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "934268415_1161760279933451_6411892283974935672_n.jpg",
+   "sha256": "bb20383bb1311423cc708dd24c0285357de57c06814e6c19fca72829c9426e90",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/3f08fa5f-9376-49a6-939f-e8e690bc85f0.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/237"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "934268433_1161760033266809_5275114402694470839_n.jpg",
+   "sha256": "812d597896c613c6d5aca05a6035ee7abf89bcaa1b5b85cc39b6e523f77f7ee0",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/8f8d9b1a-aa92-45ea-8a7c-dc77344c9ef4.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/465"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "934386765_1161761846599961_8776258513041167727_n.jpg",
+   "sha256": "9b80cbb5373ea63b788329c4fd1488649393757654f37be7ff38891fd0da6099",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/8d18fc1e-dc24-4e7a-897b-5a9a4e90448d.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "934429284_1161762886599857_6996877023986064867_n.jpg",
+   "sha256": "ddad7e7d2e11101e75998274b7cd861fae416704cd35b9a0272ff7cd0d81d2da",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/377d2696-9495-44a6-af74-23d0c0f94c4d.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/204"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "934718333_1161758289933650_7843905830276495427_n.jpg",
+   "sha256": "27875354719948d9e0fa47ebcb974d1a23e36dc805c785acdb946f352a37af72",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/96b4d7ed-b03d-45cc-9500-254c838b896a.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "934718392_1161763033266509_3782003954631337440_n.jpg",
+   "sha256": "d746848f529f769b200b93eb4c4d2e54cf937382ef81a810a5eb8822aa1d7c6d",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/fe56f31b-8faa-4c96-a727-3ef9562c2572.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/204"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "934808128_1161758809933598_2840653414745432967_n.jpg",
+   "sha256": "646087a76d98980ff77a911c71c821f2cb5beb178a1a55e72aead6e166ac3dfc",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/65b2483e-1522-4d2e-bead-8b3f46fceb04.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/462"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "934808170_1161764419933037_523718530939452537_n.jpg",
+   "sha256": "e696cae55bac0f8db017934ef80cf091b10ba4fef39a3b5040155da1e185ac1d",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/05100b41-5505-4f4c-87ea-82514a4f1c6d.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "935081925_1161762209933258_4692620457668976215_n.jpg",
+   "sha256": "0cb9c70ff1cca9ceb3b3b5e718a21efd630ecedde4c6f2e2dc3e5e2dba6ffa4e",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/91d9f6c3-4989-44b8-b340-b4ed0769b61a.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/441",
+    "master-men-35/229"
+   ],
+   "rejected": [
+    "cat-a-women/9"
+   ]
+  },
+  {
+   "file": "935081929_1161759653266847_7629497652264104159_n.jpg",
+   "sha256": "60c9d14a3b7bf00d46b7720a72226cf1823a11aa1d191a079fe617742e64d690",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/b2bae809-1860-45c5-8a10-d3101da01a0a.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/259"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "935116686_1161758556600290_4072452213627920127_n.jpg",
+   "sha256": "532e0bd9606887ee99e93fffdf415c08d53a4a05b9920f7973c875d2d9edca82",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/e22de0ad-1954-4b75-aecf-a97640602e6b.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "935146925_1161760136600132_6857318958680476206_n.jpg",
+   "sha256": "b7ee7a519bb15427f01b9d8f9bfe55f21bb9ab12ac67c16f92ceac459a01a2b9",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/b439a6e9-0e05-4d17-838f-b02541111740.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/203"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "935213632_1161759749933504_5680187099346850303_n.jpg",
+   "sha256": "3e258d61f513671df968155f9c66aa3424cedbab57ff03c1572b4124d4b09c36",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/343182a7-7c29-4bdf-a2b3-c9beaf1b440c.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/203"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "935213677_1161764136599732_2079501178290183368_n.jpg",
+   "sha256": "8462c611078ff6c35ca7d0f3efa3c3f72584bc2e03e2d307c5c3eac747a722e7",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/16957ce5-70ad-4bbc-93b5-8f270d6a013e.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/460"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "935314819_1161759873266825_369553471363289208_n.jpg",
+   "sha256": "ec038dedd74ab0ec49ead4d413e3ac928256c9f27f51ede965e1fa5379722de1",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/6ded6f29-9574-44ad-a068-7d1ccb1a7fe1.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/250"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "935314840_1161760549933424_6382978670082269398_n.jpg",
+   "sha256": "3c44944d7a05f28e9dd9f5b90c2a93944035307be3c8f84b662617f0d47a4f02",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/fff99a48-7c8d-4b0a-b910-3a7c16ac09a2.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/472"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "935314848_1161759976600148_7708872030954599098_n.jpg",
+   "sha256": "961b2b2f3086c1f78b1dac02e0522a92be508f01c7f14f2215fc5bfeb547d915",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/a9829af8-9bc5-4e01-b7bf-c9a68e718375.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "935314950_1161762909933188_2763234659475220406_n.jpg",
+   "sha256": "7dba9f3179cb04243bab7809b68eddb0102d52c175775366be79b65bc0879c12",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/366838f3-1719-4f29-9cb5-5cf8d8a3bf98.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "935397848_1161764559933023_5369482442423410170_n.jpg",
+   "sha256": "bd5d2b9ae15dceb3e36a20310b30d9d223cd628210d18fe5564ce71be87da7a2",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/75dddeee-f852-4c5c-946f-258ee6e23b78.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/206"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "935397860_1161761873266625_6736981446577546896_n.jpg",
+   "sha256": "2ea2c5c1b09d771001308ec0903c036e22ca7700ee5b62d2501c36f55604a5c4",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/587267a4-6bea-46c2-88e3-e6c5f570f4b8.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "935523326_1161759213266891_2727531151300486252_n.jpg",
+   "sha256": "67adaa20563a244b620b7b783586d1a21b4b961250c6b39c7f42c29490a46b7f",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/f9604f7f-94e0-4205-8aaf-9310ccc007f8.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/253"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "935567324_1161764689933010_8816695975234281604_n.jpg",
+   "sha256": "967f1c8f8d7dd37969ef76590986a9f6e33996028138d26cae9115a05e669e98",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/6d4af118-212c-4545-bd22-c6c3ae378e33.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/252",
+    "master-men-35/271"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "935607276_1161762573266555_2759383642546573537_n.jpg",
+   "sha256": "bf363c49e78035d91ca2129c0293ded0058e99b0e01186990245f65adde26d52",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/342441de-70a9-4be5-a033-457b6d770eba.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/473"
+   ],
+   "rejected": [
+    "cat-a-women/10",
+    "master-men-35/210"
+   ]
+  },
+  {
+   "file": "935607401_1161760236600122_2965060010501868063_n.jpg",
+   "sha256": "5279e1346728cca385468db82957d7dc0ada0e7e065648f1d76f0d7a942f933b",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/f63d2597-e1b6-4d5c-a5b2-d3368472941f.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/445"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "935729053_1161758329933646_6763623848050865349_n.jpg",
+   "sha256": "60b29b7497ddb19fd90a1ff448d285bb907e159e6e3708eb3ad7a619f88d6478",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/e8338512-dd72-4cb7-a9c1-e3dfa9c2a41e.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/210"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "935729083_1161759899933489_4436080898798805469_n.jpg",
+   "sha256": "5a576ba8fa7c26ea054aacb3dfcecfd4aabe120d5c5b598de7ecc0a3ed6680fb",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/a67a9c18-38c7-45c8-aacb-88b515a4fb97.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/237"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "935889423_1161763339933145_6254143164412011923_n.jpg",
+   "sha256": "dbc1e85a736e755cec36f3b361198bf885e822e43cbb068a9067ed533892b913",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/6674b401-98ea-414e-9b13-d99a979f2a16.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/477"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "935889468_1161759809933498_4587913086507444050_n.jpg",
+   "sha256": "ed193d88cd49a5ad0551808c22e9d0a3592adb7faa327696a48e699d42bd4e3b",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/0d7b8e08-1b5e-451b-962e-851e8a930923.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/445"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "936091826_1161761949933284_8086836211579987482_n.jpg",
+   "sha256": "326f0c8b338b201b02d5b46b1e2711a1198a6dc9faee203529e44eeac99f34f3",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/91206ba7-2873-4978-9892-e921d7919e74.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "936177195_1161765216599624_1834274608573000698_n.jpg",
+   "sha256": "8d49c28878fe77a9b4d7cdbd584af7c426bb215323ead8286da42cb192f3a71a",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/a12a8609-f695-480a-ba57-ef8c2126962a.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "936359240_1161760296600116_1985568703301343450_n.jpg",
+   "sha256": "4deb789c58de3867601538ee852487bb2469fdff8b17302b581a63e4d1bc47d4",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/2a99010b-9e35-4cc5-9c94-9d3a4cd43061.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/227"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "936378789_1161763189933160_6844469237874032147_n.jpg",
+   "sha256": "a95dcfda1f644c46bf4a673af36cc0fab360982f88c2c13963afbb220128c7c9",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/3ec027e4-4232-42f6-b98b-887b7a61cba6.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "936470371_1161759796600166_5253102463379831471_n.jpg",
+   "sha256": "bd68c5b764bb9308e38fc01c8d0c94fa2e0d16e5a96eee95ecb3e299d25313ab",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/0c734233-9da7-4648-aaba-f81861cf7dde.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/462"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "936961151_1161759459933533_310538166649439778_n.jpg",
+   "sha256": "b4680fb855d08eba48b70507bd59453b14c82b3f5172c45b37b15eeab6c675e9",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/55f61484-d9ed-48f7-b791-6602ca5c0392.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "937031107_1161762846599861_2365285265710359857_n.jpg",
+   "sha256": "0a81fdb03dbd4d87b222bcf1cdaf3134e08a389924f02f7ad48a9ac84dc3702f",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/48d80f63-56fa-4178-bb51-4a0c21b031bc.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/459"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "937461846_1161759343266878_1637227559244731348_n.jpg",
+   "sha256": "c4403d685d79242e92e71712011072e7eef0658b29f20958b27e722971b50ac8",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/c999b5b0-b51e-435b-a184-5a4bd8d7ffba.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/468"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "937512614_1161763279933151_6349499825475442140_n.jpg",
+   "sha256": "f8bc8e8c5377461b54a319c2d74fb214e7219abe710888cd5833634817205e0c",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/b1893b8f-0291-4865-bc9e-e78e1816c589.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/477"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "937545792_1161761836599962_4440001552580606354_n.jpg",
+   "sha256": "4eb21ee1a15af915668575f07616299828a61671a423a5e92cee10f0efa18818",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/d1ed8c4c-5e60-464d-86c5-f2afccc9eb78.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "937586252_1161755023267310_294510484660004400_n.jpg",
+   "sha256": "194d2d10edd993f43ff7a7db6d240b3b9a3da1993bae5b95e79a95ef652ae48c",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/25662913-f72b-4b53-94ee-a0accba74a4f.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/273"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "937603727_1161760163266796_5403283111152963859_n.jpg",
+   "sha256": "177683d25833229227f8b2a90d0362822c9805f1c4c00d1ab0d74d7aeb28f37d",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/08648cdd-c9fd-40bd-83fa-b3a767646c15.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/255"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "937626739_1161762006599945_5312511891738846836_n.jpg",
+   "sha256": "b2a69486dd96045ee9b254ed404d6724aeebe49baf81ec6f11428c916c535dd0",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/e5de20a9-143a-4279-b9c2-214cad697880.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/227"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "938189326_1161764756599670_22206513621771813_n.jpg",
+   "sha256": "4d797ff9b83f5e118596275f6f523d5ad878262e743347e39273f7548a345726",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/11526a71-c51c-4003-93c6-d9d0bb5c1015.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/252"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "938317013_1161759216600224_1420371615141291860_n.jpg",
+   "sha256": "ee42c77d17fa65f2dcf8a2fad7ae1f07c7d4fe78c2c6387e2e73ec74e0b97bb2",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/2160be53-a88f-4edd-b205-9f2762d77642.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "938465492_1161760283266784_5096596233825921754_n.jpg",
+   "sha256": "6ed0f681db4a6919544853ac5c85aacb6d981497e745d4cb7680f50fd5d6efc4",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/d668a5da-0fb0-457a-b033-9f3699906156.jpg",
+   "captured_ms": null,
+   "riders": [],
+   "rejected": []
+  },
+  {
+   "file": "938485958_1161759553266857_8351935457168648244_n.jpg",
+   "sha256": "34fdcd4fc9906e5a180f0eb707518176e26c62bbb6bab78caafafd20b4a4f11d",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/f57f7243-3f95-4bfa-900c-49f1b89d2680.jpg",
+   "captured_ms": null,
+   "riders": [
+    "master-men-35/234"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "938721695_1161764289933050_1830925688137592868_n.jpg",
+   "sha256": "1208a377f40015775de48e45dcc5ff24b23123a108868f0935a0e28444977f29",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/43aee2cb-f1a8-439c-8d34-2bdb100469fd.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/458"
+   ],
+   "rejected": []
+  },
+  {
+   "file": "938832773_1161759936600152_5452693201424080767_n.jpg",
+   "sha256": "2d0b73e535b833e0193f79dc39bf14dbbd4d756f57b8147e01b9ba176cfc2ca2",
+   "original_key": "originals/6bfca722-60f3-4601-bf9a-359f51cbf22d/839ae7ca-e796-4155-ba7a-2433c5511837.jpg",
+   "captured_ms": null,
+   "riders": [
+    "cat-b/463"
+   ],
+   "rejected": []
+  }
+ ]
+}

@@ -106,12 +106,12 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
     }
   });
 
-  it('allows browser uploads to the originals bucket only from the web app', () => {
+  it('allows browser uploads and downloads on the originals bucket only from the web app', () => {
     template.hasResourceProperties('AWS::S3::Bucket', {
       CorsConfiguration: {
         CorsRules: [
           Match.objectLike({
-            AllowedMethods: ['PUT'],
+            AllowedMethods: ['PUT', 'GET'],
             AllowedOrigins: ['https://lapsnap.example'],
           }),
         ],
@@ -192,6 +192,7 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
           SOLVE_QUEUE_URL: Match.anyValue(),
           ORIGINALS_BUCKET: Match.anyValue(),
           DB_CLUSTER_ARN: Match.anyValue(),
+          KIT_MODELS_DIR: '/opt/kit-models',
         }),
       },
     });
@@ -220,6 +221,30 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
     template.hasOutput('PhotoQueueUrl', Match.anyValue());
   });
 
+  it('deletes expired kit fingerprints daily', () => {
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Description: 'Delete kit fingerprints in galleries published over 30 days ago',
+      ImageConfig: { Command: ['lapsnap_tagging.handler.purge_handler'] },
+    });
+    template.hasResourceProperties('AWS::Events::Rule', {
+      ScheduleExpression: 'cron(30 8 * * ? *)',
+      State: 'ENABLED',
+    });
+  });
+
+  it('pays photographers daily from a Lambda with the Stripe key in Secrets Manager', () => {
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Timeout: 300,
+      Environment: { Variables: Match.objectLike({ STRIPE_SECRET_ARN: Match.anyValue() }) },
+    });
+    template.hasResourceProperties('AWS::Events::Rule', {
+      ScheduleExpression: 'cron(0 14 * * ? *)',
+      State: 'ENABLED',
+    });
+    template.resourceCountIs('AWS::SecretsManager::Secret', 2);
+    template.hasOutput('StripeSecretArn', Match.anyValue());
+  });
+
   it('runs migrations on deploy', () => {
     template.hasResourceProperties('AWS::Lambda::Function', {
       Environment: { Variables: Match.objectLike({ MIGRATIONS_FOLDER: '/var/task/drizzle' }) },
@@ -228,10 +253,13 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
   });
 
   it('signs users in with Cognito managed login (code flow, no client secret)', () => {
+    // Accounts are for photographers, who get paid: an authenticator app is required.
     template.hasResourceProperties('AWS::Cognito::UserPool', {
       UsernameAttributes: ['email'],
       AutoVerifiedAttributes: ['email'],
-      MfaConfiguration: 'OPTIONAL',
+      MfaConfiguration: 'ON',
+      // Email codes wait for the SES domain (see below).
+      EnabledMfas: Match.arrayEquals(['SMS_MFA', 'SOFTWARE_TOKEN_MFA']),
     });
     template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
       GenerateSecret: false,
@@ -264,4 +292,56 @@ it('requires web origins', () => {
         env: { account: '123456789012', region: 'ca-central-1' },
       }),
   ).toThrow(/webOrigins is required/);
+});
+
+it('emails the alert address when anything fails for good', () => {
+  const outdir = mkdtempSync(join(tmpdir(), 'lapsnap-cdk-'));
+  const stack = new LapSnapStack(new App({ outdir, context: cdkJson.context }), 'WithAlerts', {
+    stage: 'dev',
+    webOrigins: ['https://lapsnap.example'],
+    alertEmail: 'alerts@lapsnap.example',
+    env: { account: '123456789012', region: 'ca-central-1' },
+  });
+  const template = Template.fromStack(stack);
+  template.hasResourceProperties('AWS::SNS::Subscription', {
+    Protocol: 'email',
+    Endpoint: 'alerts@lapsnap.example',
+  });
+  // A dead-letter alarm per queue, plus the two scheduled jobs.
+  template.resourceCountIs('AWS::CloudWatch::Alarm', 6);
+  template.hasResourceProperties('AWS::CloudWatch::Alarm', {
+    MetricName: 'ApproximateNumberOfMessagesVisible',
+    Threshold: 1,
+    AlarmActions: [Match.objectLike({ Ref: Match.stringLikeRegexp('Alerts') })],
+  });
+  template.hasResourceProperties('AWS::CloudWatch::Alarm', { MetricName: 'Errors' });
+});
+
+it('sends buyer emails from the SES-verified domain, when one is given', () => {
+  const outdir = mkdtempSync(join(tmpdir(), 'lapsnap-cdk-'));
+  const stack = new LapSnapStack(new App({ outdir, context: cdkJson.context }), 'WithEmail', {
+    stage: 'dev',
+    webOrigins: ['https://lapsnap.example'],
+    emailDomain: 'lapsnap.example',
+    env: { account: '123456789012', region: 'ca-central-1' },
+  });
+  const template = Template.fromStack(stack);
+  template.hasResourceProperties('AWS::SES::EmailIdentity', { EmailIdentity: 'lapsnap.example' });
+  template.hasResourceProperties('AWS::IAM::Policy', {
+    PolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({ Action: Match.arrayWith(['ses:SendEmail']) }),
+      ]),
+    },
+  });
+  template.hasOutput('EmailDkimRecord1', Match.anyValue());
+  // Sign-in emails (and email sign-in codes) go through the same domain.
+  template.hasResourceProperties('AWS::Cognito::UserPool', {
+    MfaConfiguration: 'ON',
+    EnabledMfas: Match.arrayEquals(['SMS_MFA', 'SOFTWARE_TOKEN_MFA', 'EMAIL_OTP']),
+    EmailConfiguration: Match.objectLike({
+      EmailSendingAccount: 'DEVELOPER',
+      From: 'LapSnap <no-reply@lapsnap.example>',
+    }),
+  });
 });

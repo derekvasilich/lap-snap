@@ -25,6 +25,12 @@ export interface UploadStore {
   /** Stored object size in bytes, or null if missing. */
   size(key: string): Promise<number | null>;
   remove(keys: string[]): Promise<void>;
+  /**
+   * Short-lived GET URL for a private object (the photographer viewing an original, or a buyer
+   * downloading one). With `downloadName`, the browser saves it under that file name.
+   * `expiresIn` (seconds) defaults to GET_URL_TTL_S.
+   */
+  presignGet(key: string, downloadName?: string, expiresIn?: number): Promise<string>;
 }
 
 export interface CompletedPart {

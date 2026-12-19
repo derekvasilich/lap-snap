@@ -1,7 +1,21 @@
 'use client';
-import { useActionState } from 'react';
-import { Checkbox, Field, FormMessage, inputClass, SubmitButton, valueOf } from '@/components/form';
+import Link from 'next/link';
+import { useActionState, useState, type FormEvent } from 'react';
+import {
+  Checkbox,
+  checkedOf,
+  Field,
+  FormMessage,
+  inputClass,
+  SubmitButton,
+  valueOf,
+} from '@/components/form';
+import { RegionOptions } from '@/components/region-options';
+import { KIT_RETENTION_DAYS } from '@/lib/policies';
+import { routes, TIPS } from '@/lib/routes';
 import { disciplineLabel } from '@/lib/format';
+import { MAX_PACKAGES, type PhotoPackage } from '@lapsnap/core';
+import type { WaveOption } from '@/lib/photographer';
 import { centsToDollars, DISCIPLINES, type FormState } from '@/lib/schemas';
 import {
   createEventAction,
@@ -14,9 +28,175 @@ export interface GalleryFormValues {
   title?: string | null;
   singlePriceCents: number;
   wholeRaceBundlePriceCents?: number | null;
+  packages?: PhotoPackage[];
   hubVisibility?: boolean;
   crossPhotographerBundles?: boolean;
   accreditationConfirmed?: boolean;
+  kitMatching?: boolean;
+  /** Races the gallery is limited to; empty or missing means the whole event. */
+  raceIds?: string[];
+}
+
+/** Up to MAX_PACKAGES "5 photos for $35" rows; blank rows are ignored. */
+function PackageDeals({ saved, state }: { saved: PhotoPackage[]; state: FormState }) {
+  const sent = state.values;
+  const counts = sent ? ((sent.packageCount as string[] | undefined) ?? []) : null;
+  const prices = sent ? ((sent.packagePrice as string[] | undefined) ?? []) : null;
+  const error = state.fieldErrors?.packages;
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-semibold">Package deals (optional)</legend>
+      <p className="text-xs text-zinc-500">
+        Any photos from this gallery count. Buyers always get the cheapest price: 4 photos at a
+        5-photo package price get the fifth free.
+      </p>
+      <div className="space-y-2">
+        {Array.from({ length: MAX_PACKAGES }, (_, i) => (
+          <div key={i} className="flex items-center gap-2 text-sm">
+            <span className="w-20 shrink-0">
+              <input
+                name="packageCount"
+                aria-label={`Package ${i + 1}: number of photos`}
+                inputMode="numeric"
+                placeholder={i === 0 ? '5' : ''}
+                defaultValue={counts ? (counts[i] ?? '') : (saved[i]?.photoCount.toString() ?? '')}
+                className={inputClass}
+              />
+            </span>
+            <span>photos for $</span>
+            <span className="w-28 shrink-0">
+              <input
+                name="packagePrice"
+                aria-label={`Package ${i + 1}: price`}
+                inputMode="decimal"
+                placeholder={i === 0 ? '35' : ''}
+                defaultValue={prices ? (prices[i] ?? '') : centsToDollars(saved[i]?.priceCents)}
+                className={inputClass}
+              />
+            </span>
+          </div>
+        ))}
+      </div>
+      {error && (
+        <p className="text-sm text-rose-600" role="alert">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+/** "Which waves did you shoot?": narrows plate reading to the riders who could be in shot. */
+function WaveChoice({
+  waves,
+  selected,
+  state,
+}: {
+  waves: WaveOption[];
+  selected: string[];
+  state: FormState;
+}) {
+  const scope = new Set(selected);
+  const error = state.fieldErrors?.waves;
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-semibold">Which waves did you shoot?</legend>
+      <p className="text-xs text-zinc-500">
+        Plate reading only looks for riders in the waves you tick, so it makes fewer wrong matches.
+        Leave them all ticked if you shot the whole day.
+      </p>
+      <input type="hidden" name="wavesShown" value="1" />
+      <div className="grid gap-2 sm:grid-cols-2">
+        {waves.map((wave) => {
+          const value = wave.raceIds.join(',');
+          const checked = scope.size === 0 || wave.raceIds.some((id) => scope.has(id));
+          return (
+            <label key={value} className="flex gap-3">
+              <input
+                type="checkbox"
+                name="waves"
+                value={value}
+                defaultChecked={checkedOf(state, 'waves', checked, value)}
+                className="mt-1 h-4 w-4 accent-brand"
+              />
+              <span>
+                <span className="block text-sm font-semibold">
+                  {wave.label}
+                  {wave.youth && (
+                    <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
+                      Youth
+                    </span>
+                  )}
+                </span>
+                {wave.detail && <span className="block text-xs text-zinc-500">{wave.detail}</span>}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {error && (
+        <p className="text-sm text-rose-600" role="alert">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+/** Look-alike suggestions: on by default, never with youth waves ticked. */
+function KitMatchingChoice({
+  youthWaves,
+  defaultChecked,
+  state,
+}: {
+  youthWaves: string[];
+  defaultChecked: boolean;
+  state: FormState;
+}) {
+  const label = 'Look-alike suggestions (kit matching)';
+  const hint =
+    'Suggests riders whose plate isn’t visible, from the kit they wear in your other photos. ' +
+    `The kit data is deleted ${KIT_RETENTION_DAYS} days after you publish. ` +
+    'Turn it off if you know riders under 18 are in this gallery.';
+  if (youthWaves.length === 0) {
+    return (
+      <Checkbox
+        name="kitMatching"
+        state={state}
+        defaultChecked={defaultChecked}
+        label={label}
+        hint={hint}
+      />
+    );
+  }
+  return (
+    <div>
+      {/* Keeps the setting for when the youth waves come out. */}
+      {defaultChecked && <input type="hidden" name="kitMatching" value="on" />}
+      <label className="flex gap-3 opacity-60">
+        <input type="checkbox" disabled className="mt-1 h-4 w-4" />
+        <span className="block text-sm font-semibold">{label}: off</span>
+      </label>
+      <p
+        role="note"
+        className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+      >
+        Off because this gallery includes youth waves ({youthWaves.join(', ')}). LapSnap never
+        matches minors by what they wear. Plate reading still works. Shot adult waves too? Put the
+        youth waves in a gallery of their own to keep look-alike suggestions for the rest.{' '}
+        <Link href={routes.photographerTips(TIPS.youth)} className="underline" target="_blank">
+          How
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+/** Youth waves ticked in the form (every wave counts when there's no choice to make). */
+function tickedYouth(waves: WaveOption[], ticked: (value: string) => boolean): string[] {
+  return waves
+    .filter((w) => w.youth && (waves.length < 2 || ticked(w.raceIds.join(','))))
+    .map((w) => w.label);
 }
 
 /** Create (with eventSlug) or edit (with galleryId) a gallery's settings. */
@@ -24,19 +204,41 @@ export function GalleryForm({
   eventSlug,
   galleryId,
   accreditation,
+  waves = [],
   defaults,
 }: {
   eventSlug?: string;
   galleryId?: string;
   accreditation: { required: boolean; url: string | null };
+  /** The event's waves; the choice only appears when there are two or more. */
+  waves?: WaveOption[];
   defaults: GalleryFormValues;
 }) {
   const [state, action] = useActionState<FormState, FormData>(
     galleryId ? updateGalleryAction : createGalleryAction,
     {},
   );
+  const scope = new Set(defaults.raceIds ?? []);
+  const [youthWaves, setYouthWaves] = useState(() =>
+    tickedYouth(waves, (value) =>
+      checkedOf(
+        state,
+        'waves',
+        scope.size === 0 || value.split(',').some((id) => scope.has(id)),
+        value,
+      ),
+    ),
+  );
+  const onChange = (e: FormEvent<HTMLFormElement>) => {
+    const ticked = new Set(new FormData(e.currentTarget).getAll('waves').map(String));
+    setYouthWaves(tickedYouth(waves, (value) => ticked.has(value)));
+  };
   return (
-    <form action={action} className="space-y-5 rounded-xl border border-zinc-200 bg-white p-6">
+    <form
+      action={action}
+      onChange={onChange}
+      className="space-y-5 rounded-xl border border-zinc-200 bg-white p-6"
+    >
       <FormMessage state={state} />
       {eventSlug && <input type="hidden" name="eventSlug" value={eventSlug} />}
       {galleryId && <input type="hidden" name="galleryId" value={galleryId} />}
@@ -44,7 +246,7 @@ export function GalleryForm({
         label="Gallery title (optional)"
         name="title"
         state={state}
-        hint="e.g. The run-up, lap 2"
+        hint="e.g. Youth waves, or The run-up. Also its web address, until you publish."
       >
         <input
           id="title"
@@ -88,6 +290,15 @@ export function GalleryForm({
           />
         </Field>
       </div>
+      <PackageDeals saved={defaults.packages ?? []} state={state} />
+      {waves.length > 1 && (
+        <WaveChoice waves={waves} selected={defaults.raceIds ?? []} state={state} />
+      )}
+      <KitMatchingChoice
+        youthWaves={youthWaves}
+        defaultChecked={defaults.kitMatching ?? true}
+        state={state}
+      />
       <Checkbox
         name="hubVisibility"
         state={state}
@@ -120,8 +331,28 @@ export function GalleryForm({
   );
 }
 
-export function ImportForm() {
+function RegionField({ state, defaultRegion }: { state: FormState; defaultRegion: string }) {
+  return (
+    <Field label="Province / state" name="region" state={state}>
+      <select
+        id="region"
+        name="region"
+        required
+        defaultValue={valueOf(state, 'region', defaultRegion)}
+        className={`${inputClass} max-w-64`}
+      >
+        <RegionOptions />
+      </select>
+    </Field>
+  );
+}
+
+export function ImportForm({ defaultRegion }: { defaultRegion: string }) {
   const [state, action] = useActionState<FormState, FormData>(importEventAction, {});
+  // Most sources publish the race date (racetiming.ca's comes from its event list), so the
+  // date field only appears when an import comes back asking for it.
+  const askForDate =
+    Boolean(state.fieldErrors?.eventDate) || valueOf(state, 'eventDate', '') !== '';
   return (
     <form
       action={action}
@@ -139,26 +370,25 @@ export function ImportForm() {
           className={inputClass}
         />
       </Field>
-      <Field
-        label="Race date"
-        name="eventDate"
-        state={state}
-        hint="Only needed for racetiming.ca, which doesn't publish the date."
-      >
-        <input
-          id="eventDate"
-          name="eventDate"
-          type="date"
-          defaultValue={valueOf(state, 'eventDate', '')}
-          className={`${inputClass} max-w-48`}
-        />
-      </Field>
+      <RegionField state={state} defaultRegion={defaultRegion} />
+      {askForDate && (
+        <Field label="Race date" name="eventDate" state={state}>
+          <input
+            id="eventDate"
+            name="eventDate"
+            type="date"
+            required
+            defaultValue={valueOf(state, 'eventDate', '')}
+            className={`${inputClass} max-w-48`}
+          />
+        </Field>
+      )}
       <SubmitButton pendingText="Importing results…">Import results</SubmitButton>
     </form>
   );
 }
 
-export function CustomEventForm() {
+export function CustomEventForm({ defaultRegion }: { defaultRegion: string }) {
   const [state, action] = useActionState<FormState, FormData>(createEventAction, {});
   return (
     <form action={action} className="max-w-2xl space-y-4">
@@ -209,14 +439,7 @@ export function CustomEventForm() {
             className={inputClass}
           />
         </Field>
-        <Field label="Province / state" name="region" state={state}>
-          <input
-            id="region"
-            name="region"
-            defaultValue={valueOf(state, 'region', '')}
-            className={inputClass}
-          />
-        </Field>
+        <RegionField state={state} defaultRegion={defaultRegion} />
       </div>
       <SubmitButton>Create event</SubmitButton>
     </form>

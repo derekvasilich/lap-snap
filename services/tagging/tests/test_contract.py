@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import os
 import subprocess
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -19,7 +19,14 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from lapsnap_tagging.db import PsycopgDatabase
-from lapsnap_tagging.pipeline import TextRead, solve_gallery, tag_photo
+from lapsnap_tagging.pipeline import (
+    TextRead,
+    fingerprint_photo,
+    kit_matching_on,
+    purge_expired_kit,
+    solve_gallery,
+    tag_photo,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -73,8 +80,8 @@ def scenario(db: PsycopgDatabase) -> dict[str, object]:
            returning id::text as id"""
     )
     [gallery] = db.fetch(
-        """insert into galleries (photographer_id, event_id, single_price_cents)
-           select CAST(:u AS uuid), id, 1500 from events where slug = :slug
+        """insert into galleries (photographer_id, event_id, slug, single_price_cents)
+           select CAST(:u AS uuid), id, slug, 1500 from events where slug = :slug
            returning id::text as id""",
         {"u": user["id"], "slug": EVENT},
     )
@@ -263,3 +270,345 @@ def test_respects_photographer_decisions_and_is_idempotent(
     assert overridden.photos_corrected == len(photos)
     rows = db.fetch("select manual_override from camera_clock_offsets")
     assert rows == [{"manual_override": True}]
+
+
+def test_gallery_waves_limit_which_riders_a_plate_read_can_name(
+    db: PsycopgDatabase, scenario: dict[str, object]
+) -> None:
+    gallery = str(scenario["gallery"])
+    photos: list[dict[str, object]] = scenario["photos"]  # type: ignore[assignment]
+    reads: dict[str, list[TextRead]] = scenario["reads"]  # type: ignore[assignment]
+    reader = FakeReader(reads)
+    # A photo with a plate read that the previous test didn't review (rejections stick).
+    photo = next(p for p in photos[4:] if p["key"] in reads)
+    [race] = db.fetch(
+        """select r.id::text as id from races r join events e on e.id = r.event_id
+           where e.slug = :slug and r.name = :race""",
+        {"slug": EVENT, "race": RACE},
+    )
+    [other] = db.fetch(
+        """select r.id::text as id from races r join events e on e.id = r.event_id
+           where e.slug = :slug and r.name <> :race and not exists (
+             select 1 from race_participants rp where rp.race_id = r.id and rp.bib = :bib)
+           limit 1""",
+        {"slug": EVENT, "race": RACE, "bib": photo["bib"]},
+    )
+
+    def tags_of(photo_id: object) -> list[dict[str, object]]:
+        return db.fetch(
+            """select participant_id::text as participant_id, race_id::text as race_id
+               from photo_tags where photo_id = CAST(:p AS uuid)
+               and source = 'ocr' and state <> 'rejected'""",
+            {"p": photo_id},
+        )
+
+    def scope(race_id: str | None) -> None:
+        db.execute("delete from gallery_races where gallery_id = CAST(:g AS uuid)", {"g": gallery})
+        if race_id:
+            db.execute(
+                "insert into gallery_races values (CAST(:g AS uuid), CAST(:r AS uuid))",
+                {"g": gallery, "r": race_id},
+            )
+
+    try:
+        # The photographer shot a different wave: the plate is that rider's, so it names nobody
+        # (not even a similar plate in the gallery's wave).
+        scope(other["id"])
+        tag_photo(db, FakeStore(), reader, str(photo["id"]))
+        assert tags_of(photo["id"]) == []
+        scope(race["id"])  # the rider's own race
+        tag_photo(db, FakeStore(), reader, str(photo["id"]))
+        assert [t["participant_id"] for t in tags_of(photo["id"])] == [photo["rider"]]
+    finally:
+        scope(None)
+        tag_photo(db, FakeStore(), reader, str(photo["id"]))
+
+
+class FakeFinder:
+    """Riders per photo key: (box, kit) with kits as basis directions (768 numbers)."""
+
+    def __init__(self, riders: dict[str, list[tuple[tuple[float, float, float, float], int]]]):
+        self.riders = riders
+
+    @staticmethod
+    def _vector(kit: int) -> list[float]:
+        vector = [0.02] * 768
+        vector[kit] = 1.0
+        return vector
+
+    def find(
+        self, image: bytes, plates: object, fingerprint: bool = True
+    ) -> list[tuple[tuple[float, float, float, float], list[float] | None]]:
+        return [
+            (box, self._vector(kit) if fingerprint else None)
+            for box, kit in self.riders.get(image.decode(), [])
+        ]
+
+    def fingerprints(
+        self, image: bytes, boxes: Sequence[tuple[float, float, float, float]]
+    ) -> list[list[float]]:
+        kits = dict(self.riders.get(image.decode(), []))
+        return [
+            self._vector(next(k for b, k in kits.items() if b == pytest.approx(box)))
+            for box in boxes
+        ]
+
+
+class ChestFakeReader(FakeReader):
+    """Also reads riders' chests: photo key → text read on each rider found there."""
+
+    def __init__(self, reads: dict[str, list[TextRead]], chests: dict[str, list[str]]) -> None:
+        super().__init__(reads)
+        self.chests = chests
+
+    def read_chests(
+        self, image: bytes, riders: list[tuple[float, float, float, float]]
+    ) -> list[list[TextRead]]:
+        texts = self.chests.get(image.decode(), [])
+        return [
+            [TextRead(t, 0.95, (b[0] + 0.1 * b[2], b[1] + 0.2 * b[3], 0.05, 0.03))] if t else []
+            for b, t in zip(riders, texts + [""] * len(riders), strict=False)
+        ]
+
+
+def test_kit_matching_suggests_riders_seen_elsewhere_in_the_gallery(
+    db: PsycopgDatabase,
+) -> None:
+    [user] = db.fetch(
+        """insert into users (cognito_sub, email) values ('kit-test', 'kit@example.com')
+           returning id::text as id"""
+    )
+    [gallery] = db.fetch(
+        """insert into galleries (photographer_id, event_id, slug, single_price_cents, title)
+           select CAST(:u AS uuid), id, 'kit-test', 1500, 'Kit test' from events where slug = :slug
+           returning id::text as id""",
+        {"u": user["id"], "slug": EVENT},
+    )
+    g = gallery["id"]
+    # An adult wave: kit matching never runs on youth races (tested at the end).
+    db.execute(
+        """insert into gallery_races (gallery_id, race_id)
+           select CAST(:g AS uuid), r.id from races r join events e on e.id = r.event_id
+           where e.slug = :slug and r.name = :race""",
+        {"g": g, "slug": EVENT, "race": RACE},
+    )
+    [x, y] = db.fetch(
+        """select rp.id::text as id, rp.bib from race_participants rp
+           join races r on r.id = rp.race_id join events e on e.id = r.event_id
+           where e.slug = :slug and r.name = :race order by rp.bib limit 2""",
+        {"slug": EVENT, "race": RACE},
+    )
+    left, right = (0.1, 0.2, 0.3, 0.7), (0.6, 0.2, 0.3, 0.7)
+    plate = (0.2, 0.5, 0.05, 0.04)  # on `left`
+    keys = [f"kit/{g}/{n}.jpg" for n in range(1, 6)]
+    finder = FakeFinder(
+        {
+            keys[0]: [(left, 0), (right, 1)],  # x (plate read) and y
+            keys[1]: [(left, 0)],  # x again, plate hidden
+            keys[2]: [(left, 2)],  # somebody nobody has tagged
+            keys[3]: [(left, 1)],  # y, tagged by hand
+            keys[4]: [(left, 3), (right, 4)],  # x's plate on his chest; a jersey
+        }
+    )
+    reader = ChestFakeReader(
+        {keys[0]: [TextRead(x["bib"], 0.97, plate), TextRead("TREK", 0.9, plate)]},
+        {keys[4]: [x["bib"], "MIDWEEK"]},
+    )
+    ids = {
+        r["original_key"]: r["id"]
+        for r in db.fetch(
+            """insert into photos (gallery_id, original_key, sha256, status)
+               select CAST(:g AS uuid), k, md5(k), 'ready' from unnest(CAST(:keys AS text[])) k
+               returning id::text as id, original_key""",
+            {"g": g, "keys": keys},
+        )
+    }
+    photo = [ids[k] for k in keys]
+    for p in photo:
+        tag_photo(db, FakeStore(), reader, p, finder)
+
+    def kit_tags() -> list[tuple[str, str, str, bool]]:
+        rows = db.fetch(
+            """select t.photo_id::text as photo, t.participant_id::text as rider,
+                      t.state::text as state, t.detected_rider_id is not null as linked
+               from photo_tags t join photos p on p.id = t.photo_id
+               where p.gallery_id = CAST(:g AS uuid) and t.source = 'reid'
+               order by 1, 2""",
+            {"g": g},
+        )
+        return [(r["photo"], r["rider"], r["state"], r["linked"]) for r in rows]
+
+    # Every rider's box and fingerprint is kept; the plate read is on x's.
+    riders = db.fetch(
+        """select d.photo_id::text as photo, jsonb_array_length(d.ocr_candidates) as reads,
+                  d.embedding is not null as fingerprinted
+           from detected_riders d where d.photo_id = CAST(:p AS uuid) order by d.bbox->>'x'""",
+        {"p": photo[0]},
+    )
+    assert [(r["reads"], r["fingerprinted"]) for r in riders] == [(1, True), (0, True)]
+
+    # Chest reads: x's plate, read only on his chest, tags him on that rider; jersey text is
+    # kept with the rider it was read on.
+    chest = db.fetch(
+        """select d.ocr_candidates as ocr, t.participant_id::text as rider,
+                  t.source::text as source
+           from detected_riders d left join photo_tags t on t.detected_rider_id = d.id
+           where d.photo_id = CAST(:p AS uuid) order by d.bbox->>'x'""",
+        {"p": photo[4]},
+    )
+    assert [(c["rider"], c["source"]) for c in chest] == [(x["id"], "ocr"), (None, None)]
+    assert [o["region"] for o in chest[0]["ocr"]] == ["chest"]
+    assert chest[1]["ocr"][0]["text"] == "MIDWEEK"
+
+    result = solve_gallery(db, g)
+    assert result.kit_tags == 1
+    assert kit_tags() == [(photo[1], x["id"], "possible", True)]
+
+    # The photographer tags y by hand on the 4th photo: y is now known, so y's figure in the
+    # 1st photo is suggested too.
+    db.execute(
+        """insert into photo_tags (photo_id, participant_id, source, confidence, state)
+           values (CAST(:p AS uuid), CAST(:r AS uuid), 'manual', 1, 'confirmed')""",
+        {"p": photo[3], "r": y["id"]},
+    )
+    assert solve_gallery(db, g).kit_tags == 2
+    assert kit_tags() == sorted(
+        [(photo[1], x["id"], "possible", True), (photo[0], y["id"], "possible", True)]
+    )
+
+    # A rejected suggestion stays rejected and isn't suggested again.
+    db.execute(
+        """update photo_tags set state = 'rejected'
+           where photo_id = CAST(:p AS uuid) and source = 'reid'""",
+        {"p": photo[1]},
+    )
+    assert solve_gallery(db, g).kit_tags == 1  # only y's suggestion is left
+    assert (photo[1], x["id"], "rejected", True) in kit_tags()
+    assert (photo[1], x["id"], "possible", True) not in kit_tags()
+
+    # A confirmed suggestion is kept, and counts as knowing that rider's kit.
+    db.execute(
+        """update photo_tags set state = 'confirmed'
+           where photo_id = CAST(:p AS uuid) and source = 'reid'""",
+        {"p": photo[0]},
+    )
+    assert solve_gallery(db, g).kit_tags == 0
+    assert (photo[0], y["id"], "confirmed", True) in kit_tags()
+
+    def fingerprinted() -> int:
+        return db.fetch(
+            """select count(*) as n from detected_riders d join photos p on p.id = d.photo_id
+               where p.gallery_id = CAST(:g AS uuid) and d.embedding is not null""",
+            {"g": g},
+        )[0]["n"]
+
+    printed = fingerprinted()
+    assert printed > 0
+    db.execute(
+        """update photo_tags set state = 'possible'
+           where photo_id = CAST(:p AS uuid) and source = 'reid'""",
+        {"p": photo[1]},
+    )  # an open suggestion again
+
+    # The photographer adds a youth wave: no fingerprints of minors, so every fingerprint
+    # and open suggestion goes; their own decisions (the confirmed one) stay.
+    db.execute(
+        """insert into gallery_races (gallery_id, race_id)
+           select CAST(:g AS uuid), r.id from races r join events e on e.id = r.event_id
+           where e.slug = :slug and r.youth limit 1""",
+        {"g": g, "slug": EVENT},
+    )
+    assert kit_matching_on(db, g) is False
+    assert solve_gallery(db, g).kit_tags == 0
+    assert fingerprinted() == 0
+    assert kit_tags() == [(photo[0], y["id"], "confirmed", True)]
+    tag_photo(db, FakeStore(), reader, photo[2], finder)  # new reads aren't fingerprinted
+    assert fingerprinted() == 0
+    assert fingerprint_photo(db, FakeStore(), finder, photo[0]) == 0
+
+    # Youth wave removed: fingerprints are filled in for the riders already found (boxes and
+    # tags kept, no re-read), and suggestions come back.
+    db.execute(
+        """delete from gallery_races gr using races r
+           where gr.race_id = r.id and gr.gallery_id = CAST(:g AS uuid) and r.youth""",
+        {"g": g},
+    )
+    assert kit_matching_on(db, g) is True
+    for pid in photo:
+        fingerprint_photo(db, FakeStore(), finder, pid)
+    assert fingerprinted() == printed
+    assert solve_gallery(db, g).kit_tags == 1
+
+    # Switched off in the gallery's settings: same as youth.
+    db.execute("update galleries set kit_matching = false where id = CAST(:g AS uuid)", {"g": g})
+    assert solve_gallery(db, g).kit_tags == 0
+    assert fingerprinted() == 0
+
+    # 30 days after publishing, fingerprints are deleted (daily) and never made again.
+    def published_ago(interval: str) -> None:
+        db.execute(
+            """update galleries set published_at = now() - CAST(:i AS interval)
+               where id = CAST(:g AS uuid)""",
+            {"g": g, "i": interval},
+        )
+
+    db.execute("update galleries set kit_matching = true where id = CAST(:g AS uuid)", {"g": g})
+    for pid in photo:
+        fingerprint_photo(db, FakeStore(), finder, pid)
+    published_ago("29 days")
+    assert purge_expired_kit(db) == []
+    assert fingerprinted() == printed
+    published_ago("31 days")
+    assert purge_expired_kit(db) == [g]
+    assert fingerprinted() == 0
+    assert kit_matching_on(db, g) is False
+    assert fingerprint_photo(db, FakeStore(), finder, photo[0]) == 0
+
+
+def test_untimed_photos_publish_confident_exact_reads(
+    db: PsycopgDatabase, scenario: dict[str, object]
+) -> None:
+    """Photos with no capture time (e.g. saved from social media) have nothing to check a read
+    against, so a confident exact plate read goes public on its own; a weak one still waits."""
+    photos: list[dict[str, object]] = scenario["photos"]  # type: ignore[assignment]
+    [user] = db.fetch(
+        """insert into users (cognito_sub, email) values ('tag-untimed', 'untimed@example.com')
+           returning id::text as id"""
+    )
+    [gallery] = db.fetch(
+        """insert into galleries (photographer_id, event_id, slug, single_price_cents)
+           select CAST(:u AS uuid), event_id, 'untimed', 1500 from galleries
+           where id = CAST(:g AS uuid)
+           returning id::text as id""",
+        {"u": user["id"], "g": scenario["gallery"]},
+    )
+    sure, unsure = photos[0], photos[-1]
+    reads: dict[str, list[TextRead]] = {}
+    ids: dict[str, str] = {}
+    for name, rider, conf in (("sure", sure, 0.97), ("unsure", unsure, 0.6)):
+        key = f"originals/{gallery['id']}/{name}.jpg"
+        reads[key] = [TextRead(str(rider["bib"]), conf, (0.4, 0.4, 0.06, 0.05))]
+        [row] = db.fetch(
+            """insert into photos (gallery_id, original_key, sha256, status)
+               values (CAST(:g AS uuid), :k, md5(:k) || md5(:k), 'ready')
+               returning id::text as id""",
+            {"g": gallery["id"], "k": key},
+        )
+        ids[name] = row["id"]
+    reader = FakeReader(reads)
+
+    def state(name: str) -> object:
+        return db.fetch(
+            "select state::text as s from photo_tags where photo_id = CAST(:p AS uuid)",
+            {"p": ids[name]},
+        )[0]["s"]
+
+    unread = """select count(*) as n from photos
+                where gallery_id = CAST(:g AS uuid) and plates_read_at is null"""
+    assert db.fetch(unread, {"g": gallery["id"]})[0]["n"] == 2
+    for photo_id in ids.values():
+        tag_photo(db, FakeStore(), reader, photo_id)
+    assert db.fetch(unread, {"g": gallery["id"]})[0]["n"] == 0  # the page's progress line
+    assert (state("sure"), state("unsure")) == ("auto", "possible")
+    solve_gallery(db, gallery["id"])  # the solve keeps them that way
+    assert (state("sure"), state("unsure")) == ("auto", "possible")

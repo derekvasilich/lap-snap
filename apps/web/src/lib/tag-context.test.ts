@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DerivedPassing } from '@lapsnap/core';
-import { chooseRace, tagContextAt } from './gallery-photos';
+import { chooseRace, preferGalleryRaces, tagContextAt } from './gallery-photos';
 
 const T0 = Date.UTC(2025, 9, 5, 15, 0, 0);
 const passing = (lap: number, atMin: number, position: number, gap: number): DerivedPassing => ({
@@ -68,5 +68,16 @@ describe('chooseRace', () => {
     expect(chooseRace([a, b], null).name).toBe('A');
     expect(chooseRace([a, b], at(-5)).name).toBe('A');
     expect(chooseRace([b], at(-5)).name).toBe('B');
+  });
+});
+
+describe('preferGalleryRaces', () => {
+  const wave3 = { raceId: 'cat-b' };
+  const wave4 = { raceId: 'master-women' };
+  it("keeps the gallery's races when a plate is reused, otherwise every candidate", () => {
+    expect(preferGalleryRaces([wave4, wave3], new Set(['cat-b']))).toEqual([wave3]);
+    expect(preferGalleryRaces([wave4, wave3], new Set())).toEqual([wave4, wave3]);
+    // A rider from a wave the gallery doesn't list can still be tagged by hand.
+    expect(preferGalleryRaces([wave4], new Set(['cat-b']))).toEqual([wave4]);
   });
 });

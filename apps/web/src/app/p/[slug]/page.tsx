@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ExternalLink } from '@/components/external-link';
 import { getDb } from '@/lib/db';
 import { disciplineLabel, formatEventDate } from '@/lib/format';
+import { mediaUrl } from '@/lib/media';
 import { getPublicProfile } from '@/lib/photographer';
 import { routes } from '@/lib/routes';
 
@@ -35,22 +37,18 @@ export default async function PhotographerPage({ params }: Props) {
         )}
         <div className="mt-4 flex gap-4 text-sm">
           {profile.instagramUrl && (
-            <a
+            <ExternalLink
               href={profile.instagramUrl}
-              rel="noopener nofollow"
+              nofollow
               className="underline hover:text-brand"
             >
               Instagram
-            </a>
+            </ExternalLink>
           )}
           {profile.websiteUrl && (
-            <a
-              href={profile.websiteUrl}
-              rel="noopener nofollow"
-              className="underline hover:text-brand"
-            >
+            <ExternalLink href={profile.websiteUrl} nofollow className="underline hover:text-brand">
               Website
-            </a>
+            </ExternalLink>
           )}
         </div>
       </header>
@@ -61,23 +59,38 @@ export default async function PhotographerPage({ params }: Props) {
           <p className="text-zinc-500">No published galleries yet.</p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {galleries.map((g) => (
-              <Link
-                key={g.eventSlug}
-                href={routes.event(g.eventSlug)}
-                className="block rounded-xl border border-zinc-200 bg-white p-4 shadow-sm hover:border-brand"
-              >
-                <div className="text-xs font-semibold uppercase tracking-wide text-brand">
-                  {disciplineLabel(g.discipline)}
-                </div>
-                <div className="mt-1 font-bold">{g.title ?? g.eventName}</div>
-                <div className="mt-1 text-sm text-zinc-500">
-                  {g.title && `${g.eventName} · `}
-                  {formatEventDate(g.startsOn)}
-                </div>
-                <div className="mt-3 text-sm font-medium">{g.photoCount} photos</div>
-              </Link>
-            ))}
+            {galleries.map((g) => {
+              const cover = mediaUrl(g.cover?.thumbKey);
+              return (
+                <Link
+                  key={g.id}
+                  href={routes.gallery(profile.slug, g.slug)}
+                  className="group block overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm hover:border-brand"
+                >
+                  <div className="aspect-[3/2] overflow-hidden bg-zinc-200">
+                    {cover && (
+                      <img
+                        src={cover}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover transition group-hover:scale-105"
+                      />
+                    )}
+                  </div>
+                  <div className="p-4">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-brand">
+                      {disciplineLabel(g.discipline)}
+                    </div>
+                    <div className="mt-1 font-bold">{g.title ?? g.eventName}</div>
+                    <div className="mt-1 text-sm text-zinc-500">
+                      {g.title && `${g.eventName} · `}
+                      {formatEventDate(g.startsOn)}
+                    </div>
+                    <div className="mt-3 text-sm font-medium">{g.photoCount} photos</div>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         )}
       </section>

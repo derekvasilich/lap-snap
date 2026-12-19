@@ -4,6 +4,7 @@ import {
   CompleteMultipartUploadCommand,
   CreateMultipartUploadCommand,
   DeleteObjectsCommand,
+  GetObjectCommand,
   HeadObjectCommand,
   NotFound,
   UploadPartCommand,
@@ -14,6 +15,8 @@ import type { UploadStore } from './uploads';
 
 /** Presigned part URLs stay valid long enough for a slow connection to finish a big file. */
 export const PART_URL_TTL_S = 60 * 60;
+/** Viewing an original: long enough to load it, short enough that a copied link soon dies. */
+export const GET_URL_TTL_S = 5 * 60;
 
 export function s3UploadStore(
   client: S3Client,
@@ -65,14 +68,27 @@ export function s3UploadStore(
         throw err;
       }
     },
+    presignGet(key, downloadName, expiresIn = GET_URL_TTL_S) {
+      const disposition = downloadName
+        ? `attachment; filename="${downloadName.replace(/[^\w.-]/g, '_')}"`
+        : undefined;
+      const command = new GetObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        ResponseContentDisposition: disposition,
+      });
+      return presign(client, command, { expiresIn });
+    },
     async remove(keys) {
-      if (keys.length === 0) return;
-      await client.send(
-        new DeleteObjectsCommand({
-          Bucket: bucket,
-          Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true },
-        }),
-      );
+      // S3 deletes at most 1000 objects per request (a whole gallery can be more).
+      for (let i = 0; i < keys.length; i += 1000) {
+        await client.send(
+          new DeleteObjectsCommand({
+            Bucket: bucket,
+            Delete: { Objects: keys.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true },
+          }),
+        );
+      }
     },
   };
 }

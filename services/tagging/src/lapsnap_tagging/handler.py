@@ -1,14 +1,20 @@
 """Lambda entry points.
 
 ``tagging_handler`` (standard queue, runs in parallel) — messages ``{"photoId": ...}``: read
-plates in newly processed photos, then ask for each touched gallery to be re-solved.
+plates in newly processed photos and fingerprint every rider's kit (models from
+``KIT_MODELS_DIR``; unset skips it), then ask for each touched gallery to be re-solved.
+``{"photoId": ..., "fingerprint": true}``: kit matching was turned back on for the photo's
+gallery; fingerprint the riders already found, without re-reading the photo.
 
 ``solve_handler`` (FIFO queue, message group = gallery) — messages ``{"galleryId": ...}``: solve
-clocks, bursts and race placement. FIFO groups mean one gallery is never solved twice at once,
-and a solve requested after the last plate read always runs after it. Requests for the same
-gallery within one batch are merged.
+clocks, bursts, kit matches and race placement. FIFO groups mean one gallery is never solved
+twice at once, and a solve requested after the last plate read always runs after it. Requests
+for the same gallery within one batch are merged.
 
 Both report failed records individually so only they are retried (then dead-lettered).
+
+``purge_handler`` (daily schedule): delete kit fingerprints in galleries published more than
+30 days ago.
 """
 
 from __future__ import annotations
@@ -19,10 +25,20 @@ import os
 import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from .db import Database, database_from_env
-from .pipeline import DEFAULT_TIME_ZONE, OriginalStore, PlateReader, solve_gallery, tag_photo
+from .pipeline import (
+    DEFAULT_TIME_ZONE,
+    OriginalStore,
+    PlateReader,
+    RiderFinder,
+    fingerprint_photo,
+    purge_expired_kit,
+    solve_gallery,
+    tag_photo,
+)
 
 log = logging.getLogger("lapsnap.tagging")
 log.setLevel(logging.INFO)
@@ -37,6 +53,7 @@ class Deps:
     reader: PlateReader
     request_solve: Callable[[str], None]
     time_zone: str = DEFAULT_TIME_ZONE
+    finder: RiderFinder | None = None
 
 
 class S3OriginalStore:
@@ -78,10 +95,15 @@ def handle_tagging(event: Mapping[str, Any], deps: Deps) -> Failures:
     for record in event.get("Records", []):
         message_id = record["messageId"]
         try:
-            photo_id = json.loads(record["body"]).get("photoId")
+            body = json.loads(record["body"])
+            photo_id = body.get("photoId")
             if not isinstance(photo_id, str):
                 raise ValueError("Message has no photoId")
-            tag_photo(deps.db, deps.store, deps.reader, photo_id)
+            if body.get("fingerprint"):
+                if deps.finder is not None:
+                    fingerprint_photo(deps.db, deps.store, deps.finder, photo_id)
+            else:
+                tag_photo(deps.db, deps.store, deps.reader, photo_id, deps.finder)
             if gallery := gallery_of(deps.db, photo_id):
                 galleries.setdefault(gallery, []).append(message_id)
         except Exception as err:  # noqa: BLE001 - retry this record only
@@ -119,6 +141,7 @@ def handle_solve(event: Mapping[str, Any], deps: Deps) -> Failures:
                         "cameraOffsetsMs": cameras,
                         "photosCorrected": result.photos_corrected,
                         "burstTags": result.burst_tags,
+                        "kitTags": result.kit_tags,
                     }
                 )
             )
@@ -132,10 +155,14 @@ def deps_from_env(env: Mapping[str, str] = os.environ, read_plates: bool = True)
     import boto3
 
     reader: PlateReader
+    finder: RiderFinder | None = None
     if read_plates:
+        from .kit import KitFinder
         from .ocr import RapidOcrReader
 
         reader = RapidOcrReader()
+        if models := env.get("KIT_MODELS_DIR"):
+            finder = KitFinder(Path(models))
     else:
         reader = _NoReader()
     solve_url = env.get("SOLVE_QUEUE_URL")
@@ -147,6 +174,7 @@ def deps_from_env(env: Mapping[str, str] = os.environ, read_plates: bool = True)
         if solve_url
         else lambda _g: None,
         time_zone=env.get("DEFAULT_TIME_ZONE", DEFAULT_TIME_ZONE),
+        finder=finder,
     )
 
 
@@ -166,3 +194,10 @@ def tagging_handler(event: Mapping[str, Any], _context: object) -> Failures:
 def solve_handler(event: Mapping[str, Any], _context: object) -> Failures:
     deps = _deps.get("solve") or _deps.setdefault("solve", deps_from_env(read_plates=False))
     return handle_solve(event, deps)
+
+
+def purge_handler(_event: Mapping[str, Any], _context: object) -> dict[str, int]:
+    deps = _deps.get("solve") or _deps.setdefault("solve", deps_from_env(read_plates=False))
+    cleaned = purge_expired_kit(deps.db)
+    log.info(json.dumps({"msg": "kit fingerprints purged", "galleries": len(cleaned)}))
+    return {"galleries": len(cleaned)}

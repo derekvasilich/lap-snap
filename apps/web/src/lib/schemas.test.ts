@@ -55,7 +55,9 @@ describe('profileSchema', () => {
       instagramUrl: 'https://instagram.com/samshutter',
       websiteUrl: null,
       defaultSinglePrice: 1200,
+      acceptTerms: false,
     });
+    expect(profileSchema.parse({ ...valid, acceptTerms: 'on' }).acceptTerms).toBe(true);
   });
 
   it.each([
@@ -82,6 +84,7 @@ describe('gallerySchema', () => {
         singlePrice: '15',
         hubVisibility: 'on',
         accreditationConfirmed: 'true',
+        kitMatching: 'on',
       }),
     ).toEqual({
       title: null,
@@ -90,34 +93,125 @@ describe('gallerySchema', () => {
       hubVisibility: true,
       crossPhotographerBundles: false,
       accreditationConfirmed: true,
+      kitMatching: true,
+      waves: [],
+      wavesShown: false,
+      packages: [],
     });
     expect(gallerySchema.safeParse({ singlePrice: '' }).success).toBe(false);
+  });
+
+  it('reads the ticked waves as race ids', () => {
+    const a = '11111111-1111-4111-8111-111111111111';
+    const b = '22222222-2222-4222-8222-222222222222';
+    const c = '33333333-3333-4333-8333-333333333333';
+    expect(
+      gallerySchema.parse({
+        singlePrice: '15',
+        waves: [`${a},${b}`, c, a, 'junk'],
+        wavesShown: '1',
+      }).waves,
+    ).toEqual([a, b, c]);
+    const none = gallerySchema.safeParse({ singlePrice: '15', waves: [], wavesShown: '1' });
+    expect(none.success).toBe(false);
+    expect(none.error!.issues[0]).toMatchObject({
+      path: ['waves'],
+      message: 'Tick at least one wave',
+    });
+  });
+});
+
+describe('gallerySchema packages', () => {
+  const packagesError = (input: Record<string, unknown>) => {
+    const result = gallerySchema.safeParse({ singlePrice: '9', ...input });
+    return result.success
+      ? null
+      : result.error.issues.find((i) => i.path[0] === 'packages')?.message;
+  };
+
+  it('reads package rows, skips blank ones, and sorts them by size', () => {
+    expect(
+      gallerySchema.parse({
+        singlePrice: '9',
+        packageCount: ['10', '', '5'],
+        packagePrice: ['60', '', '$35'],
+      }).packages,
+    ).toEqual([
+      { photoCount: 5, priceCents: 3500 },
+      { photoCount: 10, priceCents: 6000 },
+    ]);
+  });
+
+  it('rejects half-filled, duplicate, too many and no-deal packages', () => {
+    expect(packagesError({ packageCount: ['5'], packagePrice: [''] })).toBe(
+      'Give each package a price',
+    );
+    expect(packagesError({ packageCount: [''], packagePrice: ['35'] })).toBe(
+      'Give each package a number of photos',
+    );
+    expect(packagesError({ packageCount: ['5'], packagePrice: ['thirty'] })).toMatch(/price like/);
+    expect(packagesError({ packageCount: ['5', '5'], packagePrice: ['35', '30'] })).toMatch(
+      /same number/,
+    );
+    expect(
+      packagesError({ packageCount: ['2', '3', '4', '5'], packagePrice: ['1', '1', '1', '1'] }),
+    ).toBe('Up to 3 packages');
+    expect(packagesError({ packageCount: ['5'], packagePrice: ['45'] })).toMatch(/less than/);
+    expect(packagesError({ packageCount: ['5'], packagePrice: ['35'] })).toBeNull();
+  });
+
+  it('handles uneven rows', () => {
+    expect(packagesError({ packageCount: ['5', '10'], packagePrice: ['35'] })).toBe(
+      'Give each package a price',
+    );
+    expect(packagesError({ packageCount: ['5'], packagePrice: ['35', '60'] })).toBe(
+      'Give each package a number of photos',
+    );
   });
 });
 
 describe('customEventSchema and importSchema', () => {
-  it('validates manual events', () => {
+  it('validates manual events, with the province or state', () => {
     expect(
       customEventSchema.parse({
         name: 'Tuesday Night Crit',
         startsOn: '2027-06-01',
         discipline: 'crit',
+        region: 'CA-BC',
       }),
-    ).toMatchObject({ name: 'Tuesday Night Crit', locationName: null });
+    ).toMatchObject({
+      name: 'Tuesday Night Crit',
+      locationName: null,
+      region: { country: 'CA', code: 'BC' },
+    });
     expect(
       customEventSchema.safeParse({ name: 'X', startsOn: 'June', discipline: 'x' }).success,
     ).toBe(false);
+    const noRegion = customEventSchema.safeParse({
+      name: 'Tuesday Night Crit',
+      startsOn: '2027-06-01',
+      discipline: 'crit',
+      region: 'CA-XX',
+    });
+    expect(noRegion.success).toBe(false);
   });
 
   it('validates imports', () => {
-    expect(importSchema.parse({ url: 'https://zone4.ca/race/x', eventDate: '' })).toEqual({
+    expect(
+      importSchema.parse({ url: 'https://zone4.ca/race/x', region: 'US-OH', eventDate: '' }),
+    ).toEqual({
       url: 'https://zone4.ca/race/x',
+      region: { country: 'US', code: 'OH' },
       eventDate: undefined,
     });
-    expect(importSchema.safeParse({ url: 'zone4', eventDate: '' }).success).toBe(false);
-    expect(importSchema.safeParse({ url: 'https://a.example', eventDate: 'May 5' }).success).toBe(
+    expect(importSchema.safeParse({ url: 'zone4', region: 'CA-ON', eventDate: '' }).success).toBe(
       false,
     );
+    expect(
+      importSchema.safeParse({ url: 'https://a.example', region: 'CA-ON', eventDate: 'May 5' })
+        .success,
+    ).toBe(false);
+    expect(importSchema.safeParse({ url: 'https://zone4.ca/race/x' }).success).toBe(false);
   });
 });
 

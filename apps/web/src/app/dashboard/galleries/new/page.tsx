@@ -4,8 +4,9 @@ import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
 import { listEvents } from '@/lib/data';
 import { getDb } from '@/lib/db';
+import { visitorRegion } from '@/lib/region';
 import { disciplineLabel, formatEventDate } from '@/lib/format';
-import { getEventForGallery, getProfile } from '@/lib/photographer';
+import { getEventForGallery, getProfile, listEventWaves } from '@/lib/photographer';
 import { CustomEventForm, GalleryForm, ImportForm } from '../gallery-forms';
 
 export const metadata: Metadata = { title: 'New gallery' };
@@ -43,12 +44,14 @@ export default async function NewGalleryPage({
             required: event.mediaAccreditationRequired,
             url: event.mediaAccreditationUrl,
           }}
+          waves={await listEventWaves(db, event.id)}
           defaults={{ singlePriceCents: profile.defaultSinglePriceCents ?? 1200 }}
         />
       </div>
     );
   }
 
+  const region = await visitorRegion();
   const found = await listEvents(db, { query: q, limit: 12 });
   return (
     <div className="space-y-8">
@@ -106,7 +109,7 @@ export default async function NewGalleryPage({
           Paste the results link from Zone4, racetiming.ca or a CrossMgr results page. Riders, laps
           and times come in automatically, so your photos can be matched to them.
         </p>
-        <ImportForm />
+        <ImportForm defaultRegion={region.key === 'all' ? 'CA-ON' : region.key} />
       </section>
 
       <section className="space-y-3">
@@ -114,7 +117,7 @@ export default async function NewGalleryPage({
         <details className="rounded-xl border border-zinc-200 bg-white p-4">
           <summary className="cursor-pointer font-semibold">Create an event by hand</summary>
           <div className="mt-4">
-            <CustomEventForm />
+            <CustomEventForm defaultRegion={region.key === 'all' ? 'CA-ON' : region.key} />
           </div>
         </details>
       </section>

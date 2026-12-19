@@ -1,0 +1,1 @@
+ALTER TABLE "detected_riders" ADD COLUMN "skipped" boolean DEFAULT false NOT NULL;

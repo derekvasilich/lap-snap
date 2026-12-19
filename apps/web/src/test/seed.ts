@@ -20,6 +20,7 @@ import {
   type AnyDatabase,
 } from '@lapsnap/db';
 import { persistResults, sha256 } from '@lapsnap/ingest';
+import { PHOTOGRAPHER_TERMS_VERSION } from '../lib/policies';
 
 const fixture = (name: string) =>
   readFileSync(new URL(`../../../../packages/core/fixtures/${name}`, import.meta.url), 'utf8');
@@ -53,10 +54,12 @@ export async function seedDemo(db: AnyDatabase) {
           eventId: '431200',
           config: JSON.parse(fixture('raceresult-christie-cross-config.json')),
           list: JSON.parse(fixture('raceresult-christie-cross-laps.json')),
+          // From the racetiming.ca homepage directory, as a live import archives it.
+          date: '2026-10-25',
         }),
         'https://racetiming.ca/rr4eventpage.php?EventId=2640',
       ),
-      overrides: { eventDate: '2025-09-14', discipline: 'cx' as const },
+      overrides: { discipline: 'cx' as const },
     },
   ];
   for (const { results, overrides } of imports) {
@@ -88,6 +91,8 @@ export async function seedDemo(db: AnyDatabase) {
       homeRegion: 'ON',
       disciplines: ['cx', 'xc_mtb'],
       defaultSinglePriceCents: 1200,
+      termsVersion: PHOTOGRAPHER_TERMS_VERSION,
+      termsAcceptedAt: new Date(),
     })
     .onConflictDoNothing();
 
@@ -97,6 +102,7 @@ export async function seedDemo(db: AnyDatabase) {
     .values({
       photographerId: user!.id,
       eventId: event!.id,
+      slug: event!.slug,
       title: 'Hardwood CX — the run-up',
       state: 'published',
       singlePriceCents: 1200,
@@ -104,7 +110,7 @@ export async function seedDemo(db: AnyDatabase) {
       publishedAt: new Date(),
     })
     .onConflictDoUpdate({
-      target: [galleries.photographerId, galleries.eventId],
+      target: [galleries.photographerId, galleries.slug],
       set: { state: 'published' },
     })
     .returning({ id: galleries.id });

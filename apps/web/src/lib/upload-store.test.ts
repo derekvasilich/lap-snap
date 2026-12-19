@@ -1,6 +1,6 @@
 import { NotFound, type S3Client } from '@aws-sdk/client-s3';
 import { describe, expect, it, vi } from 'vitest';
-import { PART_URL_TTL_S, s3UploadStore } from './upload-store';
+import { GET_URL_TTL_S, PART_URL_TTL_S, s3UploadStore } from './upload-store';
 import {
   MAX_UPLOAD_BYTES,
   PART_SIZE,
@@ -26,6 +26,16 @@ function mockClient(
 }
 
 describe('s3UploadStore', () => {
+  it('deletes in batches of 1000, the most S3 takes per request', async () => {
+    const { client, calls } = mockClient(() => ({}));
+    await s3UploadStore(client, 'originals').remove(
+      Array.from({ length: 2500 }, (_, i) => `k${i}`),
+    );
+    expect(calls.map((c) => (c.input.Delete as { Objects: unknown[] }).Objects.length)).toEqual([
+      1000, 1000, 500,
+    ]);
+  });
+
   it('maps each operation to the S3 command on the bucket', async () => {
     const { client, calls } = mockClient((name) =>
       name === 'CreateMultipartUploadCommand'
@@ -39,6 +49,8 @@ describe('s3UploadStore', () => {
 
     expect(await store.createMultipart('k', 'image/jpeg')).toBe('u1');
     expect(await store.presignPart('k', 'u1', 2)).toBe('https://signed');
+    expect(await store.presignGet('k')).toBe('https://signed');
+    expect(await store.presignGet('k', 'my "photo".jpg')).toBe('https://signed');
     await store.complete('k', 'u1', [{ partNumber: 1, etag: '"e"' }]);
     await store.abort('k', 'u1');
     expect(await store.size('k')).toBe(42);
@@ -51,6 +63,25 @@ describe('s3UploadStore', () => {
         input: { Bucket: 'originals', Key: 'k', UploadId: 'u1', PartNumber: 2 },
       }),
       { expiresIn: PART_URL_TTL_S },
+    );
+    expect(presign).toHaveBeenCalledWith(
+      client,
+      expect.objectContaining({
+        constructor: expect.objectContaining({ name: 'GetObjectCommand' }),
+        input: { Bucket: 'originals', Key: 'k' },
+      }),
+      { expiresIn: GET_URL_TTL_S },
+    );
+    expect(presign).toHaveBeenCalledWith(
+      client,
+      expect.objectContaining({
+        input: {
+          Bucket: 'originals',
+          Key: 'k',
+          ResponseContentDisposition: 'attachment; filename="my__photo_.jpg"',
+        },
+      }),
+      { expiresIn: GET_URL_TTL_S },
     );
     expect(calls.map((c) => c.name)).toEqual([
       'CreateMultipartUploadCommand',
