@@ -57,8 +57,8 @@ export default async function DashboardPage() {
         <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-8 text-center">
           <p className="font-semibold">No galleries yet</p>
           <p className="mt-1 text-sm text-zinc-600">
-            Create one for any race: pick the event, paste its Zone4, racetiming.ca or CrossMgr
-            results link, or upload a results file from Webscorer or a spreadsheet.
+            Create one for any race: pick the event, paste its Zone4, racetiming.ca, Timer Al or
+            CrossMgr results link, or upload a results file from Webscorer or a spreadsheet.
           </p>
         </div>
       ) : (

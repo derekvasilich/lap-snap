@@ -9,10 +9,12 @@
  *   npx tsx packages/core/scripts/anonymize-fixtures.ts raceresult-list <in.json> <out.json>
  *   npx tsx packages/core/scripts/anonymize-fixtures.ts crossmgr <in.html> <out.html>
  *   npx tsx packages/core/scripts/anonymize-fixtures.ts table <in.xlsx|in.csv> <out.csv>
+ *   npx tsx packages/core/scripts/anonymize-fixtures.ts timeral <in.html> <out.html>
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { readResultsFile } from '../../../services/ingest/src/results-file';
+import { parseTimerAl } from '../src/importers/timeral';
 import { locateZone4Json } from '../src/importers/zone4';
 
 const FIRST = [
@@ -167,19 +169,91 @@ function anonymizeTable(bytes: Buffer): string {
   return rows.map((row) => row.map(quote).join(',')).join('\n') + '\n';
 }
 
+/** Match text as Timer Al writes it: spaces as &nbsp;, hyphens as &minus;, ’ or &#39;. */
+function htmlPattern(text: string): RegExp {
+  const parts = [...text].map((ch) => {
+    if (/\s/.test(ch)) return '(?:\\s|&nbsp;)+';
+    if (ch === '-') return '(?:-|&minus;|\u2212)';
+    if (ch === '&') return '(?:&amp;|&)';
+    if (ch === "'" || ch === '\u2019') return "(?:'|\u2019|&#39;|&rsquo;)";
+    return ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  });
+  return new RegExp(parts.join(''), 'g');
+}
+
+function anonymizeTimerAl(html: string): string {
+  const names = new Map<string, string>();
+  const teams = new Set<string>();
+  // 24-hour pages have no date; any will do for reading names.
+  for (const race of parseTimerAl(html, { eventDate: '2026-01-01' }).races) {
+    for (const p of race.participants) {
+      const { first, last } = fakePerson(p.bib);
+      // A relay team is listed under its team name: that's a club, not a person.
+      const isTeam = p.firstName === null && p.lastName === null;
+      if (isTeam) teams.add(p.fullName);
+      else names.set(p.fullName, `${first} ${last}`);
+      if (p.team) teams.add(p.team);
+    }
+  }
+  // The page's script lists everyone, team members too: ['First','Last',category,'plate',…].
+  const listed = /\['((?:[^'\\]|\\.)*)','((?:[^'\\]|\\.)*)',(\d+),'([^']*)'/g;
+  for (const m of html.matchAll(listed)) {
+    const real = `${m[1]} ${m[2]}`.replace(/\\'/g, "'").replace(/&nbsp;/g, ' ');
+    const { first, last } = fakePerson(m[4]!);
+    if (!names.has(real)) names.set(real, `${first} ${last}`);
+  }
+  let out = html.replace(listed, (_, _first, _last, category: string, bib: string) => {
+    const { first, last } = fakePerson(bib);
+    return `['${first}','${last}',${category},'${bib}'`;
+  });
+  // 24-hour pages list each team's people: "Captain: …", "Riders: a, b", "Teammates: …", or
+  // just the names in a row under the team.
+  const fakeList = (list: string) =>
+    list
+      .split(',')
+      .filter((n) => n.trim())
+      .map((n) => {
+        const { first, last } = fakePerson(n.trim());
+        return `${first} ${last}`;
+      })
+      .join(', ');
+  out = out.replace(
+    /\b(Captain|Riders|Teammates?):\s*([^<]*)/g,
+    (_, label: string, list: string) => `${label}: ${fakeList(list)}`,
+  );
+  out = out.replace(
+    /(<td colspan="\d+">)([^<\d:]+)(<\/td>)/g,
+    (_, open: string, list: string, close: string) => `${open}${fakeList(list)}${close}`,
+  );
+  // Team winners in the category list are first names only: "Chris + Dave".
+  out = out.replace(/\b[A-Z][\w'-]* \+ [A-Z][\w'-]*\b/g, 'Sam + Alex');
+  // Longest first, so "Ann Lee-Smith" goes before "Ann Lee".
+  for (const [real, fake] of [...names].sort((a, b) => b[0].length - a[0].length)) {
+    out = out.replace(htmlPattern(real), fake.replace(/ /g, '&nbsp;'));
+  }
+  for (const team of [...teams].sort((a, b) => b.length - a.length)) {
+    out = out.replace(htmlPattern(team), fakeClub(team).replace(/ /g, '&nbsp;'));
+  }
+  return out;
+}
+
 const [kind, input, output] = process.argv.slice(2);
 if (!kind || !input || !output) {
-  console.error('Usage: anonymize-fixtures.ts <zone4|raceresult-list|crossmgr|table> <in> <out>');
+  console.error(
+    'Usage: anonymize-fixtures.ts <zone4|raceresult-list|crossmgr|table|timeral> <in> <out>',
+  );
   process.exit(1);
 }
 const raw = readFileSync(input, 'utf8');
 const result =
   kind === 'table'
     ? anonymizeTable(readFileSync(input))
-    : kind === 'zone4'
-      ? anonymizeZone4(raw)
-      : kind === 'crossmgr'
-        ? anonymizeCrossMgr(raw)
-        : anonymizeRaceResultList(raw);
+    : kind === 'timeral'
+      ? anonymizeTimerAl(raw)
+      : kind === 'zone4'
+        ? anonymizeZone4(raw)
+        : kind === 'crossmgr'
+          ? anonymizeCrossMgr(raw)
+          : anonymizeRaceResultList(raw);
 writeFileSync(output, result);
 console.log(`Wrote ${output}`);

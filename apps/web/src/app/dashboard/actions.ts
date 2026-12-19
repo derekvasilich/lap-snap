@@ -104,7 +104,7 @@ function rawPayloadStore() {
     : fileRawPayloadStore(join(process.cwd(), '.data'));
 }
 
-/** Import results from a link (Zone4, racetiming.ca, CrossMgr), then pick the event. */
+/** Import results from a link (Zone4, racetiming.ca, Timer Al, CrossMgr), then pick the event. */
 export async function importEventAction(_prev: FormState, form: FormData): Promise<FormState> {
   await requirePhotographer();
   const parsed = importSchema.safeParse(formToObject(form));

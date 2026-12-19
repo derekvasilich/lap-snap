@@ -19,7 +19,7 @@ import { readResultsFile } from './results-file';
 
 export interface ImportRequest {
   url: string;
-  /** IANA zone for sources that publish local times without one (CrossMgr). */
+  /** IANA zone for sources that publish local times without one (CrossMgr, Timer Al). */
   timeZone?: string;
   overrides?: PersistOverrides;
   force?: boolean;
@@ -46,7 +46,7 @@ export async function importResults(
   request: ImportRequest,
 ): Promise<PersistSummary[]> {
   const pages = await listRacePages(request.url, { fetchImpl: deps.fetchImpl });
-  // Local times without a zone (CrossMgr) are read in the race's own zone.
+  // Local times without a zone (CrossMgr, Timer Al) are read in the race's own zone.
   const place = request.overrides?.region;
   const timeZone =
     request.timeZone ?? (place ? findRegion(place.country, place.code)?.timeZone : undefined);
@@ -55,6 +55,7 @@ export async function importResults(
     const { results, raw } = await fetchResults(page, {
       fetchImpl: deps.fetchImpl,
       timeZone,
+      eventDate: request.overrides?.eventDate,
     });
     const contentHash = sha256(raw.body);
     const key = rawPayloadKey(raw, contentHash);

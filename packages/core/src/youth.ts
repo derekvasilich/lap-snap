@@ -23,3 +23,15 @@ export function isYouthRace(name: string): boolean {
   }
   return false;
 }
+
+/**
+ * Events where everyone is a minor, whatever the race names say: a high school meet's "Senior
+ * Men" are 16–18. Only clear school and youth-league names count; "Ontario Cup Juniors" is
+ * left to the race names.
+ */
+const YOUTH_EVENT =
+  /(?<![\p{L}\d])(high school|secondary school|middle school|elementary school|[eé]cole secondaire|NICA|interscholastic|grades? \d+ (to|-|–) \d+)(?![\p{L}\d])/iu;
+
+export function isYouthEvent(name: string): boolean {
+  return YOUTH_EVENT.test(name);
+}

@@ -106,8 +106,8 @@ export default async function NewGalleryPage({
       <section className="space-y-3">
         <h2 className="text-lg font-bold">2. Not listed? Import its results</h2>
         <p className="text-sm text-zinc-600">
-          Paste the results link from Zone4, racetiming.ca or a CrossMgr results page. Riders, laps
-          and times come in automatically, so your photos can be matched to them.
+          Paste the results link from Zone4, racetiming.ca, Timer Al or a CrossMgr results page.
+          Riders, laps and times come in automatically, so your photos can be matched to them.
         </p>
         <ImportForm defaultRegion={region.key === 'all' ? 'CA-ON' : region.key} />
         <details className="rounded-xl border border-zinc-200 bg-white p-4">

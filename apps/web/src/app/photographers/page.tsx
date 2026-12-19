@@ -61,7 +61,7 @@ const FEATURES = [
 
 const STEPS = [
   'Create your profile and set your default prices.',
-  'Add the event: paste a Zone4, racetiming.ca or CrossMgr results link (or upload a Webscorer or spreadsheet file) and pick the waves you shot.',
+  'Add the event: paste a Zone4, racetiming.ca, Timer Al or CrossMgr results link (or upload a Webscorer or spreadsheet file) and pick the waves you shot.',
   'Upload straight from your browser. LapSnap makes watermarked previews and starts tagging.',
   'Review the tags, fix the few it missed, and publish.',
 ];

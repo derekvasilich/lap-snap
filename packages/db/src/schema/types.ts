@@ -33,6 +33,7 @@ export const sourcePlatform = pgEnum('source_platform', [
   'raceresult',
   'racetiming',
   'crossmgr',
+  'timeral',
   'webscorer',
   'race_roster',
   'ccn',
