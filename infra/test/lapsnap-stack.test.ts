@@ -252,7 +252,7 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
     template.resourceCountIs('Custom::Trigger', 1);
   });
 
-  it('signs users in with Cognito managed login (code flow, no client secret)', () => {
+  it('supports in-app SRP and managed login (code flow, no client secret)', () => {
     // Accounts are for photographers, who get paid: an authenticator app is required.
     template.hasResourceProperties('AWS::Cognito::UserPool', {
       UsernameAttributes: ['email'],
@@ -263,6 +263,7 @@ describe.each<Stage>(['dev', 'prod'])('%s stack', (stage) => {
     });
     template.hasResourceProperties('AWS::Cognito::UserPoolClient', {
       GenerateSecret: false,
+      ExplicitAuthFlows: Match.arrayWith(['ALLOW_USER_SRP_AUTH']),
       AllowedOAuthFlows: ['code'],
       AllowedOAuthScopes: ['openid', 'email', 'profile'],
       CallbackURLs: ['https://lapsnap.example/auth/callback'],

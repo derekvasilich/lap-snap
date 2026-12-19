@@ -47,7 +47,7 @@ Automatic tagging: in AWS every processed photo goes to plate reading, then the 
 npm run tag -- <gallery-id>     # read plates in every photo, then solve the gallery
 ```
 
-Photographer sign-in: locally, "Photographer sign in" uses an email-only development login (no password). In AWS it goes through Cognito managed login; set `SESSION_SECRET`, `APP_URL` and the `COGNITO_*` values from the stack outputs (see `.env.example`).
+Photographer sign-in: locally, "Photographer sign in" uses an email-only development login (no password). In AWS, LapSnap provides a branded in-app Cognito sign-in and sign-up flow; set `SESSION_SECRET`, `APP_URL` and the `COGNITO_*` values from the stack outputs (see `.env.example`).
 
 ## Changing the database schema
 
@@ -156,7 +156,7 @@ To do steps 2 to 4 from the command line instead, run `aws amplify create-app --
 - **Stripe:** add two webhooks pointing at `{APP_URL}/api/stripe/webhook`, one for your account's events and one for connected accounts' events, and put their signing secrets in the variables above. Put the secret key in the `StripeSecretArn` secret too (payouts read it from there; until then the payout run does nothing).
 - **Email:** a new SES account is in the sandbox and only sends to verified addresses. Verify testers' addresses, and request production access in the SES console before launch.
 - **Text-message sign-in codes:** SNS starts in an SMS sandbox too. Verify testers' phone numbers, and request production access before launch. Texting US numbers also needs a registered sending number.
-- **Sign-in:** photographers sign up on Cognito's managed login page, and MFA is required: an authenticator app, a text message, or (with `emailDomain`) an email code. Riders never need an account. If a user pool created before MFA was required won't switch over, recreate it (it held no real users).
+- **Sign-in:** photographers sign up in LapSnap's branded sign-in page. MFA is required: an authenticator app, a text message, or (with `emailDomain`) an email code. Deploy the CDK stack update before the web app so the Cognito client enables SRP for in-app sign-in; the managed-login OAuth callback remains available. Riders never need an account. If a user pool created before MFA was required won't switch over, recreate it (it held no real users).
 
 ### Importing results
 

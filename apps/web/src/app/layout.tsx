@@ -7,6 +7,7 @@ import { readCart } from '@/lib/cart';
 import { visitorRegion } from '@/lib/region';
 import { routes } from '@/lib/routes';
 import { RegionPicker } from '@/components/region-picker';
+import '@aws-amplify/ui-react/styles.css';
 import './globals.css';
 
 // Every page reads live results and photos from the database.
