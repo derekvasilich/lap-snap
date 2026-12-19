@@ -245,7 +245,7 @@ def test_respects_photographer_decisions_and_is_idempotent(
     burst_sql = """select t.id::text as id, t.photo_id::text as photo_id from photo_tags t
                    join photos p on p.id = t.photo_id
                    where p.gallery_id = CAST(:g AS uuid) and t.source = 'burst'
-                   order by t.photo_id"""
+                   order by t.photo_id, t.id"""
     bursts = db.fetch(burst_sql, {"g": gallery})
     assert bursts
     # Nothing changed since: a second solve writes nothing new.
