@@ -536,16 +536,14 @@ def solve_gallery(
     bases = {p["id"]: base_ms(p["captured_raw"], p["captured_offset"], time_zone) for p in photos}
     camera_of = {p["id"]: p["camera"] for p in photos}
 
-    # Stale burst and kit proposals are recomputed from scratch.
-    db.execute(
-        """delete from photo_tags t using photos p where p.id = t.photo_id
-           and p.gallery_id = CAST(:g AS uuid) and t.source in ('burst', 'reid')
-           and t.state in ('auto', 'possible')""",
-        {"g": gallery_id},
-    )
+    # Burst and kit proposals are recomputed from scratch, but ones that come back keep their
+    # row (and id): the photographer's page holds those ids, and a solve runs after every click.
+    # The rest of the proposals go once the new ones are written.
+    fetched = db.fetch(_GALLERY_TAGS_SQL, {"gallery_id": gallery_id})
+    proposals = [t for t in fetched if _proposal(t)]
     # What's left of burst and kit proposals is what the photographer confirmed or rejected:
     # those count like any other reviewed tag.
-    all_tags = db.fetch(_GALLERY_TAGS_SQL, {"gallery_id": gallery_id})
+    all_tags = [t for t in fetched if not _proposal(t)]
     tags = [t for t in all_tags if t["state"] != "rejected"]
 
     # Clock offsets: manual overrides win; otherwise solve from reads.
@@ -688,6 +686,14 @@ def solve_gallery(
                 detected_rider_id=detected_rider_id,
             )
         )
+    written = {(r["photo_id"], r["participant_id"]) for r in rows}
+    stale = [t["id"] for t in proposals if (t["photo_id"], t["participant_id"]) not in written]
+    if stale:
+        db.execute(
+            """delete from photo_tags where id = any(CAST(:ids AS uuid[]))
+               and source in ('burst', 'reid') and state in ('auto', 'possible')""",
+            {"ids": "{" + ",".join(stale) + "}"},
+        )
     if rows:
         db.execute(_UPSERT_TAGS_SQL, {"rows": as_json(rows)})
 
@@ -762,6 +768,11 @@ where p.gallery_id = CAST(:gallery_id AS uuid) and p.status in ('ready', 'hidden
   and d.embedding is not null
 order by d.photo_id, d.created_at, d.id
 """
+
+
+def _proposal(tag: Row) -> bool:
+    """A burst or kit suggestion nobody has decided on yet: the solve recomputes these."""
+    return tag["source"] in ("burst", "reid") and tag["state"] in ("auto", "possible")
 
 
 def _trusted(tag: Row) -> bool:
