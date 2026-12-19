@@ -75,7 +75,45 @@ npx cdk deploy -c stage=dev
 npx cdk deploy -c stage=prod -c webOrigins=https://your.domain
 ```
 
-Migrations run automatically during each deploy. For the web app (Amplify Hosting), use the `WebComputeRoleArn` output as the SSR compute role and set `ORIGINALS_BUCKET`, `DERIVATIVES_BUCKET`, `PHOTO_QUEUE_URL`, `SOLVE_QUEUE_URL` and `NEXT_PUBLIC_MEDIA_BASE_URL` (`https://` + `DerivativesCdnDomain`) from the stack outputs. To import results, send a message to the import queue (or invoke the `ImportResults` function directly):
+Add `-c emailDomain=lapsnap.ca` once the domain is decided: it creates the SES identity (add the `EmailDkimRecord*` outputs to DNS), sends Cognito's emails from `no-reply@` that domain, and turns on email sign-in codes. Migrations run automatically during each deploy.
+
+### Web app (Amplify Hosting)
+
+Use the `WebComputeRoleArn` output as the SSR compute role, and set these environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `APP_URL` | The site's own URL, e.g. `https://lapsnap.ca` (no trailing slash) |
+| `SESSION_SECRET` | A random string of at least 32 characters (`openssl rand -base64 48`) |
+| `DB_CLUSTER_ARN` | Output `DatabaseClusterArn` |
+| `DB_SECRET_ARN` | Output `DatabaseSecretArn` |
+| `ORIGINALS_BUCKET` | Output `OriginalsBucket` |
+| `DERIVATIVES_BUCKET` | Output `DerivativesBucket` |
+| `RAW_PAYLOAD_BUCKET` | Output `RawPayloadsBucket` |
+| `NEXT_PUBLIC_MEDIA_BASE_URL` | `https://` + output `DerivativesCdnDomain` |
+| `PHOTO_QUEUE_URL` | Output `PhotoQueueUrl` |
+| `TAGGING_QUEUE_URL` | Output `TaggingQueueUrl` |
+| `SOLVE_QUEUE_URL` | Output `SolveQueueUrl` |
+| `COGNITO_ISSUER` | Output `CognitoIssuer` |
+| `COGNITO_CLIENT_ID` | Output `CognitoClientId` |
+| `COGNITO_DOMAIN` | Output `CognitoDomain` |
+| `EMAIL_FROM` | e.g. `LapSnap <orders@lapsnap.ca>`, an address on the SES-verified domain |
+| `STRIPE_SECRET_KEY` | Stripe secret key (test mode until launch) |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret of the webhook for your account's events |
+| `STRIPE_CONNECT_WEBHOOK_SECRET` | Signing secret of the webhook for connected accounts' events |
+
+`DB_NAME` defaults to `lapsnap`. Don't set `AUTH_DEV_LOGIN`, `MAILPIT_URL` or `LOCAL_TAGGING` in AWS: they're for local development.
+
+### After the first deploy
+
+- **Stripe:** add two webhooks pointing at `{APP_URL}/api/stripe/webhook`, one for your account's events and one for connected accounts' events, and put their signing secrets in the variables above. Put the secret key in the `StripeSecretArn` secret too (payouts read it from there; until then the payout run does nothing).
+- **Email:** a new SES account is in the sandbox and only sends to verified addresses. Verify testers' addresses, and request production access in the SES console before launch.
+- **Text-message sign-in codes:** SNS starts in an SMS sandbox too. Verify testers' phone numbers, and request production access before launch. Texting US numbers also needs a registered sending number.
+- **Sign-in:** photographers sign up on Cognito's managed login page, and MFA is required: an authenticator app, a text message, or (with `emailDomain`) an email code. Riders never need an account. If a user pool created before MFA was required won't switch over, recreate it (it held no real users).
+
+### Importing results
+
+To import results, send a message to the import queue (or invoke the `ImportResults` function directly):
 
 ```json
 { "url": "https://zone4.ca/race/2025-10-05/31a1c7c6/results" }
