@@ -20,6 +20,8 @@ describe('isYouthRace', () => {
     'NICA Varsity',
     'High School JV',
     'moins de 15 ans',
+    'U 20 Open',
+    'U20 Men',
   ])('%s is youth', (name) => expect(isYouthRace(name)).toBe(true));
 
   it.each([

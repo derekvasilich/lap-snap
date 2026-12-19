@@ -36,9 +36,9 @@ export default function PrivacyPage() {
       <PolicySection title="2. What we collect">
         <p>
           <strong>Race results.</strong> We import results that event timers publish (for example on
-          Zone4, racetiming.ca and CrossMgr): riders’ names, plate numbers, teams, categories, lap
-          times and placings. We use them to match photos to riders and to tell each rider’s race
-          story.
+          Zone4, racetiming.ca, CrossMgr and Webscorer), or that photographers upload from them:
+          riders’ names, plate numbers, teams, categories, lap times and placings. We use them to
+          match photos to riders and to tell each rider’s race story.
         </p>
         <p>
           <strong>Photos and tags.</strong> Photographers upload race photos. We read plate numbers

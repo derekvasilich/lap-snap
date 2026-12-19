@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useActionState, useState, type FormEvent } from 'react';
+import { useActionState, useRef, useState, type FormEvent, type RefObject } from 'react';
 import {
   Checkbox,
   checkedOf,
@@ -22,6 +22,7 @@ import {
   createGalleryAction,
   importEventAction,
   updateGalleryAction,
+  uploadResultsAction,
 } from '../actions';
 
 export interface GalleryFormValues {
@@ -388,15 +389,23 @@ export function ImportForm({ defaultRegion }: { defaultRegion: string }) {
   );
 }
 
-export function CustomEventForm({ defaultRegion }: { defaultRegion: string }) {
-  const [state, action] = useActionState<FormState, FormData>(createEventAction, {});
+/** Name, date, discipline and place: for an event made by hand or from an uploaded file. */
+function EventFields({
+  state,
+  defaultRegion,
+  nameRef,
+}: {
+  state: FormState;
+  defaultRegion: string;
+  nameRef?: RefObject<HTMLInputElement | null>;
+}) {
   return (
-    <form action={action} className="max-w-2xl space-y-4">
-      <FormMessage state={state} />
+    <>
       <Field label="Event name" name="name" state={state}>
         <input
           id="name"
           name="name"
+          ref={nameRef}
           required
           defaultValue={valueOf(state, 'name', '')}
           className={inputClass}
@@ -441,7 +450,57 @@ export function CustomEventForm({ defaultRegion }: { defaultRegion: string }) {
         </Field>
         <RegionField state={state} defaultRegion={defaultRegion} />
       </div>
+    </>
+  );
+}
+
+export function CustomEventForm({ defaultRegion }: { defaultRegion: string }) {
+  const [state, action] = useActionState<FormState, FormData>(createEventAction, {});
+  return (
+    <form action={action} className="max-w-2xl space-y-4">
+      <FormMessage state={state} />
+      <EventFields state={state} defaultRegion={defaultRegion} />
       <SubmitButton>Create event</SubmitButton>
+    </form>
+  );
+}
+
+/** "H2i  XCMarathon 1.xlsx" → "H2i XCMarathon 1": a starting point for the event name. */
+function nameFromFile(fileName: string): string {
+  return fileName
+    .replace(/\.[^.]+$/, '')
+    .replace(/[_\s]+/g, ' ')
+    .trim();
+}
+
+export function UploadResultsForm({ defaultRegion }: { defaultRegion: string }) {
+  const [state, action] = useActionState<FormState, FormData>(uploadResultsAction, {});
+  const nameRef = useRef<HTMLInputElement>(null);
+  return (
+    <form action={action} className="max-w-2xl space-y-4">
+      <FormMessage state={state} />
+      <Field label="Results file" name="file" state={state}>
+        <input
+          id="file"
+          name="file"
+          type="file"
+          required
+          accept=".xlsx,.csv,.txt,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file && nameRef.current && !nameRef.current.value) {
+              nameRef.current.value = nameFromFile(file.name);
+            }
+          }}
+          className="block text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-100 file:px-3 file:py-2 file:font-semibold"
+        />
+      </Field>
+      <p className="text-xs text-zinc-500">
+        Excel (.xlsx) or CSV, up to 5 MB. It needs a Bib (or Plate) column and a Name column; lap
+        columns (Lap 1, Lap 2, …) let your photos be matched to each lap.
+      </p>
+      <EventFields state={state} defaultRegion={defaultRegion} nameRef={nameRef} />
+      <SubmitButton pendingText="Importing results…">Import results</SubmitButton>
     </form>
   );
 }

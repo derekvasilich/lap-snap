@@ -8,9 +8,11 @@
  *   npx tsx packages/core/scripts/anonymize-fixtures.ts zone4 <in.html> <out.html>
  *   npx tsx packages/core/scripts/anonymize-fixtures.ts raceresult-list <in.json> <out.json>
  *   npx tsx packages/core/scripts/anonymize-fixtures.ts crossmgr <in.html> <out.html>
+ *   npx tsx packages/core/scripts/anonymize-fixtures.ts table <in.xlsx|in.csv> <out.csv>
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { readResultsFile } from '../../../services/ingest/src/results-file';
 import { locateZone4Json } from '../src/importers/zone4';
 
 const FIRST = [
@@ -140,17 +142,44 @@ function anonymizeCrossMgr(html: string): string {
   return html.slice(0, start) + JSON.stringify(data) + ';\n' + html.slice(end);
 }
 
+/** A results spreadsheet (Webscorer download or CSV), written back out as CSV. */
+function anonymizeTable(bytes: Buffer): string {
+  const rows = readResultsFile(bytes);
+  let columns: Record<string, number> = {};
+  for (const row of rows) {
+    if (row.includes('Bib')) {
+      columns = Object.fromEntries(row.map((h, i) => [h, i]));
+      continue;
+    }
+    const bib = row[columns.Bib ?? -1];
+    if (!bib) continue;
+    const { first, last } = fakePerson(bib);
+    const set = (header: string, value: string) => {
+      const i = columns[header];
+      if (i !== undefined && row[i]) row[i] = value;
+    };
+    set('Name', `${first} ${last}`);
+    set('First name', first);
+    set('Last name', last);
+    set('Team name', fakeClub(row[columns['Team name'] ?? -1] ?? ''));
+  }
+  const quote = (cell: string) => (/[",\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell);
+  return rows.map((row) => row.map(quote).join(',')).join('\n') + '\n';
+}
+
 const [kind, input, output] = process.argv.slice(2);
 if (!kind || !input || !output) {
-  console.error('Usage: anonymize-fixtures.ts <zone4|raceresult-list|crossmgr> <in> <out>');
+  console.error('Usage: anonymize-fixtures.ts <zone4|raceresult-list|crossmgr|table> <in> <out>');
   process.exit(1);
 }
 const raw = readFileSync(input, 'utf8');
 const result =
-  kind === 'zone4'
-    ? anonymizeZone4(raw)
-    : kind === 'crossmgr'
-      ? anonymizeCrossMgr(raw)
-      : anonymizeRaceResultList(raw);
+  kind === 'table'
+    ? anonymizeTable(readFileSync(input))
+    : kind === 'zone4'
+      ? anonymizeZone4(raw)
+      : kind === 'crossmgr'
+        ? anonymizeCrossMgr(raw)
+        : anonymizeRaceResultList(raw);
 writeFileSync(output, result);
 console.log(`Wrote ${output}`);

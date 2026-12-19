@@ -1,5 +1,6 @@
 /**
- * Normalized results format. Every importer (Zone4, RaceResult/racetiming.ca, CrossMgr, CSV)
+ * Normalized results format. Every importer (Zone4, RaceResult/racetiming.ca, CrossMgr, uploaded
+ * files)
  * produces this shape; everything downstream (database writes, race context) consumes it.
  */
 import type { PassingInput } from '../race-context';
@@ -7,7 +8,7 @@ import type { PassingInput } from '../race-context';
 export type Discipline =
   'cx' | 'xc_mtb' | 'xcc_mtb' | 'enduro' | 'dh' | 'crit' | 'road' | 'gravel' | 'track' | 'other';
 
-export type ResultsPlatform = 'zone4' | 'raceresult' | 'crossmgr' | 'csv';
+export type ResultsPlatform = 'zone4' | 'raceresult' | 'crossmgr' | 'webscorer' | 'csv';
 
 /** 'pulled': taken out under the 80% rule (CX); still ranked by laps completed. */
 export type ParticipantStatus = 'finished' | 'pulled' | 'dnf' | 'dns' | 'dsq' | 'unknown';

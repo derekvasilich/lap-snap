@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ImporterError,
   parseRaceResultBundle,
+  parseRaw,
   type FetchLike,
   type NormalizedResults,
   type RawPayload,
@@ -18,7 +19,7 @@ import {
   type AnyDatabase,
 } from '@lapsnap/db';
 import { startTestDatabase, type TestDatabase } from '@lapsnap/db/testing';
-import { importResults, rawPayloadKey, sha256 } from './import';
+import { importResults, importResultsFile, rawPayloadKey, sha256 } from './import';
 import { persistResults } from './persist';
 
 const fixture = (name: string) =>
@@ -262,6 +263,58 @@ describe('CrossMgr import', () => {
     // The eventual winner came through lap 1 in second.
     expect(laps[0]).toMatchObject({ elapsedMs: 439_081, position: 2 });
     expect(laps.at(-1)!.position).toBe(1);
+  });
+});
+
+describe('results file upload (Webscorer download)', () => {
+  const request = () => ({
+    fileName: 'XC Marathon 1.csv',
+    bytes: Buffer.from(fixture('webscorer-xc-marathon.csv')),
+    event: {
+      name: 'Substance XC Marathon',
+      date: '2026-06-14',
+      locationName: 'Mansfield, ON',
+      discipline: 'xc_mtb' as const,
+    },
+    overrides: { region: { country: 'CA', code: 'ON' } as const },
+  });
+
+  it('imports riders and laps, with the start left for the photos to solve', async () => {
+    const summary = await importResultsFile(deps(), request());
+    expect(summary).toMatchObject({ status: 'imported', races: 9, participants: 87, warnings: [] });
+    const [event] = await db.select().from(events).where(eq(events.id, summary.eventId));
+    expect(event).toMatchObject({
+      slug: 'substance-xc-marathon-2026',
+      sourcePlatform: 'webscorer',
+      sourceUrl: null,
+      discipline: 'xc_mtb',
+      region: 'ON',
+      timeZone: 'America/Toronto',
+    });
+    const race = await raceByName(summary.eventId, '20-35 Open Men');
+    expect(race).toMatchObject({ startSource: 'unknown', actualStartAt: null, youth: false });
+    expect((await raceByName(summary.eventId, 'U 20 Open Men')).youth).toBe(true);
+    const laps = await riderPassings(race.id, '75');
+    expect(laps.map((l) => [l.elapsedMs, l.passingAt, l.position])).toEqual([
+      [2_640_000, null, 1],
+      [5_254_900, null, 1],
+    ]);
+  });
+
+  it('finds the same event when the file is uploaded again', async () => {
+    const again = await importResultsFile(deps(), request());
+    expect(again.status).toBe('unchanged');
+    const renamed = await importResultsFile(deps(), {
+      ...request(),
+      event: { ...request().event, name: 'Another name' },
+    });
+    expect(renamed).toMatchObject({ status: 'imported', eventSlug: again.eventSlug });
+  });
+
+  it('archives the rows so the upload re-parses', async () => {
+    const raw = [...stored.values()].find((r) => r.sourceUrl === 'file:XC Marathon 1.csv')!;
+    expect(raw).toMatchObject({ platform: 'webscorer', contentType: 'application/json' });
+    expect(parseRaw(raw).races).toHaveLength(9);
   });
 });
 

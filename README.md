@@ -11,7 +11,7 @@ The full product and build plan is in [LapSnapBuild.md](LapSnapBuild.md).
 | `packages/core` | Shared business logic: fees, tax, checkout maths, race context (positions, gaps, groups, race moments) |
 | `packages/db` | Drizzle schema + migrations (single source of truth for the database), client, migration runner |
 | `apps/web` | Next.js app: events, race results with photo counts, Rider Race Story, photo pages, search; photographer dashboard (galleries, direct-to-S3 uploads, plate tagging, publishing) |
-| `services/ingest` | TypeScript Lambdas: import results (Zone4, racetiming.ca, CrossMgr) into the database with race context; migrations |
+| `services/ingest` | TypeScript Lambdas: import results (Zone4, racetiming.ca, CrossMgr, uploaded Webscorer/Excel/CSV files) into the database with race context; migrations |
 | `services/media` | TypeScript Lambda: process uploaded photos (EXIF capture time + camera, watermarked previews and thumbnails with sharp) |
 | `services/tagging` | Python (uv): plate reading (RapidOCR / PP-OCR ONNX on CPU), roster constraint, burst sharing, camera clock + spot-lag solver, race placement; Lambda container |
 | `infra` | AWS CDK: Aurora Serverless v2 + Data API, S3, CloudFront, SQS, Lambdas (checked by cdk-nag) |

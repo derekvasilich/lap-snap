@@ -279,12 +279,6 @@ describe('detectSource / fetchResults / parseRaw', () => {
     }
   });
 
-  it('cannot re-parse platforms without a stored format', () => {
-    expect(() =>
-      parseRaw({ platform: 'csv', sourceUrl: 'x', contentType: 'text/html', body: '' }),
-    ).toThrow(/Cannot re-parse/);
-  });
-
   it('uses the global fetch by default', async () => {
     const spy = vi
       .spyOn(globalThis, 'fetch')

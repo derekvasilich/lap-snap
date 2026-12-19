@@ -20,6 +20,10 @@ const config: NextConfig = {
   ],
   // Native image library used when photos are processed in-process (local development).
   serverExternalPackages: ['pg', 'sharp'],
+  experimental: {
+    // Results files (Webscorer downloads, CSV) are uploaded through a server action: up to 5 MB.
+    serverActions: { bodySizeLimit: '6mb' },
+  },
   // Share cards read their fonts from disk at request time.
   outputFileTracingIncludes: {
     '/api/share/\\[photoId\\]': ['./assets/fonts/**/*'],

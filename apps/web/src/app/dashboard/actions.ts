@@ -12,6 +12,8 @@ import {
   createSafeFetch,
   fileRawPayloadStore,
   importResults,
+  importResultsFile,
+  MAX_RESULTS_FILE_BYTES,
   s3RawPayloadStore,
 } from '@lapsnap/ingest';
 import { requireUser } from '@/lib/auth/session';
@@ -22,6 +24,7 @@ import { getMediaServices } from '@/lib/media-services';
 import { createCustomEvent, createGallery, saveProfile, updateGallery } from '@/lib/photographer';
 import {
   customEventSchema,
+  fieldErrors,
   formToObject,
   GALLERY_ARRAYS,
   gallerySchema,
@@ -132,6 +135,48 @@ export async function importEventAction(_prev: FormState, form: FormData): Promi
     console.error('Results import failed', err);
     return {
       error: "Couldn't import those results. Check the link and try again.",
+      values: formToObject(form),
+    };
+  }
+  redirect(`/dashboard/galleries/new?event=${encodeURIComponent(eventSlug)}`);
+}
+
+/**
+ * Import results from a file the photographer downloaded (Webscorer, another timer's export or a
+ * CSV), with the event details the file doesn't carry. Then pick the event.
+ */
+export async function uploadResultsAction(_prev: FormState, form: FormData): Promise<FormState> {
+  await requirePhotographer();
+  const parsed = customEventSchema.safeParse(formToObject(form));
+  const file = form.get('file');
+  const errors: Record<string, string> = parsed.success
+    ? {}
+    : { ...fieldErrors(parsed.error).fieldErrors };
+  if (!(file instanceof File) || file.size === 0) errors.file = 'Choose the results file';
+  else if (file.size > MAX_RESULTS_FILE_BYTES) errors.file = 'That file is too big (5 MB at most)';
+  if (!parsed.success || !(file instanceof File) || errors.file) return rejected(form, errors);
+  let eventSlug: string;
+  try {
+    const summary = await importResultsFile(
+      { db: getDb(), storeRawPayload: rawPayloadStore() },
+      {
+        fileName: file.name,
+        bytes: new Uint8Array(await file.arrayBuffer()),
+        event: {
+          name: parsed.data.name,
+          date: parsed.data.startsOn,
+          locationName: parsed.data.locationName,
+          discipline: parsed.data.discipline,
+        },
+        overrides: { region: parsed.data.region },
+      },
+    );
+    eventSlug = summary.eventSlug;
+  } catch (err) {
+    if (err instanceof ImporterError) return rejected(form, { file: err.message });
+    console.error('Results file import failed', err);
+    return {
+      error: "Couldn't import that file. Check it's the results download and try again.",
       values: formToObject(form),
     };
   }

@@ -14,6 +14,7 @@ import {
   fetchRaceTimingResults,
   parseRaceResultBundle,
 } from './raceresult';
+import { parseResultsTable, type TableUpload } from './table';
 import { ImporterError, type NormalizedResults } from './types';
 import { fetchZone4Results, isZone4ResultsUrl, parseZone4 } from './zone4';
 
@@ -32,7 +33,7 @@ export function detectSource(url: string): SourceKind {
     return 'raceresult';
   if (/\.html?$/i.test(parsed.pathname)) return 'crossmgr';
   throw new ImporterError(
-    `Unsupported results URL: ${url}. Supported: Zone4, racetiming.ca, RaceResult, CrossMgr — or upload a CSV.`,
+    `Unsupported results URL: ${url}. Supported: Zone4, racetiming.ca, RaceResult, CrossMgr — or upload the results file.`,
   );
 }
 
@@ -78,7 +79,8 @@ export function parseRaw(
       return parseRaceResultBundle(raw.body, raw.sourceUrl);
     case 'crossmgr':
       return parseCrossMgr(raw.body, { timeZone: options.timeZone, sourceUrl: raw.sourceUrl });
-    default:
-      throw new ImporterError(`Cannot re-parse raw payloads from ${raw.platform}`);
+    case 'webscorer':
+    case 'csv':
+      return parseResultsTable(JSON.parse(raw.body) as TableUpload);
   }
 }
