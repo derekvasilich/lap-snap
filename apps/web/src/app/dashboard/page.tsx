@@ -5,7 +5,7 @@ import { requireUser } from '@/lib/auth/session';
 import { getDb } from '@/lib/db';
 import { formatEventDate, formatPrice } from '@/lib/format';
 import { getPayoutsDashboard } from '@/lib/payouts';
-import { getProfile, listMyGalleries } from '@/lib/photographer';
+import { getProfile, listMyGalleries, termsCurrent } from '@/lib/photographer';
 import { routes } from '@/lib/routes';
 import { GALLERY_STATE_LABELS } from '@/lib/format';
 
@@ -16,6 +16,7 @@ export default async function DashboardPage() {
   const db = getDb();
   const profile = await getProfile(db, user.id);
   if (!profile) redirect('/dashboard/profile?welcome=1');
+  if (!termsCurrent(profile)) redirect('/dashboard/profile?terms=1');
   const list = await listMyGalleries(db, user.id);
   const payouts = await getPayoutsDashboard(db, user.id);
   const waiting = payouts.availableCents + payouts.onHoldCents;

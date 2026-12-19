@@ -15,6 +15,8 @@ import {
   Tags,
   type StackProps,
   aws_cloudfront as cloudfront,
+  aws_cloudwatch as cloudwatch,
+  aws_cloudwatch_actions as cwActions,
   aws_cloudfront_origins as origins,
   aws_cognito as cognito,
   aws_ec2 as ec2,
@@ -30,6 +32,8 @@ import {
   aws_s3 as s3,
   aws_secretsmanager as secretsmanager,
   aws_ses as ses,
+  aws_sns as sns,
+  aws_sns_subscriptions as subscriptions,
   aws_sqs as sqs,
   triggers,
   Validations,
@@ -48,6 +52,8 @@ export interface LapSnapStackProps extends StackProps {
    * records it outputs to DNS. Optional until the domain is decided.
    */
   emailDomain?: string;
+  /** Who's emailed when something fails (an import, upload, tagging run or payout). */
+  alertEmail?: string;
 }
 
 export interface StageSettings {
@@ -606,6 +612,47 @@ export class LapSnapStack extends Stack {
       schedule: events.Schedule.cron({ minute: '0', hour: '14' }),
       targets: [new targets.LambdaFunction(payoutsFn)],
     });
+
+    // ── Alerts: anything that failed for good, emailed ────────────────────────────────────
+    // Queue messages land in a dead-letter queue after 3 failed tries; scheduled jobs just
+    // fail. Either way, someone should look. Confirm the subscription email after deploying.
+    const alerts = new sns.Topic(this, 'Alerts', {
+      displayName: `LapSnap ${stage} alerts`,
+      enforceSSL: true,
+    });
+    if (props.alertEmail)
+      alerts.addSubscription(new subscriptions.EmailSubscription(props.alertEmail));
+    const alertAction = new cwActions.SnsAction(alerts);
+    const deadLetters: [string, sqs.Queue][] = [
+      ['Import', importDlq],
+      ['Photo', photoDlq],
+      ['Tagging', taggingDlq],
+      ['Solve', solveDlq],
+    ];
+    for (const [name, dlq] of deadLetters) {
+      new cloudwatch.Alarm(this, `${name}DeadLetters`, {
+        alarmDescription: `${name} messages failed 3 times and are waiting in ${dlq.node.id}`,
+        metric: dlq.metricApproximateNumberOfMessagesVisible({ period: Duration.minutes(5) }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alertAction);
+    }
+    const scheduled: [string, lambda.IFunction][] = [
+      ['Payouts', payoutsFn],
+      ['KitPurge', purgeFn],
+    ];
+    for (const [name, fn] of scheduled) {
+      new cloudwatch.Alarm(this, `${name}Errors`, {
+        alarmDescription: `The scheduled ${name} run failed`,
+        metric: fn.metricErrors({ period: Duration.minutes(5) }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(alertAction);
+    }
 
     // ── Outputs ───────────────────────────────────────────────────────────────────────────
     const output = (id: string, value: string) => new CfnOutput(this, id, { value });

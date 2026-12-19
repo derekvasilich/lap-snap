@@ -1,6 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { events, galleries, userRoles, users, type AnyDatabase } from '@lapsnap/db';
+import {
+  events,
+  galleries,
+  photographerProfiles,
+  userRoles,
+  users,
+  type AnyDatabase,
+} from '@lapsnap/db';
 import { startTestDatabase, type TestDatabase } from '@lapsnap/db/testing';
 import { DEMO, seedDemo } from '../test/seed';
 import {
@@ -13,9 +20,11 @@ import {
   listEventWaves,
   listMyGalleries,
   saveProfile,
+  termsCurrent,
   updateGallery,
   upsertUser,
 } from './photographer';
+import { PHOTOGRAPHER_TERMS_VERSION } from './policies';
 import { gallerySchema, profileSchema } from './schemas';
 
 let testDb: TestDatabase;
@@ -32,7 +41,13 @@ afterAll(async () => {
 });
 
 const profile = (slug: string, name = 'Sam Shutter') =>
-  profileSchema.parse({ displayName: name, slug, disciplines: ['cx'], defaultSinglePrice: '12' });
+  profileSchema.parse({
+    displayName: name,
+    slug,
+    disciplines: ['cx'],
+    defaultSinglePrice: '12',
+    acceptTerms: 'on',
+  });
 const gallery = (price = '15', extra: Record<string, unknown> = {}) =>
   gallerySchema.parse({ singlePrice: price, hubVisibility: 'on', ...extra });
 
@@ -80,6 +95,37 @@ describe('profiles', () => {
       field: 'slug',
       message: 'That address is taken',
     });
+  });
+
+  it('records which photographer terms they agreed to, and asks again when they change', async () => {
+    const kim = await upsertUser(db, { sub: 'cognito-kim', email: 'kim@example.com', name: null });
+    const unticked = { ...profile('kim-shoots'), acceptTerms: false };
+    await expect(saveProfile(db, kim, unticked)).resolves.toEqual({
+      ok: false,
+      field: 'acceptTerms',
+      message: 'Agree to the photographer terms to continue',
+    });
+    expect(await getProfile(db, kim)).toBeNull();
+
+    await saveProfile(db, kim, profile('kim-shoots'));
+    const agreed = await getProfile(db, kim);
+    expect(agreed!.termsVersion).toBe(PHOTOGRAPHER_TERMS_VERSION);
+    expect(termsCurrent(agreed)).toBe(true);
+    const when = agreed!.termsAcceptedAt;
+    // Later saves don't need the box, and keep the date they agreed.
+    await expect(saveProfile(db, kim, unticked)).resolves.toMatchObject({ ok: true });
+    expect((await getProfile(db, kim))!.termsAcceptedAt).toEqual(when);
+
+    // The terms change: they have to agree again.
+    await db
+      .update(photographerProfiles)
+      .set({ termsVersion: '2020-01-01' })
+      .where(eq(photographerProfiles.userId, kim));
+    expect(termsCurrent(await getProfile(db, kim))).toBe(false);
+    expect(termsCurrent(null)).toBe(false);
+    await expect(saveProfile(db, kim, unticked)).resolves.toMatchObject({ ok: false });
+    await saveProfile(db, kim, profile('kim-shoots'));
+    expect(termsCurrent(await getProfile(db, kim))).toBe(true);
   });
 });
 

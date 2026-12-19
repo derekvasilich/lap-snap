@@ -55,7 +55,9 @@ describe('profileSchema', () => {
       instagramUrl: 'https://instagram.com/samshutter',
       websiteUrl: null,
       defaultSinglePrice: 1200,
+      acceptTerms: false,
     });
+    expect(profileSchema.parse({ ...valid, acceptTerms: 'on' }).acceptTerms).toBe(true);
   });
 
   it.each([

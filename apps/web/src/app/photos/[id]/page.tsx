@@ -8,6 +8,7 @@ import { getDb } from '@/lib/db';
 import { formatEventDate, formatGap, formatPrice, ordinal } from '@/lib/format';
 import { mediaUrl } from '@/lib/media';
 import { routes } from '@/lib/routes';
+import { RemovalForm } from './removal-form';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -122,6 +123,7 @@ export default async function PhotoPage({ params }: Props) {
             </Link>
           </p>
         </div>
+        <RemovalForm photoId={photo.id} />
       </aside>
     </div>
   );

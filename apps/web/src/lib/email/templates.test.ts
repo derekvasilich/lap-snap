@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   claimConfirmationEmail,
+  removalRequestEmail,
   escapeHtml,
   orderConfirmationEmail,
   orderLinksEmail,
@@ -119,5 +120,36 @@ describe('claim confirmation email', () => {
     expect(email.html).toContain('src="https://lapsnap.example/api/riders/r1/crop?size=s"');
     expect(email.text).toContain('https://lapsnap.example/claims/confirm?t=abc');
     expect(email.text).toContain('48 hours');
+  });
+});
+
+describe('removal request email', () => {
+  it('gives support what it needs, escaped', () => {
+    const email = removalRequestEmail({
+      to: 'support@lapsnap.ca',
+      photoUrl: 'https://lapsnap.example/photos/p1',
+      requesterEmail: 'jo@example.com',
+      reason: 'It’s me and I’d like it taken down',
+      details: '<b>please</b>',
+      eventName: 'Christie Cross',
+      photographerName: 'Lauren',
+    });
+    expect(email.to).toBe('support@lapsnap.ca');
+    expect(email.subject).toBe('Removal request: It’s me and I’d like it taken down');
+    expect(email.html).toContain('&lt;b&gt;please&lt;/b&gt;');
+    expect(email.html).toContain('href="https://lapsnap.example/photos/p1"');
+    expect(email.text).toContain('From: jo@example.com');
+    const bare = removalRequestEmail({
+      ...{
+        to: 's',
+        photoUrl: 'u',
+        requesterEmail: 'r',
+        reason: 'x',
+        details: null,
+        eventName: 'e',
+        photographerName: 'p',
+      },
+    });
+    expect(bare.text).toContain('Details: (none)');
   });
 });

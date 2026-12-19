@@ -15,16 +15,11 @@ import {
   s3RawPayloadStore,
 } from '@lapsnap/ingest';
 import { requireUser } from '@/lib/auth/session';
+import { requireAgreedPhotographer } from '@/lib/require-photographer';
 import { getDb } from '@/lib/db';
 import { kitMatchingStatus, unprintedPhotoIds } from '@/lib/kit-matching';
 import { getMediaServices } from '@/lib/media-services';
-import {
-  createCustomEvent,
-  createGallery,
-  getProfile,
-  saveProfile,
-  updateGallery,
-} from '@/lib/photographer';
+import { createCustomEvent, createGallery, saveProfile, updateGallery } from '@/lib/photographer';
 import {
   customEventSchema,
   formToObject,
@@ -37,10 +32,7 @@ import {
 } from '@/lib/schemas';
 
 async function requirePhotographer() {
-  const user = await requireUser();
-  const profile = await getProfile(getDb(), user.id);
-  if (!profile) redirect('/dashboard/profile');
-  return user;
+  return (await requireAgreedPhotographer()).user;
 }
 
 export async function saveProfileAction(_prev: FormState, form: FormData): Promise<FormState> {

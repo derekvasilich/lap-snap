@@ -105,6 +105,8 @@ export const profileSchema = z.object({
   instagramUrl: httpsUrl,
   websiteUrl: httpsUrl,
   defaultSinglePrice: price(false),
+  /** "I agree to the photographer terms" (needed until they've agreed to the current ones). */
+  acceptTerms: checkbox,
 });
 export type ProfileInput = z.output<typeof profileSchema>;
 

@@ -7,3 +7,6 @@ package-lock.json
 packages/*/fixtures
 **/cdk.out
 **/.next
+**/.data
+services/tagging/benchmarks
+**/next-env.d.ts

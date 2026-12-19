@@ -20,3 +20,19 @@ export const NEGATIVE_BALANCE_DAYS = 90;
  * first published. The tagger's KIT_RETENTION_DAYS (services/tagging pipeline.py) matches.
  */
 export const KIT_RETENTION_DAYS = 30;
+
+/**
+ * The photographer terms in force: the date they were last changed. Photographers agree to a
+ * version; when this changes, they're asked to agree again before using their dashboard.
+ */
+export const PHOTOGRAPHER_TERMS_VERSION = '2026-12-18';
+
+/** "2026-12-18" → "December 18, 2026". */
+export function formatPolicyDate(isoDate: string): string {
+  return new Date(`${isoDate}T12:00:00Z`).toLocaleDateString('en-CA', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}

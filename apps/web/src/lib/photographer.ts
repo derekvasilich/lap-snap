@@ -16,6 +16,7 @@ import {
   users,
   type AnyDatabase,
 } from '@lapsnap/db';
+import { PHOTOGRAPHER_TERMS_VERSION } from './policies';
 import type { CustomEventInput, GalleryInput, ProfileInput } from './schemas';
 
 // ── Users ──────────────────────────────────────────────────────────────────────────────────
@@ -46,6 +47,10 @@ export async function getProfile(db: AnyDatabase, userId: string) {
   return profile ?? null;
 }
 
+/** Whether the photographer has agreed to the terms in force now. */
+export const termsCurrent = (profile: { termsVersion: string | null } | null) =>
+  profile?.termsVersion === PHOTOGRAPHER_TERMS_VERSION;
+
 export type SaveResult<T = void> =
   { ok: true; value: T } | { ok: false; field: string; message: string };
 
@@ -61,6 +66,14 @@ export async function saveProfile(
   if (taken && taken.userId !== userId) {
     return { ok: false, field: 'slug', message: 'That address is taken' };
   }
+  const agreed = termsCurrent(await getProfile(db, userId));
+  if (!agreed && !input.acceptTerms) {
+    return {
+      ok: false,
+      field: 'acceptTerms',
+      message: 'Agree to the photographer terms to continue',
+    };
+  }
   const values = {
     slug: input.slug,
     displayName: input.displayName,
@@ -70,6 +83,7 @@ export async function saveProfile(
     instagramUrl: input.instagramUrl,
     websiteUrl: input.websiteUrl,
     defaultSinglePriceCents: input.defaultSinglePrice,
+    ...(!agreed && { termsVersion: PHOTOGRAPHER_TERMS_VERSION, termsAcceptedAt: new Date() }),
   };
   await db.transaction(async (tx) => {
     await tx

@@ -294,6 +294,29 @@ it('requires web origins', () => {
   ).toThrow(/webOrigins is required/);
 });
 
+it('emails the alert address when anything fails for good', () => {
+  const outdir = mkdtempSync(join(tmpdir(), 'lapsnap-cdk-'));
+  const stack = new LapSnapStack(new App({ outdir, context: cdkJson.context }), 'WithAlerts', {
+    stage: 'dev',
+    webOrigins: ['https://lapsnap.example'],
+    alertEmail: 'alerts@lapsnap.example',
+    env: { account: '123456789012', region: 'ca-central-1' },
+  });
+  const template = Template.fromStack(stack);
+  template.hasResourceProperties('AWS::SNS::Subscription', {
+    Protocol: 'email',
+    Endpoint: 'alerts@lapsnap.example',
+  });
+  // A dead-letter alarm per queue, plus the two scheduled jobs.
+  template.resourceCountIs('AWS::CloudWatch::Alarm', 6);
+  template.hasResourceProperties('AWS::CloudWatch::Alarm', {
+    MetricName: 'ApproximateNumberOfMessagesVisible',
+    Threshold: 1,
+    AlarmActions: [Match.objectLike({ Ref: Match.stringLikeRegexp('Alerts') })],
+  });
+  template.hasResourceProperties('AWS::CloudWatch::Alarm', { MetricName: 'Errors' });
+});
+
 it('sends buyer emails from the SES-verified domain, when one is given', () => {
   const outdir = mkdtempSync(join(tmpdir(), 'lapsnap-cdk-'));
   const stack = new LapSnapStack(new App({ outdir, context: cdkJson.context }), 'WithEmail', {

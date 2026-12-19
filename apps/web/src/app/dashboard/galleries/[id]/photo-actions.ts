@@ -3,6 +3,7 @@
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
+import { requireAgreedPhotographer } from '@/lib/require-photographer';
 import { getDb } from '@/lib/db';
 import {
   clearGalleryCover,
@@ -185,7 +186,7 @@ export interface PublishState {
 }
 
 export async function publishAction(_prev: PublishState, form: FormData): Promise<PublishState> {
-  const user = await requireUser();
+  const { user } = await requireAgreedPhotographer();
   const galleryId = String(form.get('galleryId') ?? '');
   const result = await setGalleryPublished(
     getDb(),

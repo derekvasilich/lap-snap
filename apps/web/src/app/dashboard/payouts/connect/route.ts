@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation';
-import { requireUser } from '@/lib/auth/session';
+import { requireAgreedPhotographer } from '@/lib/require-photographer';
 import { getDb } from '@/lib/db';
 import { getConnectAccount, saveConnectAccount, syncConnectAccount } from '@/lib/payouts';
-import { getProfile } from '@/lib/photographer';
 import { routes } from '@/lib/routes';
 import { appUrl, connectOnboardingUrl, createConnectAccount, getStripe } from '@/lib/stripe';
 
@@ -12,10 +11,8 @@ import { appUrl, connectOnboardingUrl, createConnectAccount, getStripe } from '@
  * (we re-check the account), or without it when the link expired (we make a fresh one).
  */
 export async function GET(request: Request) {
-  const user = await requireUser('/dashboard/payouts');
+  const { user, profile } = await requireAgreedPhotographer('/dashboard/payouts');
   const db = getDb();
-  const profile = await getProfile(db, user.id);
-  if (!profile) redirect('/dashboard/profile');
   const stripe = getStripe();
   if (!stripe) redirect('/dashboard/payouts?error=off');
   const returning = new URL(request.url).searchParams.has('return');

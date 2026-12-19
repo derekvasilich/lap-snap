@@ -115,6 +115,11 @@ export default function PrivacyPage() {
         <ul>
           <li>Kit data: {KIT_RETENTION_DAYS} days after the gallery is first published.</li>
           <li>
+            A log of emails our forms send (confirmation links, download links, removal requests),
+            with a scrambled code for your connection, never your IP address itself: one day, so the
+            forms can’t be used to flood someone’s inbox.
+          </li>
+          <li>
             Orders: as long as buyers can download their photos, and as long as tax and accounting
             law requires.
           </li>
@@ -130,8 +135,10 @@ export default function PrivacyPage() {
       <PolicySection title="7. Your choices">
         <ul>
           <li>
-            <strong>Hide photos of you.</strong> Email {mail} and we’ll hide your photos or remove a
-            tag. Photographers can also remove tags or photos at any time.
+            <strong>Take a photo down.</strong> Tap “Request removal” under the photo, or email{' '}
+            {mail}, and we’ll hide it or remove a tag. We keep your request and email address to
+            reply and to record what we did. Photographers can also remove tags or photos at any
+            time.
           </li>
           <li>
             <strong>See, fix or delete your information.</strong> Email {mail}. We may need to keep

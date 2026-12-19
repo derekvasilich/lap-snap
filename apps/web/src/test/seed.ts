@@ -20,6 +20,7 @@ import {
   type AnyDatabase,
 } from '@lapsnap/db';
 import { persistResults, sha256 } from '@lapsnap/ingest';
+import { PHOTOGRAPHER_TERMS_VERSION } from '../lib/policies';
 
 const fixture = (name: string) =>
   readFileSync(new URL(`../../../../packages/core/fixtures/${name}`, import.meta.url), 'utf8');
@@ -90,6 +91,8 @@ export async function seedDemo(db: AnyDatabase) {
       homeRegion: 'ON',
       disciplines: ['cx', 'xc_mtb'],
       defaultSinglePriceCents: 1200,
+      termsVersion: PHOTOGRAPHER_TERMS_VERSION,
+      termsAcceptedAt: new Date(),
     })
     .onConflictDoNothing();
 

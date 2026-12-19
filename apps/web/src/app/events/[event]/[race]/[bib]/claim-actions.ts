@@ -3,11 +3,13 @@ import { z } from 'zod';
 import { CLAIM_LINK_HOURS, signClaim } from '@/lib/auth/session-token';
 import { sessionSecret } from '@/lib/auth/session';
 import { getDb } from '@/lib/db';
+import { allowEmail, TOO_MANY_EMAILS } from '@/lib/email-limits';
 import { claimConfirmationEmail } from '@/lib/email/templates';
 import { getMailer } from '@/lib/mail';
 import { routes } from '@/lib/routes';
 import { appUrl } from '@/lib/stripe';
 import { checkClaim } from '@/lib/unnamed-riders';
+import { visitorKey } from '@/lib/visitor';
 
 export interface ClaimState {
   /** The rider box the message is about. */
@@ -30,6 +32,10 @@ export async function claimRiderAction(_prev: ClaimState, form: FormData): Promi
   if (!parsed.success) return { riderId, error: parsed.error.issues[0]!.message };
   const check = await checkClaim(getDb(), parsed.data, riderId, participantId);
   if (!check.ok) return { riderId, error: check.message };
+  const visitor = await visitorKey();
+  if (!(await allowEmail(getDb(), { kind: 'claim', recipient: parsed.data, visitor }))) {
+    return { riderId, error: TOO_MANY_EMAILS };
+  }
   const token = await signClaim({ email: parsed.data, riderId, participantId }, sessionSecret());
   try {
     await getMailer().send(

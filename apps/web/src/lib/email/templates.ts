@@ -203,3 +203,41 @@ ${button(claim.confirmUrl, "Yes, it's me")}
   ].join('\n');
   return { to: claim.to, subject, html, text };
 }
+
+export interface RemovalRequestNotice {
+  /** Support's inbox. */
+  to: string;
+  photoUrl: string;
+  requesterEmail: string;
+  reason: string;
+  details: string | null;
+  eventName: string;
+  photographerName: string;
+}
+
+/** To support: someone asked for a photo to come down. Handled by hand for now. */
+export function removalRequestEmail(notice: RemovalRequestNotice): EmailMessage {
+  const subject = `Removal request: ${notice.reason}`;
+  const rows: [string, string][] = [
+    ['From', notice.requesterEmail],
+    ['Reason', notice.reason],
+    ['Details', notice.details ?? '(none)'],
+    ['Event', notice.eventName],
+    ['Photographer', notice.photographerName],
+    ['Photo', notice.photoUrl],
+  ];
+  const html = layout(
+    subject,
+    `<h1 style="font-size:22px;margin:20px 0 8px">${escapeHtml(subject)}</h1>
+<table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px">${rows
+      .map(
+        ([k, v]) =>
+          `<tr><td style="padding:4px 12px 4px 0;color:${MUTED};vertical-align:top">${k}</td><td style="padding:4px 0">${escapeHtml(v)}</td></tr>`,
+      )
+      .join('')}</table>
+${button(notice.photoUrl, 'See the photo')}
+<p style="font-size:13px;color:${MUTED}">Hide it from the photographer's gallery if it should come down, tell the photographer why, and reply to the requester.</p>`,
+  );
+  const text = [subject, '', ...rows.map(([k, v]) => `${k}: ${v}`)].join('\n');
+  return { to: notice.to, subject, html, text };
+}

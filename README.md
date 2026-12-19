@@ -75,7 +75,7 @@ npx cdk deploy -c stage=dev
 npx cdk deploy -c stage=prod -c webOrigins=https://your.domain
 ```
 
-Add `-c emailDomain=lapsnap.ca` once the domain is decided: it creates the SES identity (add the `EmailDkimRecord*` outputs to DNS), sends Cognito's emails from `no-reply@` that domain, and turns on email sign-in codes. Migrations run automatically during each deploy.
+Add `-c alertEmail=you@example.com` to be emailed when anything fails for good (a message in a dead-letter queue, or a failed payout or cleanup run); confirm the subscription email AWS sends after the deploy. Add `-c emailDomain=lapsnap.ca` once the domain is decided: it creates the SES identity (add the `EmailDkimRecord*` outputs to DNS), sends Cognito's emails from `no-reply@` that domain, and turns on email sign-in codes. Migrations run automatically during each deploy.
 
 ### Web app (Amplify Hosting)
 

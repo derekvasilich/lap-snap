@@ -127,6 +127,13 @@
       "when": 1797638413626,
       "tag": "0017_claimant_email",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797641539357,
+      "tag": "0018_terms_and_email_sends",
+      "breakpoints": true
     }
   ]
 }

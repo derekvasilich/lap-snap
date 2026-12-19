@@ -6,6 +6,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { citext, createdAt, discipline, payoutSchedule, updatedAt, userRole } from './types';
@@ -58,6 +59,9 @@ export const photographerProfiles = pgTable('photographer_profiles', {
   defaultWatermark: jsonb('default_watermark').$type<WatermarkConfig>(),
   stripeAccountId: text('stripe_account_id').unique(),
   stripeOnboarded: boolean('stripe_onboarded').notNull().default(false),
+  /** The photographer terms they agreed to (PHOTOGRAPHER_TERMS_VERSION, a date), and when. */
+  termsVersion: text('terms_version'),
+  termsAcceptedAt: timestamp('terms_accepted_at', { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

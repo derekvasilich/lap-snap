@@ -1,10 +1,12 @@
 'use server';
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
+import { allowEmail, TOO_MANY_EMAILS } from '@/lib/email-limits';
 import { getMailer } from '@/lib/mail';
 import { resendOrderLinks } from '@/lib/order-emails';
 import type { FormState } from '@/lib/schemas';
 import { appUrl } from '@/lib/stripe';
+import { visitorKey } from '@/lib/visitor';
 
 const schema = z.object({
   email: z.string().trim().toLowerCase().email('Enter the email you used at checkout'),
@@ -21,6 +23,12 @@ export async function resendLinksAction(_prev: FormState, form: FormData): Promi
       fieldErrors: { email: parsed.error.issues[0]!.message },
       values: { email: String(form.get('email') ?? '') },
     };
+  }
+  const visitor = await visitorKey();
+  if (
+    !(await allowEmail(getDb(), { kind: 'order-links', recipient: parsed.data.email, visitor }))
+  ) {
+    return { error: TOO_MANY_EMAILS };
   }
   try {
     await resendOrderLinks(getDb(), getMailer(), parsed.data.email, { appUrl: appUrl() });

@@ -4,7 +4,9 @@ import { MIN_PAYOUT_CENTS, PAYOUT_HOLD_DAYS } from '@lapsnap/core';
 import { PolicyPage, PolicySection } from '@/components/policy';
 import {
   CLAWBACK_WINDOW_DAYS,
+  formatPolicyDate,
   NEGATIVE_BALANCE_DAYS,
+  PHOTOGRAPHER_TERMS_VERSION,
   REFUND_WINDOW_DAYS,
   KIT_RETENTION_DAYS,
   SUPPORT_EMAIL,
@@ -19,7 +21,7 @@ export default function PhotographerTermsPage() {
   return (
     <PolicyPage
       title="Photographer terms"
-      updated="December 18, 2026"
+      updated={formatPolicyDate(PHOTOGRAPHER_TERMS_VERSION)}
       summary={
         <ul className="ml-5 list-disc space-y-1">
           <li>Your photos stay yours. You let LapSnap show and sell them.</li>
@@ -193,9 +195,10 @@ export default function PhotographerTermsPage() {
 
       <PolicySection title="8. Leaving LapSnap">
         <p>
-          You can download your originals and your sales history and close your account at any time.
-          We pay out what you’re owed, less any refunds or chargebacks still to come within the time
-          limit above.
+          You can leave at any time. Email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>{' '}
+          and we’ll send you your originals and your sales history, then close your account. We pay
+          out what you’re owed, less any refunds or chargebacks still to come within the time limit
+          above.
         </p>
       </PolicySection>
 
