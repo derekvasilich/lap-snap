@@ -11,9 +11,12 @@ const app = new App();
 const stage = (app.node.tryGetContext('stage') ?? 'dev') as string;
 if (stage !== 'dev' && stage !== 'prod') throw new Error(`Unknown stage "${stage}" (dev | prod)`);
 
+const contextOrigins =
+  (app.node.tryGetContext('webOrigins') as string | undefined)?.split(',') ?? [];
 const webOrigins: Record<Stage, string[]> = {
-  dev: ['http://localhost:3000'],
-  prod: (app.node.tryGetContext('webOrigins') as string | undefined)?.split(',') ?? [],
+  // Dev always allows the local server, plus any hosted dev site (e.g. its Amplify domain).
+  dev: ['http://localhost:3000', ...contextOrigins],
+  prod: contextOrigins,
 };
 
 new LapSnapStack(app, `LapSnap-${stage}`, {

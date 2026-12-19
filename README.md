@@ -71,15 +71,54 @@ One AWS account, two stages. Region defaults to `ca-central-1`.
 ```sh
 cd infra
 npx cdk bootstrap                                          # once per account/region
-npx cdk deploy -c stage=dev
+npx cdk deploy -c stage=dev                                # add -c webOrigins=… once the site is hosted
 npx cdk deploy -c stage=prod -c webOrigins=https://your.domain
 ```
+
+This deploys the backend. The website is deployed separately: see [Web app (Amplify Hosting)](#web-app-amplify-hosting).
 
 Add `-c alertEmail=you@example.com` to be emailed when anything fails for good (a message in a dead-letter queue, or a failed payout or cleanup run); confirm the subscription email AWS sends after the deploy. Add `-c emailDomain=lapsnap.ca` once the domain is decided: it creates the SES identity (add the `EmailDkimRecord*` outputs to DNS), sends Cognito's emails from `no-reply@` that domain, and turns on email sign-in codes. Migrations run automatically during each deploy.
 
 ### Web app (Amplify Hosting)
 
-Use the `WebComputeRoleArn` output as the SSR compute role, and set these environment variables:
+`cdk deploy` creates the backend only. It doesn't deploy the website. The Next.js app needs a server (pages rendered per request, API routes, server actions, sessions), so it can't be served as static files from S3. It runs on **Amplify Hosting** as an SSR app, which you set up once per stage. After that, every push to the connected branch redeploys the site.
+
+The `DerivativesCdnDomain` CloudFront domain only serves photo previews. Opening it in a browser shows "Access Denied". That's expected.
+
+Use **Amplify Hosting**, the product the AWS CLI calls `aws amplify`, not the newer `amplifygen3` product. `WebComputeRole` trusts `amplify.amazonaws.com`, so it only works with Hosting.
+
+1. **Get the stack outputs** (stack `LapSnap-dev` or `LapSnap-prod`):
+
+   ```sh
+   aws cloudformation describe-stacks --stack-name LapSnap-dev \
+     --query "Stacks[0].Outputs[].[OutputKey,OutputValue]" --output table
+   ```
+
+2. **Create the app.** In the Amplify console (same region as the stack, `ca-central-1`), choose **Create new app**, then **GitHub**, then authorize access to the repository. Pick the repo and the branch to deploy (`main`).
+   - Tick **My app is a monorepo** and enter `apps/web`. This sets `AMPLIFY_MONOREPO_APP_ROOT=apps/web` for you.
+   - Build settings: Amplify picks up [`amplify.yml`](amplify.yml) from the repo root. Don't edit the build spec in the console.
+   - **Service role:** let Amplify create one. It's only used for the build.
+   - Under **Advanced settings**, add the environment variables from the table below. You won't know `APP_URL` until the app exists, so leave it out for now. Each variable's value is copied into the build, so a change only takes effect after a redeploy.
+   - Save and deploy. The first build may fail or give a site that can't sign in. Steps 3 to 5 fix that.
+
+3. **Set the compute role.** Go to **App settings**, then **IAM roles**, then **Compute role**, and choose the `WebComputeRoleArn` output. Without this, the server has no AWS credentials, so every page that touches the database, S3 or SQS fails.
+
+4. **Set `APP_URL`.** The app's address is shown on its overview page: `https://main.<app-id>.amplifyapp.com`, or a custom domain once you add one under **Hosting**, then **Custom domains**. Add it as `APP_URL`, with no trailing slash.
+
+5. **Allow the site's address in CDK and redeploy the stack.** Browser uploads to S3 (CORS) and the Cognito sign-in callback only accept listed origins:
+
+   ```sh
+   cd infra
+   npx cdk deploy -c stage=dev -c webOrigins=https://main.<app-id>.amplifyapp.com
+   ```
+
+   Dev always allows `http://localhost:3000` as well. Separate several origins with commas, for example when adding a custom domain. Pass the same `-c webOrigins` on every later deploy of that stage. Otherwise the origin is removed again.
+
+6. **Redeploy the site.** On the branch page, choose **Redeploy this version** so the build picks up `APP_URL` and the role. Open the site and sign in to check it works.
+
+To do steps 2 to 4 from the command line instead, run `aws amplify create-app --platform WEB_COMPUTE --repository https://github.com/<owner>/lap-snap --access-token <GitHub token> --compute-role-arn <WebComputeRoleArn> --environment-variables AMPLIFY_MONOREPO_APP_ROOT=apps/web,...`. Then run `aws amplify create-branch --app-id <id> --branch-name main --framework "Next.js - SSR"` and `aws amplify start-job --app-id <id> --branch-name main --job-type RELEASE`.
+
+**Environment variables.** Set them on the Amplify app. The build copies the server-side ones into `.env.production` inside the SSR artifact (see `amplify.yml`), because Amplify doesn't pass its variables to the server at runtime. The build also fails if either required database ARN is missing. If you add a server-side variable, add its name to the `grep` in `amplify.yml` too.
 
 | Variable | Value |
 | --- | --- |
@@ -121,4 +160,3 @@ To import results, send a message to the import queue (or invoke the `ImportResu
 ```
 
 racetiming.ca event pages carry no date; the importer looks it up in the event list on the racetiming.ca homepage. If the event isn't listed there, pass one: `"overrides": { "eventDate": "2026-10-25" }`.
-
