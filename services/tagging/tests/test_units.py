@@ -426,11 +426,19 @@ def test_tagging_handler_reads_plates_then_requests_one_solve_per_gallery(
 
 def test_tagging_handler_fingerprints_without_re_reading(monkeypatch: pytest.MonkeyPatch) -> None:
     printed: list[str] = []
-    monkeypatch.setattr(handler_mod, "tag_photo", lambda *_: pytest.fail("re-read"))
-    monkeypatch.setattr(
-        handler_mod, "fingerprint_photo", lambda _db, _s, _f, photo_id: printed.append(photo_id)
-    )
-    monkeypatch.setattr(handler_mod, "gallery_of", lambda _db, _p: "g1")
+
+    def no_re_read(*_: object) -> None:
+        pytest.fail("re-read")
+
+    def fingerprint(_db: object, _store: object, _finder: object, photo_id: str) -> None:
+        printed.append(photo_id)
+
+    def gallery_of(_db: object, _photo_id: str) -> str:
+        return "g1"
+
+    monkeypatch.setattr(handler_mod, "tag_photo", no_re_read)
+    monkeypatch.setattr(handler_mod, "fingerprint_photo", fingerprint)
+    monkeypatch.setattr(handler_mod, "gallery_of", gallery_of)
     requested: list[str] = []
     message = {"messageId": "m1", "body": json.dumps({"photoId": "p1", "fingerprint": True})}
     no_finder = handler_mod.Deps(db=None, store=None, reader=None, request_solve=requested.append)  # type: ignore[arg-type]

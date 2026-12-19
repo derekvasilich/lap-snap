@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import os
 import subprocess
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -345,7 +345,7 @@ class FakeFinder:
         ]
 
     def fingerprints(
-        self, image: bytes, boxes: list[tuple[float, float, float, float]]
+        self, image: bytes, boxes: Sequence[tuple[float, float, float, float]]
     ) -> list[list[float]]:
         kits = dict(self.riders.get(image.decode(), []))
         return [
