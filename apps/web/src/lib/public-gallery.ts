@@ -19,10 +19,11 @@ import {
 } from '@lapsnap/db';
 import { sectionPhotos, type Section, type WaveWindow } from './gallery-sections';
 import { listEventWaves } from './waves';
+import { enumEq, enumIn } from './db-enums';
 
 /** Tags the public sees: not rejected or unconfirmed guesses, not riders who opted out. */
 const shownTag = and(
-  inArray(photoTags.state, ['auto', 'confirmed']),
+  enumIn(photoTags.state, ['auto', 'confirmed'], 'tag_state'),
   sql`not exists (select 1 from ${riderOptouts} o where o.participant_id = ${photoTags.participantId} and o.verified_at is not null)`,
 )!;
 
@@ -37,7 +38,7 @@ const publicPhoto = (galleryId: SQL | string) =>
     typeof galleryId === 'string'
       ? eq(photos.galleryId, galleryId)
       : sql`${photos.galleryId} = ${galleryId}`,
-    eq(photos.status, 'ready'),
+    enumEq(photos.status, 'ready', 'photo_status'),
     sql`not ${showsOptedOutRider}`,
   )!;
 
@@ -68,7 +69,7 @@ export async function galleryCovers(
     .where(
       and(
         inArray(photos.galleryId, galleryIds),
-        eq(photos.status, 'ready'),
+        enumEq(photos.status, 'ready', 'photo_status'),
         sql`not ${showsOptedOutRider}`,
       ),
     )
@@ -173,7 +174,7 @@ export async function getPhotographerGallery(
       and(
         eq(photographerProfiles.slug, photographerSlug),
         eq(galleries.slug, gallerySlug),
-        eq(galleries.state, 'published'),
+        enumEq(galleries.state, 'published', 'gallery_state'),
         isNotNull(galleries.publishedAt),
       ),
     );
@@ -274,7 +275,7 @@ export async function listPhotographerGalleries(db: AnyDatabase, photographerId:
     .where(
       and(
         eq(galleries.photographerId, photographerId),
-        eq(galleries.state, 'published'),
+        enumEq(galleries.state, 'published', 'gallery_state'),
         isNotNull(galleries.publishedAt),
       ),
     )
@@ -305,7 +306,7 @@ export async function listEventGalleries(db: AnyDatabase, eventId: string) {
     .where(
       and(
         eq(galleries.eventId, eventId),
-        eq(galleries.state, 'published'),
+        enumEq(galleries.state, 'published', 'gallery_state'),
         isNotNull(galleries.publishedAt),
         eq(galleries.hubVisibility, true),
       ),

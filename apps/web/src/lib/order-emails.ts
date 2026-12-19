@@ -17,6 +17,7 @@ import {
 import type { Mailer } from './email/mailer';
 import { orderConfirmationEmail, orderLinksEmail } from './email/templates';
 import { mediaUrl } from './media';
+import { enumIn } from './db-enums';
 
 export const LINKS_RESEND_INTERVAL_MS = 10 * 60_000;
 const PAID = ['paid', 'partially_refunded'] as const;
@@ -65,7 +66,7 @@ export async function sendOrderConfirmation(
     .where(
       and(
         eq(orders.id, orderId),
-        inArray(orders.status, [...PAID]),
+        enumIn(orders.status, [...PAID], 'order_status'),
         isNull(orders.confirmationSentAt),
       ),
     )
@@ -133,7 +134,7 @@ export async function resendOrderLinks(
       linksResentAt: orders.linksResentAt,
     })
     .from(orders)
-    .where(and(eq(orders.buyerEmail, email), inArray(orders.status, [...PAID])))
+    .where(and(eq(orders.buyerEmail, email), enumIn(orders.status, [...PAID], 'order_status')))
     .orderBy(desc(orders.paidAt));
   if (paid.length === 0) return 'none';
   const recent = new Date(now.getTime() - LINKS_RESEND_INTERVAL_MS);
@@ -146,7 +147,7 @@ export async function resendOrderLinks(
     .where(
       and(
         eq(orders.buyerEmail, email),
-        inArray(orders.status, [...PAID]),
+        enumIn(orders.status, [...PAID], 'order_status'),
         or(isNull(orders.linksResentAt), lte(orders.linksResentAt, recent)),
       ),
     )

@@ -2,7 +2,7 @@
  * Photographer payouts in the dashboard: Stripe account status, balances, payout settings,
  * history and recent sales. Money only moves in the daily payout run (@lapsnap/payments).
  */
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import {
   DEFAULT_PAYOUT_MINIMUM_CENTS,
   expectedPayoutDay,
@@ -23,6 +23,7 @@ import {
   photographerProfiles,
   type AnyDatabase,
 } from '@lapsnap/db';
+import { enumEq, enumIn } from './db-enums';
 import { getBalances } from '@lapsnap/payments';
 import { parseDollars } from './schemas';
 
@@ -156,7 +157,9 @@ export async function getPayoutsDashboard(db: AnyDatabase, userId: string, now =
       paidOutCents: sql<number>`coalesce(sum(${payouts.amountCents}), 0)`.mapWith(Number),
     })
     .from(payouts)
-    .where(and(eq(payouts.photographerId, userId), eq(payouts.status, 'paid')));
+    .where(
+      and(eq(payouts.photographerId, userId), enumEq(payouts.status, 'paid', 'payout_status')),
+    );
 
   // Recent sales and refunds, one row per order, with the event(s) they came from.
   const ledger = photographerBalanceLedger;
@@ -179,7 +182,11 @@ export async function getPayoutsDashboard(db: AnyDatabase, userId: string, now =
     .where(
       and(
         eq(ledger.photographerId, userId),
-        inArray(ledger.entryType, ['sale_credit', 'refund_debit', 'adjustment']),
+        enumIn(
+          ledger.entryType,
+          ['sale_credit', 'refund_debit', 'adjustment'],
+          'ledger_entry_type',
+        ),
       ),
     )
     .groupBy(sql`1`, ledger.entryType, ledger.currency)

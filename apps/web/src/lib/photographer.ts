@@ -2,9 +2,10 @@
  * Photographer-side data: accounts, profiles, galleries, manually created events.
  * Every gallery function takes the acting user's id and only touches that user's galleries.
  */
-import { and, asc, desc, eq, like, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, like, or, sql } from 'drizzle-orm';
 import { findRegion, slugify, uniqueSlug } from '@lapsnap/core';
 import { listPhotographerGalleries } from './public-gallery';
+import { enumNe } from './db-enums';
 import {
   events,
   galleries,
@@ -126,7 +127,12 @@ export async function listMyGalleries(db: AnyDatabase, userId: string) {
     })
     .from(galleries)
     .innerJoin(events, eq(events.id, galleries.eventId))
-    .where(and(eq(galleries.photographerId, userId), ne(galleries.state, 'archived')))
+    .where(
+      and(
+        eq(galleries.photographerId, userId),
+        enumNe(galleries.state, 'archived', 'gallery_state'),
+      ),
+    )
     .orderBy(desc(events.startsOn), asc(events.name), asc(galleries.createdAt));
 }
 
@@ -276,7 +282,7 @@ export async function getMyGallery(db: AnyDatabase, userId: string, galleryId: s
       and(
         eq(galleries.id, galleryId),
         eq(galleries.photographerId, userId),
-        ne(galleries.state, 'archived'), // deleted, kept only for its sales
+        enumNe(galleries.state, 'archived', 'gallery_state'), // deleted, kept only for its sales
       ),
     );
   return row ?? null;

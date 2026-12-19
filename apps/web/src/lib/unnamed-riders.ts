@@ -15,6 +15,7 @@ import {
   type AnyDatabase,
 } from '@lapsnap/db';
 import { linkByPlate, teamWordOn, words, type Box } from './tag-hints';
+import { enumEq } from './db-enums';
 
 const isUuid = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 
@@ -37,9 +38,9 @@ export interface UnnamedRider {
 }
 
 const published = and(
-  eq(galleries.state, 'published'),
+  enumEq(galleries.state, 'published', 'gallery_state'),
   sql`${galleries.publishedAt} is not null`,
-  eq(photos.status, 'ready'),
+  enumEq(photos.status, 'ready', 'photo_status'),
 );
 
 /** Published galleries that cover a race: chosen for it, or covering the whole event. */
@@ -211,8 +212,8 @@ export async function checkClaim(
     .where(
       and(
         eq(photoTags.claimantEmail, normalizeEmail(email)),
-        eq(photoTags.source, 'racer_confirmed'),
-        eq(photoTags.state, 'possible'),
+        enumEq(photoTags.source, 'racer_confirmed', 'tag_source'),
+        enumEq(photoTags.state, 'possible', 'tag_state'),
         eq(races.eventId, me.eventId),
       ),
     );
