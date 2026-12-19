@@ -4,9 +4,10 @@
  * published under KIT_RETENTION_DAYS ago (or not yet). The tagger applies the same rule
  * (services/tagging pipeline.py kit_matching_on) and deletes fingerprints wherever it's off.
  */
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { detectedRiders, galleries, photos, races, type AnyDatabase } from '@lapsnap/db';
 import { KIT_RETENTION_DAYS } from './policies';
+import { enumIn } from './db-enums';
 
 export interface KitMatchingStatus {
   /** The photographer's setting. */
@@ -65,7 +66,7 @@ export async function unprintedPhotoIds(db: AnyDatabase, galleryId: string): Pro
     .where(
       and(
         eq(photos.galleryId, galleryId),
-        inArray(photos.status, ['ready', 'hidden']),
+        enumIn(photos.status, ['ready', 'hidden'], 'photo_status'),
         isNull(detectedRiders.embedding),
         sql`${detectedRiders.bbox} is distinct from ${detectedRiders.numberRegions} -> 0`,
       ),

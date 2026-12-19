@@ -23,15 +23,16 @@ import {
   type BoundingBox,
 } from '@lapsnap/db';
 import { listEventGalleries } from './public-gallery';
+import { enumEq, enumIn } from './db-enums';
 import type { Region } from '@lapsnap/core';
 import { teamOptions, teamSlug } from './teams';
 
 /** SQL condition: this photo tag is publicly visible. Requires photo_tags, photos, galleries joined. */
 const visibleTag = and(
-  eq(galleries.state, 'published'),
+  enumEq(galleries.state, 'published', 'gallery_state'),
   eq(galleries.hubVisibility, true),
-  eq(photos.status, 'ready'),
-  inArray(photoTags.state, ['auto', 'confirmed']),
+  enumEq(photos.status, 'ready', 'photo_status'),
+  enumIn(photoTags.state, ['auto', 'confirmed'], 'tag_state'),
   sql`not exists (select 1 from ${riderOptouts} o where o.participant_id = ${photoTags.participantId} and o.verified_at is not null)`,
 )!;
 
@@ -104,7 +105,7 @@ export async function listEvents(
     notRegion ? sql`(not (${inRegion(notRegion)}) or ${events.region} is null)` : undefined,
     withPhotos ? sql`${photoCount} > 0` : undefined,
     discipline && (discipline_.enumValues as readonly string[]).includes(discipline)
-      ? eq(events.discipline, discipline as (typeof discipline_.enumValues)[number])
+      ? enumEq(events.discipline, discipline, 'discipline')
       : undefined,
     year ? sql`extract(year from ${events.startsOn}) = ${year}` : undefined,
   );
@@ -566,8 +567,8 @@ export async function getPhoto(db: AnyDatabase, id: string) {
     .where(
       and(
         eq(photos.id, id),
-        eq(photos.status, 'ready'),
-        eq(galleries.state, 'published'),
+        enumEq(photos.status, 'ready', 'photo_status'),
+        enumEq(galleries.state, 'published', 'gallery_state'),
         isNotNull(galleries.publishedAt),
       ),
     );

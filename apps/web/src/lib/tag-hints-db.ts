@@ -16,6 +16,7 @@ import {
   type AnyDatabase,
   type OcrCandidate,
 } from '@lapsnap/db';
+import { enumNe } from './db-enums';
 import {
   compareBibs,
   flagTeammates,
@@ -117,7 +118,7 @@ export async function figureHints(
     })
     .from(detectedRiders)
     .innerJoin(photos, eq(photos.id, detectedRiders.photoId))
-    .where(and(eq(photos.galleryId, gallery.id), ne(photos.status, 'deleted')));
+    .where(and(eq(photos.galleryId, gallery.id), enumNe(photos.status, 'deleted', 'photo_status')));
   const tags = await db
     .select({
       id: photoTags.id,

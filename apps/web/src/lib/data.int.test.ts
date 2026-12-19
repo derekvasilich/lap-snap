@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   galleries,
   photoTags,
+  photos,
   raceParticipants,
   races,
   riderOptouts,
@@ -12,6 +13,7 @@ import { startTestDatabase, type TestDatabase } from '@lapsnap/db/testing';
 import { DEMO, seedDemo } from '../test/seed';
 import {
   eventYears,
+  featuredShareCard,
   getEvent,
   getEventTeam,
   getPhoto,
@@ -40,6 +42,16 @@ afterAll(async () => {
 });
 
 describe('events', () => {
+  it('finds a featured share card from public photos', async () => {
+    const [photo] = await db.select({ id: photos.id }).from(photos).limit(1);
+    await db.update(photos).set({ previewKey: 'demo/preview.jpg' }).where(eq(photos.id, photo!.id));
+
+    expect(await featuredShareCard(db)).toMatchObject({
+      race: expect.any(String),
+      bib: expect.any(String),
+    });
+  });
+
   it('lists events newest first with published photo counts', async () => {
     const list = await listEvents(db);
     expect(list.map((e) => e.slug)).toEqual([

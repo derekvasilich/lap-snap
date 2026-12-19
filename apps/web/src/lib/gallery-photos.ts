@@ -19,6 +19,7 @@ import {
   trainingLabels,
   type AnyDatabase,
 } from '@lapsnap/db';
+import { enumEq, enumIn, enumNe } from './db-enums';
 
 export type ActionResult<T = void> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -377,7 +378,7 @@ export async function tagPhotoByBib(
         and(
           eq(photoTags.detectedRiderId, figure),
           ne(photoTags.participantId, rider.participantId),
-          inArray(photoTags.state, ['possible', 'auto']),
+          enumIn(photoTags.state, ['possible', 'auto'], 'tag_state'),
         ),
       );
   }
@@ -460,7 +461,12 @@ export async function setRiderSkipped(
     await db
       .update(photoTags)
       .set({ state: 'rejected', createdBy: userId, updatedAt: new Date() })
-      .where(and(eq(photoTags.detectedRiderId, rider.id), eq(photoTags.state, 'possible')));
+      .where(
+        and(
+          eq(photoTags.detectedRiderId, rider.id),
+          enumEq(photoTags.state, 'possible', 'tag_state'),
+        ),
+      );
   }
   return rider.galleryId;
 }
@@ -537,7 +543,7 @@ export async function confirmTags(
     .where(
       and(
         inArray(photoTags.id, ids),
-        inArray(photoTags.state, ['auto', 'possible']),
+        enumIn(photoTags.state, ['auto', 'possible'], 'tag_state'),
         sql`${photoTags.photoId} in (select p.id from photos p join galleries g on g.id = p.gallery_id
           where g.photographer_id = ${userId})`,
       ),
@@ -627,7 +633,7 @@ export async function missingRiders(
       and(
         eq(races.eventId, gallery.eventId),
         scope.length ? inArray(races.id, scope) : undefined,
-        ne(raceParticipants.status, 'dns'),
+        enumNe(raceParticipants.status, 'dns', 'participant_status'),
         sql`not exists (select 1 from photo_tags t join photos p on p.id = t.photo_id
           where t.participant_id = ${raceParticipants.id} and p.gallery_id = ${gallery.id}
             and p.status <> 'deleted' and t.state <> 'rejected')`,
@@ -778,7 +784,7 @@ export async function deleteGallery(
       and(
         eq(galleries.id, galleryId),
         eq(galleries.photographerId, userId),
-        ne(galleries.state, 'archived'),
+        enumNe(galleries.state, 'archived', 'gallery_state'),
       ),
     );
   if (!gallery) return null;
@@ -895,7 +901,7 @@ export async function setGalleryPublished(
     const [ready] = await db
       .select({ id: photos.id })
       .from(photos)
-      .where(and(eq(photos.galleryId, galleryId), eq(photos.status, 'ready')))
+      .where(and(eq(photos.galleryId, galleryId), enumEq(photos.status, 'ready', 'photo_status')))
       .limit(1);
     if (!ready) return fail('Upload at least one photo before publishing');
   }

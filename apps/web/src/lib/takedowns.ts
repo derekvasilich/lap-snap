@@ -3,7 +3,7 @@
  * them and they'd rather it wasn't up, it's inappropriate, it's their copyright). Requests are
  * handled by hand for now: saved here, and emailed to support.
  */
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import {
   events,
   galleries,
@@ -14,6 +14,7 @@ import {
 } from '@lapsnap/db';
 
 import { REMOVAL_REASONS, type RemovalReason } from './removal-reasons';
+import { enumEq, enumNe } from './db-enums';
 
 export interface RemovalRequest {
   photoId: string;
@@ -37,8 +38,8 @@ export async function requestRemoval(db: AnyDatabase, request: RemovalRequest) {
     .where(
       and(
         eq(photos.id, request.photoId),
-        eq(galleries.state, 'published'),
-        ne(photos.status, 'deleted'),
+        enumEq(galleries.state, 'published', 'gallery_state'),
+        enumNe(photos.status, 'deleted', 'photo_status'),
       ),
     );
   if (!photo) return null;

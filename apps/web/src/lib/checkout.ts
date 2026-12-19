@@ -32,6 +32,7 @@ import {
   type AnyDatabase,
   type GalleryPackage,
 } from '@lapsnap/db';
+import { enumEq, enumIn } from './db-enums';
 
 /** Provinces and territories, for the tax on an order. */
 export const PROVINCES = [
@@ -151,8 +152,8 @@ export async function quoteCart(
     .where(
       and(
         inArray(photos.id, ids),
-        eq(photos.status, 'ready'),
-        eq(galleries.state, 'published'),
+        enumEq(photos.status, 'ready', 'photo_status'),
+        enumEq(galleries.state, 'published', 'gallery_state'),
         isNotNull(galleries.publishedAt),
       ),
     );
@@ -318,7 +319,12 @@ export async function fulfilCheckout(
     const [paid] = await tx
       .update(orders)
       .set({ status: 'paid', paidAt: new Date() })
-      .where(and(eq(orders.providerPaymentId, checkout.id), eq(orders.status, 'pending')))
+      .where(
+        and(
+          eq(orders.providerPaymentId, checkout.id),
+          enumEq(orders.status, 'pending', 'order_status'),
+        ),
+      )
       .returning({ id: orders.id, currency: orders.currency });
     if (paid) {
       const items = await tx
@@ -425,7 +431,7 @@ export async function purchasedOriginal(db: AnyDatabase, token: string, photoId:
     .where(
       and(
         eq(orders.downloadToken, token),
-        inArray(orders.status, [...PAID]),
+        enumIn(orders.status, [...PAID], 'order_status'),
         eq(orderItemPhotos.photoId, photoId),
       ),
     )
@@ -462,7 +468,7 @@ export async function purchasedOriginals(db: AnyDatabase, token: string) {
     .innerJoin(photos, eq(photos.id, orderItemPhotos.photoId))
     .innerJoin(galleries, eq(galleries.id, photos.galleryId))
     .innerJoin(events, eq(events.id, galleries.eventId))
-    .where(and(eq(orders.downloadToken, token), inArray(orders.status, [...PAID])))
+    .where(and(eq(orders.downloadToken, token), enumIn(orders.status, [...PAID], 'order_status')))
     .orderBy(asc(photos.capturedAtCorrected), asc(photos.id));
   if (rows.length === 0) return null;
   return rows.map((row) => ({
