@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  resultsLinkLabel,
   describeClockOffset,
   formatCaptureTime,
   formatStartTime,
@@ -117,4 +118,17 @@ describe('formatStartTime', () => {
     expect(formatStartTime(start)).toBe('10:30 a.m.');
     expect(formatStartTime(start, 'America/Vancouver')).toBe('7:30 a.m.');
   });
+});
+
+describe('resultsLinkLabel', () => {
+  it.each([
+    ['https://zone4.ca/race/2025-10-05/31a1c7c6/results', 'Official results by Zone4'],
+    ['https://racetiming.ca/rr4eventpage.php?EventId=2640', 'Official results by racetiming.ca'],
+    ['https://my.raceresult.com/431200/', 'Official results by RaceResult'],
+    ['http://www.timeral.info/Archive/H1-2026.html', 'Official results by Timer Al'],
+    ['https://www.TimerAl.ca/Archive/B1-2026.html', 'Official results by Timer Al'],
+    ['https://www.results.crossmgr.com/2026/race.html', 'Official results'],
+    ['https://notzone4.ca/results', 'Official results'],
+    ['not a url', 'Official results'],
+  ])('%s → %s', (url, label) => expect(resultsLinkLabel(url)).toBe(label));
 });

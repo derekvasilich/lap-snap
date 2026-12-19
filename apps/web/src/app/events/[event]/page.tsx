@@ -5,7 +5,7 @@ import { ExternalLink } from '@/components/external-link';
 import { SearchBox } from '@/components/search-box';
 import { getEvent } from '@/lib/data';
 import { getDb } from '@/lib/db';
-import { disciplineLabel, formatEventDate } from '@/lib/format';
+import { disciplineLabel, formatEventDate, resultsLinkLabel } from '@/lib/format';
 import { mediaUrl } from '@/lib/media';
 import { routes } from '@/lib/routes';
 
@@ -40,7 +40,7 @@ export default async function EventPage({ params }: Props) {
             <>
               {' · '}
               <ExternalLink href={event.sourceUrl} className="underline hover:text-ink">
-                Official results
+                {resultsLinkLabel(event.sourceUrl)}
               </ExternalLink>
             </>
           )}
